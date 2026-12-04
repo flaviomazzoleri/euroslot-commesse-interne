@@ -385,17 +385,17 @@
 
     .col-riga { width: 30px; text-align: center; }
     .col-data { width: 98px; }
-    .col-desc { min-width: 120px; }
-    .col-tipo-comm { width: 64px; }
+    .col-desc { min-width: 115px; }
+    .col-tipo-comm { width: 115px; }
     .col-cons { width: 98px; }
-    .col-modulo { width: 48px; }
-    .col-esec { min-width: 88px; }
-    .col-prod { min-width: 96px; }
-    .col-attr { min-width: 88px; }
-    .col-prop { width: 56px; }
-    .col-tipo { width: 48px; }
-    .col-rich { min-width: 84px; }
-    .col-prezzo { min-width: 112px; }
+    .col-modulo { width: 46px; }
+    .col-esec { min-width: 84px; }
+    .col-prod { min-width: 92px; }
+    .col-attr { min-width: 84px; }
+    .col-prop { width: 92px; }
+    .col-tipo { width: 82px; }
+    .col-rich { min-width: 82px; }
+    .col-prezzo { min-width: 122px; }
     .col-az { width: 28px; text-align: center; }
 
     tr.selected-row {
@@ -408,8 +408,8 @@
       align-items: center;
     }
 
-    .price-group input { width: 60px; }
-    .price-group select { width: 50px; padding: 4px 1px; }
+    .price-group input { width: 58px; }
+    .price-group select { width: 64px; padding: 4px 1px; }
 
     .actions-bar {
       margin-top: 14px;
@@ -550,7 +550,7 @@
       <div class="card-header">
         <h2>Elenco Commesse</h2>
       </div>
-      <input id="searchCommesse" class="search-box" type="text" placeholder="Cerca codice, cliente..." />
+      <input id="searchCommesse" class="search-box" type="text" placeholder="Cerca commessa o cliente..." />
       <div id="commesseList" class="commesse-list"></div>
     </aside>
 
@@ -638,12 +638,47 @@
       appId: "1:552334605:web:034ad1a95963d1b68dac44"
     };
 
-    const TIPI_COMMESSA = [
-      "ATC", "ATI", "ATP", "ATT", "MNT", "PRD", "PZH", "PZK", "PZV", "RIC", "SBL", "SPF", "STR"
+    const TIPI_COMMESSA_OPTS = [
+      { code: "ATC", label: "Attrezzatura cliente" },
+      { code: "ATI", label: "Attrezzatura interna" },
+      { code: "ATP", label: "Attrezzatura prova" },
+      { code: "ATT", label: "Attrezzatura" },
+      { code: "MNT", label: "Manutenzione" },
+      { code: "PRD", label: "Produzione" },
+      { code: "PZH", label: "Punzonatura H" },
+      { code: "PZK", label: "Punzonatura K" },
+      { code: "PZV", label: "Punzonatura V" },
+      { code: "RIC", label: "Ricambio" },
+      { code: "SBL", label: "Stampo blocco" },
+      { code: "SPF", label: "Stampo profilato" },
+      { code: "STR", label: "Stampo trancia" }
     ];
-    const PROPRIETA_OPTS = ["CL", "ES", "ET", "AL", "CO"];
-    const TIPO_OPTS = ["N", "M", "R", "S"];
-    const VALUTE_OPTS = ["EUR", "USD", "CHF", "GBP", "CNY", "MXN"];
+    const TIPI_COMMESSA = TIPI_COMMESSA_OPTS.map((x) => x.code);
+
+    const PROPRIETA_OPTS = [
+      { code: "CL", label: "Cliente" },
+      { code: "ES", label: "Euroslot" },
+      { code: "ET", label: "Eurotranciatura" },
+      { code: "AL", label: "Alcast" },
+      { code: "CO", label: "Conto lavoro" }
+    ];
+
+    const TIPO_OPTS = [
+      { code: "N", label: "Nuovo" },
+      { code: "M", label: "Modifica" },
+      { code: "R", label: "Riparazione" },
+      { code: "S", label: "Scarto / Sost." }
+    ];
+
+    const VALUTE_OPTS = [
+      { code: "EUR", label: "Euro (€)" },
+      { code: "USD", label: "Dollaro USA ($)" },
+      { code: "CHF", label: "Franco svizzero" },
+      { code: "GBP", label: "Sterlina (£)" },
+      { code: "CNY", label: "Yuan cinese" },
+      { code: "MXN", label: "Peso messicano" }
+    ];
+
     const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     let appInstance = null;
@@ -794,7 +829,7 @@
 
       const filtered = commesseStore.filter((c) => {
         if (!q) return true;
-        const hay = `${c.codiceCommessa || ""} ${c.cliente || ""} ${c.progetto || ""} ${c.descrizione || ""}`.toLowerCase();
+        const hay = `${c.codiceCommessa || ""} ${c.cliente || ""}`.toLowerCase();
         return hay.includes(q);
       });
 
@@ -806,9 +841,10 @@
       for (const c of filtered) {
         const div = document.createElement("div");
         div.className = `commessa-item ${c.id === activeCommessaId ? "active" : ""}`;
+        const clienteText = (c.cliente || "").trim();
         div.innerHTML = `
-          <div class="commessa-code">${c.codiceCommessa || c.id} · ${c.anno || ""}</div>
-          <div class="commessa-meta">${c.cliente || "Senza cliente"} — ${c.descrizione || ""}</div>
+          <div class="commessa-code">${c.codiceCommessa || c.id}</div>
+          ${clienteText ? `<div class="commessa-meta">${clienteText}</div>` : ""}
         `;
         div.addEventListener("click", () => {
           activeCommessaId = c.id;
@@ -902,6 +938,12 @@
       showToast(`Voce ${voceObj.voce} eliminata`);
     }
 
+    function buildSelectOptions(list, currentVal) {
+      return list.map(
+        (opt) => `<option value="${opt.code}" title="${opt.code} - ${opt.label}" ${currentVal === opt.code ? "selected" : ""}>${opt.code} · ${opt.label}</option>`
+      ).join("");
+    }
+
     function renderEditor() {
       const c = getActiveCommessa();
       if (!c) return;
@@ -955,18 +997,10 @@
 
         const rowsHtml = (v.righe || []).map((r) => {
           const isSel = r.id === selectedRigaId;
-          const tipoCommOpts = TIPI_COMMESSA.map(
-            (opt) => `<option value="${opt}" ${r.tipoCommessa === opt ? "selected" : ""}>${opt}</option>`
-          ).join("");
-          const propOpts = PROPRIETA_OPTS.map(
-            (opt) => `<option value="${opt}" ${r.proprieta === opt ? "selected" : ""}>${opt}</option>`
-          ).join("");
-          const tOpts = TIPO_OPTS.map(
-            (opt) => `<option value="${opt}" ${r.tipo === opt ? "selected" : ""}>${opt}</option>`
-          ).join("");
-          const valOpts = VALUTE_OPTS.map(
-            (opt) => `<option value="${opt}" ${r.valuta === opt ? "selected" : ""}>${opt}</option>`
-          ).join("");
+          const tipoCommOpts = buildSelectOptions(TIPI_COMMESSA_OPTS, r.tipoCommessa);
+          const propOpts = buildSelectOptions(PROPRIETA_OPTS, r.proprieta);
+          const tOpts = buildSelectOptions(TIPO_OPTS, r.tipo);
+          const valOpts = buildSelectOptions(VALUTE_OPTS, r.valuta);
 
           return `
             <tr data-riga-id="${r.id}" data-voce="${v.voce}" class="${isSel ? "selected-row" : ""}">
@@ -1002,16 +1036,16 @@
                 <th class="col-riga">Riga</th>
                 <th class="col-data">Data</th>
                 <th class="col-desc">Descrizione</th>
-                <th class="col-tipo-comm">Tipo C.</th>
+                <th class="col-tipo-comm">Tipo Commessa</th>
                 <th class="col-cons">Cons. Prev.</th>
                 <th class="col-modulo">Mod.</th>
                 <th class="col-esec">Esecutore</th>
                 <th class="col-prod">Cod. Prodotto</th>
                 <th class="col-attr">Cod. Attrezz.</th>
-                <th class="col-prop">Propr.</th>
+                <th class="col-prop">Proprietà</th>
                 <th class="col-tipo">Tipo</th>
                 <th class="col-rich">Richiedente</th>
-                <th class="col-prezzo">Prezzo / Val.</th>
+                <th class="col-prezzo">Prezzo / Valuta</th>
                 <th class="col-az"></th>
               </tr>
             </thead>
@@ -1540,7 +1574,7 @@
           esecutore: row.esecutore,
           codProdotto: row.codProdotto,
           codAttrezzatura: row.codAttrezzatura,
-          proprieta: PROPRIETA_OPTS.includes(row.proprieta) ? row.proprieta : "CL",
+          proprieta: PROPRIETA_OPTS.some((p) => p.code === row.proprieta) ? row.proprieta : "CL",
           tipo: "N",
           richiedente: row.autore || "Import CSV",
           prezzo: row.prezzo,
