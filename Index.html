@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EUROSLOT · Commesse Interne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --egla-verde-1: #3CB4A5;
+      --egla-verde-2: #007878;
+      --egla-verde-sec: #009098;
+      --egla-blu-1: #28367F;
+      --egla-blu-2: #2F76B8;
+      --egla-grigio-1: #A0A0A0;
+      --egla-grigio-2: #5A5A5A;
+      --egla-grigio-sec: #DADADA;
+      --bg-page: #F4F6F7;
+      --bg-card: #FFFFFF;
+      --text-main: #3A3F42;
+      --text-muted: #6C7378;
+      --border: #DCE2E5;
+      --danger: #C62828;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .color-signature {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      height: 5px;
+      width: 100%;
+    }
+    .color-signature span:nth-child(1) { background: #28367F; }
+    .color-signature span:nth-child(2) { background: #2F76B8; }
+    .color-signature span:nth-child(3) { background: #B6C0C6; }
+    .color-signature span:nth-child(4) { background: #3CB4A5; }
+    .color-signature span:nth-child(5) { background: #008B92; }
+    .color-signature span:nth-child(6) { background: #007878; }
+
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      background: var(--egla-verde-2);
+      color: #fff;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .brand-title h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--egla-verde-2);
+    }
+
+    .brand-title p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #EEF6F5;
+      color: var(--egla-verde-2);
+      cursor: pointer;
+    }
+
+    .status-pill.local {
+      background: #FFF8E7;
+      border-color: #E6C77B;
+      color: #7A5800;
+    }
+
+    .btn {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--egla-verde-2);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--egla-verde-sec); }
+
+    .btn-accent {
+      background: var(--egla-verde-1);
+      color: #fff;
+    }
+    .btn-accent:hover { opacity: 0.92; }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--egla-blu-1);
+      border-color: var(--egla-blu-2);
+    }
+    .btn-secondary:hover { background: #F0F5FA; }
+
+    .btn-ghost {
+      background: #fff;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { background: #F4F6F7; }
+
+    .btn-danger {
+      background: #fff;
+      color: var(--danger);
+      border-color: #E5A9A9;
+    }
+    .btn-danger:hover { background: #FDECEC; }
+
+    .container {
+      max-width: 1440px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--egla-verde-2);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .search-box, input, select, textarea {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12px;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      width: 100%;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--egla-verde-2);
+      box-shadow: 0 0 0 2px rgba(0, 120, 120, 0.12);
+    }
+
+    .commesse-list {
+      margin-top: 12px;
+      max-height: 620px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .commessa-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .commessa-item:hover {
+      border-color: var(--egla-verde-1);
+      background: #F7FBFA;
+    }
+
+    .commessa-item.active {
+      border-color: var(--egla-verde-2);
+      background: #EBF6F5;
+      border-left: 4px solid var(--egla-verde-2);
+    }
+
+    .commessa-code {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--egla-blu-1);
+    }
+
+    .commessa-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .grid-testata {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--egla-grigio-2);
+      margin-bottom: 4px;
+    }
+
+    .voce-block {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .voce-header {
+      background: #F2F6F6;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .voce-header.selected {
+      background: #E3F3F1;
+      border-bottom-color: var(--egla-verde-2);
+    }
+
+    .voce-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--egla-verde-2);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      margin-right: 8px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #EAEEF0;
+      text-align: left;
+      vertical-align: middle;
+      min-width: 90px;
+    }
+
+    th {
+      background: #FAFBFB;
+      color: var(--egla-grigio-2);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tr.selected-row {
+      background: #F0FAF9;
+    }
+
+    .price-group {
+      display: flex;
+      gap: 4px;
+      min-width: 145px;
+    }
+
+    .price-group input { width: 82px; }
+    .price-group select { width: 62px; padding: 7px 4px; }
+
+    .actions-bar {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .actions-left, .actions-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .drawer-panel {
+      margin-bottom: 18px;
+      display: none;
+    }
+
+    .drawer-panel.open {
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--egla-verde-2);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .small-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="color-signature">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark">EUROSLOT</div>
+      <div class="brand-title">
+        <h1>Commesse Interne · Gestione Tecnica</h1>
+        <p>Gerarchia Commessa → Voci (A, B, C...) → Righe (0, 1, 2...) · Cloud Firestore</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span id="firebaseStatusBadge" class="status-pill local" title="Clicca per configurare Firebase">
+        Firebase: euroslot-commesse-interne
+      </span>
+      <span id="userInfoBadge" class="small-note">Non autenticato</span>
+      <button id="btnGoogleLogin" class="btn btn-secondary">Accedi con Google</button>
+      <button id="btnGoogleLogout" class="btn btn-ghost" style="display:none;">Esci</button>
+      <button id="btnToggleImport" class="btn btn-ghost">Importa CSV</button>
+      <button id="btnNuovaCommessa" class="btn btn-primary">+ Nuova Commessa</button>
+    </div>
+  </header>
+
+  <div style="max-width:1440px; margin:16px auto 0; padding:0 20px;">
+    <section id="configPanel" class="card drawer-panel">
+      <div class="card-header">
+        <h2>Configurazione Firebase (euroslot-commesse-interne)</h2>
+        <button id="btnCloseConfig" class="btn btn-ghost">Chiudi</button>
+      </div>
+      <div class="field">
+        <label for="firebaseConfigInput">Oggetto firebaseConfig (salvato in localStorage del browser)</label>
+        <textarea id="firebaseConfigInput" rows="7"></textarea>
+      </div>
+      <div class="actions-bar" style="border-top:none; padding-top:10px; margin-top:6px;">
+        <span class="small-note">Usa http://localhost o https:// per attivare Google Sign-In.</span>
+        <div class="actions-right">
+          <button id="btnResetConfig" class="btn btn-ghost">Ripristina predefinita</button>
+          <button id="btnSaveConfig" class="btn btn-primary">Applica e Riconnetti</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="importPanel" class="card drawer-panel">
+      <div class="card-header">
+        <h2>Importazione Storico da CSV (separatore punto e virgola ";")</h2>
+        <button id="btnCloseImport" class="btn btn-ghost">Chiudi</button>
+      </div>
+      <div class="grid-testata">
+        <div class="field">
+          <label for="csvFileInput">Seleziona file CSV</label>
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" />
+        </div>
+        <div class="field">
+          <label for="csvRangeFilter">Arco temporale (su DataEmissione)</label>
+          <select id="csvRangeFilter">
+            <option value="2026">Solo anno 2026</option>
+            <option value="last5">Ultimi 5 anni (2022–2026)</option>
+            <option value="last10" selected>Ultimi 10 anni (2016–2026)</option>
+            <option value="all">Tutti gli anni</option>
+          </select>
+        </div>
+      </div>
+      <div id="csvPreviewSummary" class="small-note" style="margin-top:10px;">
+        Nessun file caricato.
+      </div>
+      <div class="actions-bar" style="border-top:none; padding-top:10px; margin-top:6px;">
+        <span class="small-note">Ricomone automaticamente le righe spezzate e allinea i contatori annuali.</span>
+        <div class="actions-right">
+          <button id="btnRunImport" class="btn btn-accent" disabled>Importa su Firestore / Locale</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <main class="container">
+    <aside class="card">
+      <div class="card-header">
+        <h2>Elenco Commesse</h2>
+      </div>
+      <input id="searchCommesse" class="search-box" type="text" placeholder="Cerca codice, cliente o descrizione..." />
+      <div id="commesseList" class="commesse-list"></div>
+    </aside>
+
+    <section class="card" id="editorCard">
+      <div class="card-header">
+        <h2 id="editorTitle">Dettaglio Commessa</h2>
+        <span id="commessaIdHint" class="small-note"></span>
+      </div>
+
+      <div class="grid-testata">
+        <div class="field">
+          <label for="fCodiceCommessa">Codice Commessa</label>
+          <input type="text" id="fCodiceCommessa" />
+        </div>
+        <div class="field">
+          <label for="fDataApertura">Data Apertura</label>
+          <input type="date" id="fDataApertura" />
+        </div>
+        <div class="field">
+          <label for="fAnno">Anno</label>
+          <input type="number" id="fAnno" min="2000" max="2099" />
+        </div>
+        <div class="field">
+          <label for="fCliente">Cliente</label>
+          <input type="text" id="fCliente" placeholder="Es. Marelli Motori" />
+        </div>
+        <div class="field">
+          <label for="fProgetto">Progetto / Riferimento</label>
+          <input type="text" id="fProgetto" placeholder="Es. Segm. 521x785 4C" />
+        </div>
+        <div class="field">
+          <label for="fAutore">Autore Apertura</label>
+          <input type="text" id="fAutore" readonly />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:12px;">
+        <label for="fDescrizioneCommessa">Descrizione Generale Commessa</label>
+        <input type="text" id="fDescrizioneCommessa" placeholder="Descrizione sintetica della commessa..." />
+      </div>
+
+      <div id="vociContainer"></div>
+
+      <div class="actions-bar">
+        <div class="actions-left">
+          <button id="btnNuovaVoce" class="btn btn-secondary">+ Nuova Voce (B, C...)</button>
+          <button id="btnNuovaRiga" class="btn btn-accent">+ Nuova Riga (0, 1, 2...)</button>
+        </div>
+        <div class="actions-right">
+          <button id="btnElimina" class="btn btn-danger">Elimina</button>
+          <button id="btnSalva" class="btn btn-primary">Salva</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      deleteDoc,
+      runTransaction,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCM-i7WET7aV9jR0zxTl6oZLZELK5K7ZHs",
+      authDomain: "euroslot-commesse-interne.firebaseapp.com",
+      projectId: "euroslot-commesse-interne",
+      storageBucket: "euroslot-commesse-interne.firebasestorage.app",
+      messagingSenderId: "552334605",
+      appId: "1:552334605:web:034ad1a95963d1b68dac44"
+    };
+
+    const TIPI_COMMESSA = [
+      "ATC", "ATI", "ATP", "ATT", "MNT", "PRD", "PZH", "PZK", "PZV", "RIC", "SBL", "SPF", "STR"
+    ];
+    const PROPRIETA_OPTS = ["CL", "ES", "ET", "AL", "CO"];
+    const TIPO_OPTS = ["N", "M", "R", "S"];
+    const VALUTE_OPTS = ["EUR", "USD", "CHF", "GBP", "CNY", "MXN"];
+    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    let appInstance = null;
+    let authInstance = null;
+    let dbInstance = null;
+    let currentUser = null;
+    let useFirestore = false;
+
+    let commesseStore = [];
+    let activeCommessaId = null;
+    let selectedVoce = "A";
+    let selectedRigaId = null;
+    let parsedCsvRows = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function currentYear() {
+      return new Date().getFullYear();
+    }
+
+    function loadSavedConfig() {
+      try {
+        const raw = localStorage.getItem("euroslot_fb_config");
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { ...DEFAULT_FIREBASE_CONFIG };
+    }
+
+    function seedLocalData() {
+      const y = currentYear();
+      const d = todayISO();
+      commesseStore = [
+        {
+          id: "ES2010",
+          codiceCommessa: "ES2010",
+          dataApertura: d,
+          anno: y,
+          cliente: "ANSALDO ENERGIA SPA",
+          progetto: "Segm. 521x785 4C",
+          descrizione: "STB Segmento 521x785 4C (un colpo due segmenti)",
+          autore: "Operatore Tecnico",
+          voci: [
+            {
+              voce: "A",
+              ordine: 1,
+              descrizione: "Voce A · Stampo principale",
+              righe: [
+                {
+                  id: "r_0",
+                  voce: "A",
+                  riga: 0,
+                  data: d,
+                  descrizione: "STB Segmento 521x785 4C (un colpo due segmenti)",
+                  tipoCommessa: "SBL",
+                  dataConsegnaPrevista: "2027-05-31",
+                  nrModulo: 1,
+                  esecutore: "CORRADA S.P.A.",
+                  codProdotto: "U0521785A00S1AC",
+                  codAttrezzatura: "CB0521A1T01",
+                  proprieta: "CL",
+                  tipo: "N",
+                  richiedente: "Operatore Tecnico",
+                  prezzo: 120000,
+                  valuta: "EUR"
+                }
+              ]
+            }
+          ]
+        }
+      ];
+      activeCommessaId = "ES2010";
+      selectedVoce = "A";
+      selectedRigaId = "r_0";
+    }
+
+    function getActiveCommessa() {
+      return commesseStore.find((c) => c.id === activeCommessaId) || null;
+    }
+
+    function nextVoceLetter(commessa) {
+      const used = new Set((commessa.voci || []).map((v) => (v.voce || "").toUpperCase()));
+      for (const ch of ALPHABET) {
+        if (!used.has(ch)) return ch;
+      }
+      return "Z";
+    }
+
+    function nextRigaNumber(voceObj) {
+      const nums = (voceObj.righe || [])
+        .map((r) => Number(r.riga))
+        .filter((n) => Number.isInteger(n) && n >= 0);
+      return nums.length ? Math.max(...nums) + 1 : 0;
+    }
+
+    async function getNextModuloNumber(year) {
+      const yr = Number(year) || currentYear();
+      if (useFirestore && currentUser) {
+        const counterRef = doc(dbInstance, "contatori", `modulo_attrezzature_${yr}`);
+        const nextNum = await runTransaction(dbInstance, async (tx) => {
+          const snap = await tx.get(counterRef);
+          const last = snap.exists() ? Number(snap.data().ultimoNumero || 0) : 0;
+          const candidate = last + 1;
+          tx.set(counterRef, { anno: yr, ultimoNumero: candidate, aggiornatoIl: new Date().toISOString() }, { merge: true });
+          return candidate;
+        });
+        return nextNum;
+      }
+      let maxNum = 0;
+      for (const c of commesseStore) {
+        for (const v of c.voci || []) {
+          for (const r of v.righe || []) {
+            if (Number(r.nrModulo) > maxNum) maxNum = Number(r.nrModulo);
+          }
+        }
+      }
+      return maxNum + 1;
+    }
+
+    function getNextCommessaCode(year) {
+      const yr = Number(year) || currentYear();
+      let maxCode = 2009;
+      for (const c of commesseStore) {
+        const match = /^ES(\d+)$/i.exec((c.codiceCommessa || c.id || "").trim());
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maxCode) maxCode = num;
+        }
+      }
+      return `ES${maxCode + 1}`;
+    }
+
+    function renderCommesseList() {
+      const q = ($("searchCommesse").value || "").trim().toLowerCase();
+      const list = $("commesseList");
+      list.innerHTML = "";
+
+      const filtered = commesseStore.filter((c) => {
+        if (!q) return true;
+        const hay = `${c.codiceCommessa || ""} ${c.cliente || ""} ${c.progetto || ""} ${c.descrizione || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="small-note">Nessuna commessa trovata.</div>`;
+        return;
+      }
+
+      for (const c of filtered) {
+        const div = document.createElement("div");
+        div.className = `commessa-item ${c.id === activeCommessaId ? "active" : ""}`;
+        div.innerHTML = `
+          <div class="commessa-code">${c.codiceCommessa || c.id} · ${c.anno || ""}</div>
+          <div class="commessa-meta">${c.cliente || "Senza cliente"} — ${c.descrizione || ""}</div>
+        `;
+        div.addEventListener("click", () => {
+          activeCommessaId = c.id;
+          const firstVoce = (c.voci && c.voci[0]) ? c.voci[0].voce : "A";
+          selectedVoce = firstVoce;
+          const firstRiga = (c.voci && c.voci[0] && c.voci[0].righe && c.voci[0].righe[0]) ? c.voci[0].righe[0].id : null;
+          selectedRigaId = firstRiga;
+          renderAll();
+        });
+        list.appendChild(div);
+      }
+    }
+
+    function renderEditor() {
+      const c = getActiveCommessa();
+      if (!c) return;
+
+      $("editorTitle").textContent = `Commessa ${c.codiceCommessa || c.id}`;
+      $("commessaIdHint").textContent = `ID: ${c.id}`;
+      $("fCodiceCommessa").value = c.codiceCommessa || c.id;
+      $("fDataApertura").value = c.dataApertura || todayISO();
+      $("fAnno").value = c.anno || currentYear();
+      $("fCliente").value = c.cliente || "";
+      $("fProgetto").value = c.progetto || "";
+      $("fAutore").value = c.autore || (currentUser ? (currentUser.displayName || currentUser.email) : "Locale");
+      $("fDescrizioneCommessa").value = c.descrizione || "";
+
+      const vociWrap = $("vociContainer");
+      vociWrap.innerHTML = "";
+
+      for (const v of c.voci || []) {
+        const block = document.createElement("div");
+        block.className = "voce-block";
+
+        const header = document.createElement("div");
+        header.className = `voce-header ${v.voce === selectedVoce ? "selected" : ""}`;
+        header.innerHTML = `
+          <div style="display:flex; align-items:center; flex:1; gap:8px;">
+            <span class="voce-badge">${v.voce}</span>
+            <strong style="font-size:12px;">Voce ${v.voce}</strong>
+            <input type="text" value="${(v.descrizione || "").replace(/"/g, "&quot;")}" placeholder="Descrizione voce..." data-voce-desc="${v.voce}" style="max-width:420px;" />
+          </div>
+          <span class="small-note">${(v.righe || []).length} righe</span>
+        `;
+        header.addEventListener("click", (e) => {
+          if (e.target.tagName === "INPUT") return;
+          selectedVoce = v.voce;
+          if (v.righe && v.righe.length) selectedRigaId = v.righe[0].id;
+          renderEditor();
+        });
+        header.querySelector("input").addEventListener("input", (e) => {
+          v.descrizione = e.target.value;
+        });
+
+        const tableWrap = document.createElement("div");
+        tableWrap.className = "table-wrap";
+
+        const rowsHtml = (v.righe || []).map((r) => {
+          const isSel = r.id === selectedRigaId;
+          const tipoCommOpts = TIPI_COMMESSA.map(
+            (opt) => `<option value="${opt}" ${r.tipoCommessa === opt ? "selected" : ""}>${opt}</option>`
+          ).join("");
+          const propOpts = PROPRIETA_OPTS.map(
+            (opt) => `<option value="${opt}" ${r.proprieta === opt ? "selected" : ""}>${opt}</option>`
+          ).join("");
+          const tOpts = TIPO_OPTS.map(
+            (opt) => `<option value="${opt}" ${r.tipo === opt ? "selected" : ""}>${opt}</option>`
+          ).join("");
+          const valOpts = VALUTE_OPTS.map(
+            (opt) => `<option value="${opt}" ${r.valuta === opt ? "selected" : ""}>${opt}</option>`
+          ).join("");
+
+          return `
+            <tr data-riga-id="${r.id}" data-voce="${v.voce}" class="${isSel ? "selected-row" : ""}">
+              <td><strong>${r.riga}</strong></td>
+              <td><input type="date" data-field="data" value="${r.data || todayISO()}" /></td>
+              <td style="min-width:210px;"><input type="text" data-field="descrizione" value="${(r.descrizione || "").replace(/"/g, "&quot;")}" /></td>
+              <td><select data-field="tipoCommessa">${tipoCommOpts}</select></td>
+              <td><input type="date" data-field="dataConsegnaPrevista" value="${r.dataConsegnaPrevista || ""}" /></td>
+              <td><input type="number" data-field="nrModulo" value="${r.nrModulo ?? ""}" style="width:76px;" /></td>
+              <td><input type="text" data-field="esecutore" value="${(r.esecutore || "").replace(/"/g, "&quot;")}" /></td>
+              <td><input type="text" data-field="codProdotto" value="${(r.codProdotto || "").replace(/"/g, "&quot;")}" /></td>
+              <td><input type="text" data-field="codAttrezzatura" value="${(r.codAttrezzatura || "").replace(/"/g, "&quot;")}" /></td>
+              <td><select data-field="proprieta">${propOpts}</select></td>
+              <td><select data-field="tipo">${tOpts}</select></td>
+              <td><input type="text" data-field="richiedente" value="${(r.richiedente || "").replace(/"/g, "&quot;")}" /></td>
+              <td>
+                <div class="price-group">
+                  <input type="number" step="0.01" data-field="prezzo" value="${r.prezzo ?? 0}" />
+                  <select data-field="valuta">${valOpts}</select>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        tableWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Riga</th>
+                <th>Data</th>
+                <th>Descrizione</th>
+                <th>Tipo Comm.</th>
+                <th>Cons. Prev.</th>
+                <th>N° Modulo</th>
+                <th>Esecutore</th>
+                <th>Cod. Prodotto</th>
+                <th>Cod. Attrezz.</th>
+                <th>Proprietà</th>
+                <th>Tipo</th>
+                <th>Richiedente</th>
+                <th>Prezzo / Valuta</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+
+        tableWrap.querySelectorAll("tr[data-riga-id]").forEach((tr) => {
+          const rId = tr.dataset.rigaId;
+          const vCode = tr.dataset.voce;
+          const rObj = (v.righe || []).find((x) => x.id === rId);
+
+          tr.addEventListener("click", () => {
+            selectedVoce = vCode;
+            selectedRigaId = rId;
+            tableWrap.querySelectorAll("tr").forEach((row) => row.classList.remove("selected-row"));
+            tr.classList.add("selected-row");
+            vociWrap.querySelectorAll(".voce-header").forEach((h) => h.classList.remove("selected"));
+            header.classList.add("selected");
+          });
+
+          tr.querySelectorAll("input, select").forEach((inp) => {
+            inp.addEventListener("change", (ev) => {
+              if (!rObj) return;
+              const field = ev.target.dataset.field;
+              let val = ev.target.value;
+              if (field === "nrModulo") val = val === "" ? null : Number(val);
+              if (field === "prezzo") val = val === "" ? 0 : Number(val);
+              rObj[field] = val;
+            });
+          });
+        });
+
+        block.appendChild(header);
+        block.appendChild(tableWrap);
+        vociWrap.appendChild(block);
+      }
+    }
+
+    function renderAll() {
+      renderCommesseList();
+      renderEditor();
+    }
+
+    async function persistCommessa(commessa) {
+      commessa.codiceCommessa = ($("fCodiceCommessa").value || commessa.id).trim();
+      commessa.dataApertura = $("fDataApertura").value || todayISO();
+      commessa.anno = Number($("fAnno").value) || currentYear();
+      commessa.cliente = $("fCliente").value.trim();
+      commessa.progetto = $("fProgetto").value.trim();
+      commessa.descrizione = $("fDescrizioneCommessa").value.trim();
+
+      if (useFirestore && currentUser) {
+        const cRef = doc(dbInstance, "commesse", commessa.id);
+        await setDoc(cRef, {
+          codiceCommessa: commessa.codiceCommessa,
+          dataApertura: commessa.dataApertura,
+          anno: commessa.anno,
+          cliente: commessa.cliente,
+          progetto: commessa.progetto,
+          descrizione: commessa.descrizione,
+          autore: commessa.autore || currentUser.email,
+          aggiornatoIl: new Date().toISOString()
+        }, { merge: true });
+
+        for (let idx = 0; idx < (commessa.voci || []).length; idx++) {
+          const v = commessa.voci[idx];
+          const vRef = doc(dbInstance, "commesse", commessa.id, "voci", v.voce);
+          await setDoc(vRef, {
+            voce: v.voce,
+            ordine: idx + 1,
+            descrizione: v.descrizione || "",
+            aggiornatoIl: new Date().toISOString()
+          }, { merge: true });
+
+          for (const r of v.righe || []) {
+            const rRef = doc(dbInstance, "commesse", commessa.id, "voci", v.voce, "righe", String(r.riga));
+            await setDoc(rRef, {
+              ...r,
+              voce: v.voce,
+              riga: Number(r.riga),
+              aggiornatoIl: new Date().toISOString()
+            }, { merge: true });
+          }
+        }
+      }
+    }
+
+    async function loadCommesseFromFirestore() {
+      if (!useFirestore || !currentUser) return;
+      const snap = await getDocs(collection(dbInstance, "commesse"));
+      const loaded = [];
+      for (const cDoc of snap.docs) {
+        const cData = cDoc.data();
+        const vociSnap = await getDocs(collection(dbInstance, "commesse", cDoc.id, "voci"));
+        const voci = [];
+        for (const vDoc of vociSnap.docs) {
+          const vData = vDoc.data();
+          const righeSnap = await getDocs(collection(dbInstance, "commesse", cDoc.id, "voci", vDoc.id, "righe"));
+          const righe = righeSnap.docs
+            .map((rDoc) => ({ id: rDoc.id, ...rDoc.data() }))
+            .sort((a, b) => Number(a.riga) - Number(b.riga));
+          voci.push({
+            voce: vData.voce || vDoc.id,
+            ordine: vData.ordine || 1,
+            descrizione: vData.descrizione || "",
+            righe
+          });
+        }
+        voci.sort((a, b) => (a.voce || "").localeCompare(b.voce || ""));
+        loaded.push({
+          id: cDoc.id,
+          ...cData,
+          voci
+        });
+      }
+      if (loaded.length) {
+        loaded.sort((a, b) => (b.codiceCommessa || b.id).localeCompare(a.codiceCommessa || a.id));
+        commesseStore = loaded;
+        activeCommessaId = commesseStore[0].id;
+        selectedVoce = commesseStore[0].voci?.[0]?.voce || "A";
+        selectedRigaId = commesseStore[0].voci?.[0]?.righe?.[0]?.id || null;
+      }
+      renderAll();
+    }
+
+    async function initFirebase(cfg) {
+      try {
+        for (const existing of getApps()) {
+          await deleteApp(existing);
+        }
+        appInstance = initializeApp(cfg);
+        authInstance = getAuth(appInstance);
+        dbInstance = getFirestore(appInstance);
+        useFirestore = true;
+
+        const badge = $("firebaseStatusBadge");
+        badge.classList.remove("local");
+        badge.textContent = `Firebase: ${cfg.projectId}`;
+
+        onAuthStateChanged(authInstance, async (user) => {
+          currentUser = user;
+          if (user) {
+            $("userInfoBadge").textContent = user.displayName || user.email;
+            $("btnGoogleLogin").style.display = "none";
+            $("btnGoogleLogout").style.display = "inline-block";
+            showToast("Accesso Google effettuato");
+            await loadCommesseFromFirestore();
+          } else {
+            $("userInfoBadge").textContent = "Non autenticato";
+            $("btnGoogleLogin").style.display = "inline-block";
+            $("btnGoogleLogout").style.display = "none";
+          }
+        });
+      } catch (err) {
+        useFirestore = false;
+        showToast("Errore inizializzazione Firebase");
+      }
+    }
+
+    $("btnGoogleLogin").addEventListener("click", async () => {
+      if (!authInstance) {
+        showToast("Firebase non inizializzato");
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(authInstance, provider);
+      } catch (err) {
+        showToast("Login Google fallito: verifica dominio su Firebase");
+      }
+    });
+
+    $("btnGoogleLogout").addEventListener("click", async () => {
+      if (authInstance) await signOut(authInstance);
+      showToast("Disconnesso");
+    });
+
+    $("firebaseStatusBadge").addEventListener("click", () => {
+      $("firebaseConfigInput").value = JSON.stringify(loadSavedConfig(), null, 2);
+      $("configPanel").classList.toggle("open");
+    });
+    $("btnCloseConfig").addEventListener("click", () => $("configPanel").classList.remove("open"));
+    $("btnResetConfig").addEventListener("click", () => {
+      localStorage.removeItem("euroslot_fb_config");
+      $("firebaseConfigInput").value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+      initFirebase(DEFAULT_FIREBASE_CONFIG);
+      showToast("Configurazione ripristinata");
+    });
+    $("btnSaveConfig").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse($("firebaseConfigInput").value);
+        localStorage.setItem("euroslot_fb_config", JSON.stringify(parsed));
+        initFirebase(parsed);
+        $("configPanel").classList.remove("open");
+        showToast("Configurazione applicata");
+      } catch (e) {
+        showToast("JSON firebaseConfig non valido");
+      }
+    });
+
+    $("btnNuovaCommessa").addEventListener("click", async () => {
+      const yr = currentYear();
+      const d = todayISO();
+      const code = getNextCommessaCode(yr);
+      const moduloNum = await getNextModuloNumber(yr);
+      const author = currentUser ? (currentUser.displayName || currentUser.email) : "Operatore Tecnico";
+
+      const newCommessa = {
+        id: code,
+        codiceCommessa: code,
+        dataApertura: d,
+        anno: yr,
+        cliente: "",
+        progetto: "",
+        descrizione: "",
+        autore: author,
+        voci: [
+          {
+            voce: "A",
+            ordine: 1,
+            descrizione: "",
+            righe: [
+              {
+                id: `r_0_${Date.now()}`,
+                voce: "A",
+                riga: 0,
+                data: d,
+                descrizione: "",
+                tipoCommessa: "PZV",
+                dataConsegnaPrevista: "",
+                nrModulo: moduloNum,
+                esecutore: "",
+                codProdotto: "",
+                codAttrezzatura: "",
+                proprieta: "CL",
+                tipo: "N",
+                richiedente: author,
+                prezzo: 0,
+                valuta: "EUR"
+              }
+            ]
+          }
+        ]
+      };
+
+      commesseStore.unshift(newCommessa);
+      activeCommessaId = newCommessa.id;
+      selectedVoce = "A";
+      selectedRigaId = newCommessa.voci[0].righe[0].id;
+      renderAll();
+      showToast(`Nuova commessa ${code} (Voce A, Riga 0, Modulo ${moduloNum})`);
+    });
+
+    $("btnNuovaVoce").addEventListener("click", async () => {
+      const c = getActiveCommessa();
+      if (!c) return;
+      const letter = nextVoceLetter(c);
+      const yr = Number($("fAnno").value) || c.anno || currentYear();
+      const moduloNum = await getNextModuloNumber(yr);
+      const author = currentUser ? (currentUser.displayName || currentUser.email) : (c.autore || "Operatore Tecnico");
+
+      const newRiga = {
+        id: `r_0_${Date.now()}`,
+        voce: letter,
+        riga: 0,
+        data: todayISO(),
+        descrizione: "",
+        tipoCommessa: "PZV",
+        dataConsegnaPrevista: "",
+        nrModulo: moduloNum,
+        esecutore: "",
+        codProdotto: "",
+        codAttrezzatura: "",
+        proprieta: "CL",
+        tipo: "N",
+        richiedente: author,
+        prezzo: 0,
+        valuta: "EUR"
+      };
+
+      c.voci.push({
+        voce: letter,
+        ordine: c.voci.length + 1,
+        descrizione: "",
+        righe: [newRiga]
+      });
+      selectedVoce = letter;
+      selectedRigaId = newRiga.id;
+      renderEditor();
+      showToast(`Aggiunta Voce ${letter}`);
+    });
+
+    $("btnNuovaRiga").addEventListener("click", async () => {
+      const c = getActiveCommessa();
+      if (!c) return;
+      const vObj = (c.voci || []).find((v) => v.voce === selectedVoce) || c.voci[0];
+      if (!vObj) return;
+
+      const rNum = nextRigaNumber(vObj);
+      const yr = Number($("fAnno").value) || c.anno || currentYear();
+      const moduloNum = await getNextModuloNumber(yr);
+      const author = currentUser ? (currentUser.displayName || currentUser.email) : (c.autore || "Operatore Tecnico");
+
+      const newRiga = {
+        id: `r_${rNum}_${Date.now()}`,
+        voce: vObj.voce,
+        riga: rNum,
+        data: todayISO(),
+        descrizione: "",
+        tipoCommessa: "PZV",
+        dataConsegnaPrevista: "",
+        nrModulo: moduloNum,
+        esecutore: "",
+        codProdotto: "",
+        codAttrezzatura: "",
+        proprieta: "CL",
+        tipo: "N",
+        richiedente: author,
+        prezzo: 0,
+        valuta: "EUR"
+      };
+
+      vObj.righe.push(newRiga);
+      selectedVoce = vObj.voce;
+      selectedRigaId = newRiga.id;
+      renderEditor();
+      showToast(`Aggiunta Riga ${rNum} in Voce ${vObj.voce}`);
+    });
+
+    $("btnSalva").addEventListener("click", async () => {
+      const c = getActiveCommessa();
+      if (!c) return;
+      try {
+        await persistCommessa(c);
+        renderCommesseList();
+        showToast(useFirestore && currentUser ? `Commessa ${c.codiceCommessa} salvata su Firestore` : `Commessa ${c.codiceCommessa} aggiornata in anteprima`);
+      } catch (e) {
+        showToast("Errore durante il salvataggio");
+      }
+    });
+
+    $("btnElimina").addEventListener("click", async () => {
+      const c = getActiveCommessa();
+      if (!c) return;
+      if (!confirm(`Eliminare la commessa ${c.codiceCommessa || c.id}?`)) return;
+      if (useFirestore && currentUser) {
+        await deleteDoc(doc(dbInstance, "commesse", c.id));
+      }
+      commesseStore = commesseStore.filter((item) => item.id !== c.id);
+      activeCommessaId = commesseStore[0]?.id || null;
+      if (!activeCommessaId) seedLocalData();
+      renderAll();
+      showToast("Commessa eliminata");
+    });
+
+    $("btnToggleImport").addEventListener("click", () => $("importPanel").classList.toggle("open"));
+    $("btnCloseImport").addEventListener("click", () => $("importPanel").classList.remove("open"));
+
+    function parseItalianDate(str) {
+      const s = (str || "").trim();
+      const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+      if (!m) return "";
+      return `${m[3]}-${m[2]}-${m[1]}`;
+    }
+
+    function splitSemicolonLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ";" && !inQuotes) {
+          out.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function parseCsvText(rawText) {
+      const lines = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+      const rawRows = lines.slice(1).map(splitSemicolonLine);
+      const records = [];
+      let i = 0;
+
+      while (i < rawRows.length) {
+        const r = rawRows[i];
+        if (!r.length || r.every((x) => !x.trim())) {
+          i++;
+          continue;
+        }
+        if (r.length === 26) {
+          records.push(r);
+          i++;
+        } else if (r.length === 27) {
+          records.push([...r.slice(0, 3), `${r[3].trim()}; ${r[4].trim()}`, ...r.slice(5)]);
+          i++;
+        } else if (r.length === 4) {
+          const [cod, voce, riga, desc1] = r.map((x) => x.trim());
+          const extra = [];
+          let j = i + 1;
+          while (j < rawRows.length && rawRows[j].length < 15) {
+            if (rawRows[j].length === 1 && rawRows[j][0].trim()) extra.push(rawRows[j][0].trim());
+            j++;
+          }
+          if (j < rawRows.length && rawRows[j].length === 23) {
+            const cont = rawRows[j];
+            const desc = [desc1, cont[0].trim(), ...extra].filter(Boolean).join(" ");
+            records.push([cod, voce, riga, desc, ...cont.slice(1)]);
+            i = j + 1;
+          } else {
+            records.push([cod, voce, riga, desc1, ...Array(22).fill("")]);
+            i++;
+          }
+        } else {
+          records.push([...r, ...Array(26).fill("")].slice(0, 26));
+          i++;
+        }
+      }
+
+      return records
+        .map((cols) => ({
+          codice: (cols[0] || "").trim(),
+          voce: (cols[1] || "").trim().toUpperCase(),
+          riga: parseInt((cols[2] || "0").trim(), 10) || 0,
+          descrizione: (cols[3] || "").trim(),
+          tipoCommessa: (cols[4] || "PZV").trim().toUpperCase(),
+          dataConsegnaPrevista: parseItalianDate(cols[6]),
+          codProdotto: (cols[8] || "").trim(),
+          codAttrezzatura: (cols[10] || "").trim(),
+          proprieta: (cols[11] || "CL").trim().toUpperCase(),
+          prezzo: parseFloat((cols[20] || "0").replace(/\./g, "").replace(",", ".")) || 0,
+          esecutore: (cols[21] || "").trim(),
+          cliente: (cols[22] || "").trim(),
+          autore: (cols[23] || "").trim(),
+          dataEmissione: parseItalianDate(cols[25])
+        }))
+        .filter((item) => item.codice && item.voce);
+    }
+
+    function filterCsvByRange(rows, mode) {
+      const y = currentYear();
+      return rows.filter((item) => {
+        const yearStr = (item.dataEmissione || "").slice(0, 4);
+        const yr = parseInt(yearStr, 10);
+        if (mode === "all" || !yr) return true;
+        if (mode === "2026") return yr === 2026;
+        if (mode === "last5") return yr >= y - 4 && yr <= y;
+        if (mode === "last10") return yr >= y - 9 && yr <= y;
+        return true;
+      });
+    }
+
+    function updateCsvPreview() {
+      const filtered = filterCsvByRange(parsedCsvRows, $("csvRangeFilter").value);
+      const uniqueCommesse = new Set(filtered.map((x) => x.codice)).size;
+      $("csvPreviewSummary").textContent = parsedCsvRows.length
+        ? `Righe valide nel filtro: ${filtered.length} (su ${parsedCsvRows.length} totali) · Commesse uniche: ${uniqueCommesse}`
+        : "Nessun file caricato.";
+      $("btnRunImport").disabled = filtered.length === 0;
+    }
+
+    $("csvFileInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        parsedCsvRows = parseCsvText(String(ev.target.result || ""));
+        updateCsvPreview();
+      };
+      reader.readAsText(file, "windows-1252");
+    });
+
+    $("csvRangeFilter").addEventListener("change", updateCsvPreview);
+
+    $("btnRunImport").addEventListener("click", async () => {
+      const filtered = filterCsvByRange(parsedCsvRows, $("csvRangeFilter").value);
+      if (!filtered.length) return;
+
+      const map = new Map();
+      for (const row of filtered) {
+        if (!map.has(row.codice)) {
+          const yr = parseInt((row.dataEmissione || "").slice(0, 4), 10) || currentYear();
+          map.set(row.codice, {
+            id: row.codice,
+            codiceCommessa: row.codice,
+            dataApertura: row.dataEmissione || todayISO(),
+            anno: yr,
+            cliente: row.cliente,
+            progetto: "",
+            descrizione: row.descrizione,
+            autore: row.autore || "Import CSV",
+            vociMap: new Map()
+          });
+        }
+        const cObj = map.get(row.codice);
+        if (!cObj.vociMap.has(row.voce)) {
+          cObj.vociMap.set(row.voce, {
+            voce: row.voce,
+            ordine: cObj.vociMap.size + 1,
+            descrizione: row.descrizione,
+            righe: []
+          });
+        }
+        cObj.vociMap.get(row.voce).righe.push({
+          id: `r_${row.riga}_${cObj.vociMap.get(row.voce).righe.length}`,
+          voce: row.voce,
+          riga: row.riga,
+          data: row.dataEmissione || todayISO(),
+          descrizione: row.descrizione,
+          tipoCommessa: TIPI_COMMESSA.includes(row.tipoCommessa) ? row.tipoCommessa : "PZV",
+          dataConsegnaPrevista: row.dataConsegnaPrevista,
+          nrModulo: null,
+          esecutore: row.esecutore,
+          codProdotto: row.codProdotto,
+          codAttrezzatura: row.codAttrezzatura,
+          proprieta: PROPRIETA_OPTS.includes(row.proprieta) ? row.proprieta : "CL",
+          tipo: "N",
+          richiedente: row.autore || "Import CSV",
+          prezzo: row.prezzo,
+          valuta: "EUR"
+        });
+      }
+
+      const importedCommesse = Array.from(map.values()).map((c) => ({
+        id: c.id,
+        codiceCommessa: c.codiceCommessa,
+        dataApertura: c.dataApertura,
+        anno: c.anno,
+        cliente: c.cliente,
+        progetto: c.progetto,
+        descrizione: c.descrizione,
+        autore: c.autore,
+        voci: Array.from(c.vociMap.values())
+      }));
+
+      if (useFirestore && currentUser) {
+        let batch = writeBatch(dbInstance);
+        let ops = 0;
+        const commitBatch = async () => {
+          if (ops > 0) {
+            await batch.commit();
+            batch = writeBatch(dbInstance);
+            ops = 0;
+          }
+        };
+
+        for (const c of importedCommesse) {
+          batch.set(doc(dbInstance, "commesse", c.id), {
+            codiceCommessa: c.codiceCommessa,
+            dataApertura: c.dataApertura,
+            anno: c.anno,
+            cliente: c.cliente,
+            progetto: c.progetto,
+            descrizione: c.descrizione,
+            autore: c.autore,
+            aggiornatoIl: new Date().toISOString()
+          }, { merge: true });
+          ops++;
+          if (ops >= 450) await commitBatch();
+
+          for (const v of c.voci) {
+            batch.set(doc(dbInstance, "commesse", c.id, "voci", v.voce), {
+              voce: v.voce,
+              ordine: v.ordine,
+              descrizione: v.descrizione,
+              aggiornatoIl: new Date().toISOString()
+            }, { merge: true });
+            ops++;
+            if (ops >= 450) await commitBatch();
+
+            for (const r of v.righe) {
+              batch.set(doc(dbInstance, "commesse", c.id, "voci", v.voce, "righe", String(r.riga)), {
+                ...r,
+                aggiornatoIl: new Date().toISOString()
+              }, { merge: true });
+              ops++;
+              if (ops >= 450) await commitBatch();
+            }
+          }
+        }
+        await commitBatch();
+      }
+
+      const existingIds = new Set(commesseStore.map((x) => x.id));
+      for (const ic of importedCommesse) {
+        if (!existingIds.has(ic.id)) commesseStore.push(ic);
+      }
+      if (importedCommesse.length) {
+        activeCommessaId = importedCommesse[0].id;
+        selectedVoce = importedCommesse[0].voci?.[0]?.voce || "A";
+        selectedRigaId = importedCommesse[0].voci?.[0]?.righe?.[0]?.id || null;
+      }
+      renderAll();
+      showToast(`Importate ${importedCommesse.length} commesse`);
+    });
+
+    $("searchCommesse").addEventListener("input", renderCommesseList);
+
+    seedLocalData();
+    renderAll();
+    initFirebase(loadSavedConfig());
+  </script>
+</body>
+</html>
