@@ -822,16 +822,30 @@
       return `ES${maxCode + 1}`;
     }
 
+    function compareCommessaCodeAsc(a, b) {
+  const codeA = (a.codiceCommessa || a.id || "").trim();
+  const codeB = (b.codiceCommessa || b.id || "").trim();
+  const numA = parseInt(codeA.replace(/\D+/g, ""), 10);
+  const numB = parseInt(codeB.replace(/\D+/g, ""), 10);
+
+  if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
+    return numA - numB;
+  }
+  return codeA.localeCompare(codeB, "it", { numeric: true, sensitivity: "base" });
+}
+
     function renderCommesseList() {
       const q = ($("searchCommesse").value || "").trim().toLowerCase();
       const list = $("commesseList");
       list.innerHTML = "";
 
-      const filtered = commesseStore.filter((c) => {
-        if (!q) return true;
-        const hay = `${c.codiceCommessa || ""} ${c.cliente || ""}`.toLowerCase();
-        return hay.includes(q);
-      });
+      const filtered = commesseStore
+  .filter((c) => {
+    if (!q) return true;
+    const hay = `${c.codiceCommessa || ""} ${c.cliente || ""}`.toLowerCase();
+    return hay.includes(q);
+  })
+  .sort(compareCommessaCodeAsc);
 
       if (!filtered.length) {
         list.innerHTML = `<div class="small-note">Nessuna commessa trovata.</div>`;
@@ -1169,7 +1183,7 @@
         });
       }
       if (loaded.length) {
-        loaded.sort((a, b) => (b.codiceCommessa || b.id).localeCompare(a.codiceCommessa || a.id));
+        loaded.sort(compareCommessaCodeAsc);
         commesseStore = loaded;
         activeCommessaId = commesseStore[0].id;
         selectedVoce = commesseStore[0].voci?.[0]?.voce || "A";
