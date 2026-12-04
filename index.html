@@ -31,7 +31,7 @@
       font-family: 'Montserrat', sans-serif;
       background: var(--bg-page);
       color: var(--text-main);
-      line-height: 1.45;
+      line-height: 1.4;
       overflow-x: hidden;
     }
 
@@ -52,13 +52,13 @@
       width: 100%;
       max-width: none;
       margin: 0 auto;
-      padding: 0 14px;
+      padding: 0 10px;
     }
 
     header {
       background: var(--bg-card);
       border-bottom: 1px solid var(--border);
-      padding: 12px 0;
+      padding: 10px 0;
     }
 
     .header-inner {
@@ -66,13 +66,13 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand-mark {
@@ -80,19 +80,19 @@
       color: #fff;
       font-weight: 800;
       letter-spacing: 1px;
-      padding: 7px 11px;
+      padding: 6px 10px;
       border-radius: 6px;
       font-size: 12px;
     }
 
     .brand-title h1 {
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 700;
       color: var(--egla-verde-2);
     }
 
     .brand-title p {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-muted);
     }
 
@@ -100,13 +100,13 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .status-pill {
-      padding: 6px 11px;
+      padding: 5px 10px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       border: 1px solid var(--border);
       background: #EEF6F5;
@@ -122,15 +122,35 @@
 
     .btn {
       font-family: 'Montserrat', sans-serif;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 7px 13px;
+      padding: 6px 11px;
       border-radius: 6px;
       border: 1px solid transparent;
       cursor: pointer;
       transition: all 0.15s ease;
       white-space: nowrap;
     }
+
+    .btn-sm {
+      font-size: 10.5px;
+      padding: 4px 8px;
+      border-radius: 5px;
+    }
+
+    .btn-icon-del {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 4px;
+      border: 1px solid #E5A9A9;
+      background: #fff;
+      color: var(--danger);
+      cursor: pointer;
+      line-height: 1.1;
+    }
+    .btn-icon-del:hover { background: #FDECEC; }
 
     .btn-primary {
       background: var(--egla-verde-2);
@@ -166,28 +186,22 @@
     .btn-danger:hover { background: #FDECEC; }
 
     .top-drawers {
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     .container {
-      margin: 14px auto 32px;
+      margin: 12px auto 28px;
       display: grid;
-      grid-template-columns: 225px minmax(0, 1fr);
-      gap: 14px;
+      grid-template-columns: 185px minmax(0, 1fr);
+      gap: 10px;
       align-items: start;
     }
 
-    @media (min-width: 1680px) {
-      .page-shell { padding: 0 20px; }
-      .container { grid-template-columns: 245px minmax(0, 1fr); gap: 18px; }
-      .card { padding: 18px 22px; }
+    @media (min-width: 1750px) {
+      .container { grid-template-columns: 215px minmax(0, 1fr); gap: 14px; }
     }
 
-    @media (max-width: 1180px) {
-      .container { grid-template-columns: 200px minmax(0, 1fr); gap: 12px; }
-    }
-
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .container { grid-template-columns: 1fr; }
     }
 
@@ -195,7 +209,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 15px 16px;
+      padding: 12px 14px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
       min-width: 0;
     }
@@ -205,23 +219,23 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 7px;
       border-bottom: 1px solid var(--border);
     }
 
     .card-header h2 {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--egla-verde-2);
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
     }
 
     .search-box, input, select, textarea {
       font-family: 'Montserrat', sans-serif;
-      font-size: 12px;
-      padding: 6px 8px;
+      font-size: 11.5px;
+      padding: 5px 7px;
       border: 1px solid var(--border);
       border-radius: 5px;
       width: 100%;
@@ -236,17 +250,17 @@
     }
 
     .commesse-list {
-      margin-top: 10px;
-      max-height: calc(100vh - 220px);
-      min-height: 360px;
+      margin-top: 8px;
+      max-height: calc(100vh - 200px);
+      min-height: 320px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
 
     .commessa-item {
-      padding: 8px 10px;
+      padding: 7px 9px;
       border: 1px solid var(--border);
       border-radius: 6px;
       cursor: pointer;
@@ -266,12 +280,12 @@
 
     .commessa-code {
       font-weight: 700;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--egla-blu-1);
     }
 
     .commessa-meta {
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--text-muted);
       margin-top: 2px;
       word-break: break-word;
@@ -280,10 +294,10 @@
     .grid-testata {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
+      gap: 10px;
     }
 
-    @media (min-width: 1750px) {
+    @media (min-width: 1700px) {
       .grid-testata { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     }
 
@@ -293,14 +307,14 @@
 
     .field label {
       display: block;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--egla-grigio-2);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .voce-block {
-      margin-top: 14px;
+      margin-top: 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
       overflow: hidden;
@@ -308,12 +322,12 @@
 
     .voce-header {
       background: #F2F6F6;
-      padding: 9px 12px;
+      padding: 8px 10px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       border-bottom: 1px solid var(--border);
       cursor: pointer;
     }
@@ -323,17 +337,23 @@
       border-bottom-color: var(--egla-verde-2);
     }
 
+    .voce-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .voce-badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       background: var(--egla-verde-2);
       color: #fff;
       font-weight: 700;
-      font-size: 11.5px;
+      font-size: 11px;
       flex-shrink: 0;
     }
 
@@ -345,11 +365,12 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 11px;
+      font-size: 10.5px;
+      table-layout: auto;
     }
 
     th, td {
-      padding: 6px 4px;
+      padding: 5px 3px;
       border-bottom: 1px solid #EAEEF0;
       text-align: left;
       vertical-align: middle;
@@ -360,27 +381,28 @@
       color: var(--egla-grigio-2);
       font-weight: 700;
       white-space: nowrap;
-      font-size: 10.5px;
+      font-size: 10px;
     }
 
     td input, td select {
-      font-size: 11px;
-      padding: 5px 5px;
+      font-size: 10.5px;
+      padding: 4px 4px;
     }
 
-    .col-riga { width: 36px; text-align: center; }
-    .col-data { width: 108px; }
-    .col-desc { min-width: 150px; }
-    .col-tipo-comm { width: 72px; }
-    .col-cons { width: 108px; }
-    .col-modulo { width: 56px; }
-    .col-esec { min-width: 105px; }
-    .col-prod { min-width: 110px; }
-    .col-attr { min-width: 105px; }
-    .col-prop { width: 64px; }
-    .col-tipo { width: 56px; }
-    .col-rich { min-width: 98px; }
-    .col-prezzo { min-width: 122px; }
+    .col-riga { width: 30px; text-align: center; }
+    .col-data { width: 98px; }
+    .col-desc { min-width: 120px; }
+    .col-tipo-comm { width: 64px; }
+    .col-cons { width: 98px; }
+    .col-modulo { width: 48px; }
+    .col-esec { min-width: 88px; }
+    .col-prod { min-width: 96px; }
+    .col-attr { min-width: 88px; }
+    .col-prop { width: 56px; }
+    .col-tipo { width: 48px; }
+    .col-rich { min-width: 84px; }
+    .col-prezzo { min-width: 112px; }
+    .col-az { width: 28px; text-align: center; }
 
     tr.selected-row {
       background: #F0FAF9;
@@ -388,32 +410,32 @@
 
     .price-group {
       display: flex;
-      gap: 3px;
+      gap: 2px;
       align-items: center;
     }
 
-    .price-group input { width: 68px; }
-    .price-group select { width: 52px; padding: 5px 2px; }
+    .price-group input { width: 60px; }
+    .price-group select { width: 50px; padding: 4px 1px; }
 
     .actions-bar {
-      margin-top: 16px;
-      padding-top: 12px;
+      margin-top: 14px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .actions-left, .actions-right {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
     }
 
     .drawer-panel {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: none;
     }
 
@@ -445,7 +467,7 @@
     }
 
     .small-note {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-muted);
     }
   </style>
@@ -571,7 +593,7 @@
         </div>
       </div>
 
-      <div class="field" style="margin-top:12px;">
+      <div class="field" style="margin-top:10px;">
         <label for="fDescrizioneCommessa">Descrizione Generale Commessa</label>
         <input type="text" id="fDescrizioneCommessa" placeholder="Descrizione sintetica della commessa..." />
       </div>
@@ -584,7 +606,7 @@
           <button id="btnNuovaRiga" class="btn btn-accent">+ Nuova Riga (0, 1, 2...)</button>
         </div>
         <div class="actions-right">
-          <button id="btnElimina" class="btn btn-danger">Elimina</button>
+          <button id="btnElimina" class="btn btn-danger">Elimina Commessa</button>
           <button id="btnSalva" class="btn btn-primary">Salva</button>
         </div>
       </div>
@@ -806,6 +828,86 @@
       }
     }
 
+    async function deleteSingleRiga(commessa, voceObj, rigaObj) {
+      if (!confirm(`Eliminare la riga ${rigaObj.riga} della voce ${voceObj.voce}?`)) return;
+      if (useFirestore && currentUser) {
+        await deleteDoc(doc(dbInstance, "commesse", commessa.id, "voci", voceObj.voce, "righe", String(rigaObj.riga)));
+      }
+      voceObj.righe = (voceObj.righe || []).filter((item) => item.id !== rigaObj.id);
+      if (!voceObj.righe.length) {
+        const yr = Number($("fAnno").value) || commessa.anno || currentYear();
+        const moduloNum = await getNextModuloNumber(yr);
+        const author = currentUser ? (currentUser.displayName || currentUser.email) : (commessa.autore || "Operatore Tecnico");
+        voceObj.righe.push({
+          id: `r_0_${Date.now()}`,
+          voce: voceObj.voce,
+          riga: 0,
+          data: todayISO(),
+          descrizione: "",
+          tipoCommessa: "PZV",
+          dataConsegnaPrevista: "",
+          nrModulo: moduloNum,
+          esecutore: "",
+          codProdotto: "",
+          codAttrezzatura: "",
+          proprieta: "CL",
+          tipo: "N",
+          richiedente: author,
+          prezzo: 0,
+          valuta: "EUR"
+        });
+      }
+      selectedVoce = voceObj.voce;
+      selectedRigaId = voceObj.righe[0]?.id || null;
+      renderEditor();
+      showToast(`Riga ${rigaObj.riga} eliminata (Voce ${voceObj.voce})`);
+    }
+
+    async function deleteSingleVoce(commessa, voceObj) {
+      if (!confirm(`Eliminare la voce ${voceObj.voce} e tutte le sue righe?`)) return;
+      if (useFirestore && currentUser) {
+        for (const r of voceObj.righe || []) {
+          await deleteDoc(doc(dbInstance, "commesse", commessa.id, "voci", voceObj.voce, "righe", String(r.riga)));
+        }
+        await deleteDoc(doc(dbInstance, "commesse", commessa.id, "voci", voceObj.voce));
+      }
+      commessa.voci = (commessa.voci || []).filter((v) => v.voce !== voceObj.voce);
+      if (!commessa.voci.length) {
+        const yr = Number($("fAnno").value) || commessa.anno || currentYear();
+        const moduloNum = await getNextModuloNumber(yr);
+        const author = currentUser ? (currentUser.displayName || currentUser.email) : (commessa.autore || "Operatore Tecnico");
+        commessa.voci.push({
+          voce: "A",
+          ordine: 1,
+          descrizione: "",
+          righe: [
+            {
+              id: `r_0_${Date.now()}`,
+              voce: "A",
+              riga: 0,
+              data: todayISO(),
+              descrizione: "",
+              tipoCommessa: "PZV",
+              dataConsegnaPrevista: "",
+              nrModulo: moduloNum,
+              esecutore: "",
+              codProdotto: "",
+              codAttrezzatura: "",
+              proprieta: "CL",
+              tipo: "N",
+              richiedente: author,
+              prezzo: 0,
+              valuta: "EUR"
+            }
+          ]
+        });
+      }
+      selectedVoce = commessa.voci[0].voce;
+      selectedRigaId = commessa.voci[0].righe?.[0]?.id || null;
+      renderEditor();
+      showToast(`Voce ${voceObj.voce} eliminata`);
+    }
+
     function renderEditor() {
       const c = getActiveCommessa();
       if (!c) return;
@@ -830,21 +932,28 @@
         const header = document.createElement("div");
         header.className = `voce-header ${v.voce === selectedVoce ? "selected" : ""}`;
         header.innerHTML = `
-          <div style="display:flex; align-items:center; flex:1; gap:8px;">
+          <div style="display:flex; align-items:center; flex:1; gap:8px; min-width:220px;">
             <span class="voce-badge">${v.voce}</span>
-            <strong style="font-size:12px;">Voce ${v.voce}</strong>
-            <input type="text" value="${(v.descrizione || "").replace(/"/g, "&quot;")}" placeholder="Descrizione voce..." data-voce-desc="${v.voce}" style="max-width:460px;" />
+            <strong style="font-size:11.5px;">Voce ${v.voce}</strong>
+            <input type="text" value="${(v.descrizione || "").replace(/"/g, "&quot;")}" placeholder="Descrizione voce..." data-voce-desc="${v.voce}" style="max-width:420px;" />
           </div>
-          <span class="small-note">${(v.righe || []).length} righe</span>
+          <div class="voce-header-right">
+            <span class="small-note">${(v.righe || []).length} righe</span>
+            <button type="button" class="btn-icon-del" data-del-voce="${v.voce}" title="Elimina Voce ${v.voce}">Elimina Voce</button>
+          </div>
         `;
         header.addEventListener("click", (e) => {
-          if (e.target.tagName === "INPUT") return;
+          if (e.target.tagName === "INPUT" || e.target.closest("[data-del-voce]")) return;
           selectedVoce = v.voce;
           if (v.righe && v.righe.length) selectedRigaId = v.righe[0].id;
           renderEditor();
         });
         header.querySelector("input").addEventListener("input", (e) => {
           v.descrizione = e.target.value;
+        });
+        header.querySelector("[data-del-voce]").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          await deleteSingleVoce(c, v);
         });
 
         const tableWrap = document.createElement("div");
@@ -885,6 +994,9 @@
                   <select data-field="valuta">${valOpts}</select>
                 </div>
               </td>
+              <td class="col-az">
+                <button type="button" class="btn-icon-del" data-del-riga="${r.id}" title="Elimina riga ${r.riga}">✕</button>
+              </td>
             </tr>
           `;
         }).join("");
@@ -896,16 +1008,17 @@
                 <th class="col-riga">Riga</th>
                 <th class="col-data">Data</th>
                 <th class="col-desc">Descrizione</th>
-                <th class="col-tipo-comm">Tipo Comm.</th>
+                <th class="col-tipo-comm">Tipo C.</th>
                 <th class="col-cons">Cons. Prev.</th>
-                <th class="col-modulo">N° Mod.</th>
+                <th class="col-modulo">Mod.</th>
                 <th class="col-esec">Esecutore</th>
                 <th class="col-prod">Cod. Prodotto</th>
                 <th class="col-attr">Cod. Attrezz.</th>
                 <th class="col-prop">Propr.</th>
                 <th class="col-tipo">Tipo</th>
                 <th class="col-rich">Richiedente</th>
-                <th class="col-prezzo">Prezzo / Valuta</th>
+                <th class="col-prezzo">Prezzo / Val.</th>
+                <th class="col-az"></th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -917,7 +1030,8 @@
           const vCode = tr.dataset.voce;
           const rObj = (v.righe || []).find((x) => x.id === rId);
 
-          tr.addEventListener("click", () => {
+          tr.addEventListener("click", (e) => {
+            if (e.target.closest("[data-del-riga]")) return;
             selectedVoce = vCode;
             selectedRigaId = rId;
             tableWrap.querySelectorAll("tr").forEach((row) => row.classList.remove("selected-row"));
@@ -935,6 +1049,11 @@
               if (field === "prezzo") val = val === "" ? 0 : Number(val);
               rObj[field] = val;
             });
+          });
+
+          tr.querySelector("[data-del-riga]").addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (rObj) await deleteSingleRiga(c, v, rObj);
           });
         });
 
@@ -1250,7 +1369,7 @@
     $("btnElimina").addEventListener("click", async () => {
       const c = getActiveCommessa();
       if (!c) return;
-      if (!confirm(`Eliminare la commessa ${c.codiceCommessa || c.id}?`)) return;
+      if (!confirm(`Eliminare l'intera commessa ${c.codiceCommessa || c.id}?`)) return;
       if (useFirestore && currentUser) {
         await deleteDoc(doc(dbInstance, "commesse", c.id));
       }
