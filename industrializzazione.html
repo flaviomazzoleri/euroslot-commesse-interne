@@ -3969,29 +3969,55 @@
       }
     }
 
-    function calcolaRepartoCicloExport(ciclo, tipoFornituraLabel) {
-      if (tipoFornituraLabel !== "Interno (Produzione)") return "EXT";
-      var rep = String((ciclo && ciclo.reparto) || "").trim().toUpperCase();
-      if (rep) return rep;
-      var cdl = String((ciclo && ciclo.cdl) || "").trim().toUpperCase();
-      if (cdl.indexOf("TE") === 0) return "TRA3";
-      if (cdl.indexOf("PZ") === 0) return "PNZ3";
-      if (cdl.indexOf("PF") === 0 || cdl.indexOf("SMA") === 0) return "PREF";
-      if (cdl.indexOf("L0") === 0) return "ALBE";
-      if (cdl.indexOf("IM") === 0) return "IMPA";
-      if (cdl.indexOf("BRO") === 0 || cdl.indexOf("RL") === 0) return "PREF";
-      return "IMP3";
+    var MAP_UM_PER_APP_CICLI = {
+      "0": "Ore",
+      "1": "Decimi di ora",
+      "2": "Centesimi di ora",
+      "3": "Millesimi di ora",
+      "4": "Decimillesimi di ora",
+      "M": "Minuti",
+      "L": "Ore per un lotto",
+      "U": "Unità per 1 ora"
+    };
+
+    function mappaUdmPerAppCicli(umCode) {
+      var k = String(umCode || "U").trim().toUpperCase();
+      return MAP_UM_PER_APP_CICLI[k] || "Unità per 1 ora";
     }
 
-    function costruisciDocumentiCicliApp(divCodeOverride) {
+    function calcolaRepartoCicloExport(ciclo, tipoFornituraLabel, divCode) {
+      if (tipoFornituraLabel === "Fornitore" || tipoFornituraLabel === "Terzista") return "EXT";
+      if (tipoFornituraLabel === "Divisione Consociata") return "DIV";
+
+      var rep = String((ciclo && ciclo.reparto) || "").trim().toUpperCase();
+      if (divCode === "AL") {
+        if (rep === "PREF") return "PRES";
+        if (rep === "ALBE") return "ALB";
+        if (rep === "IMPA") return "RILA";
+      }
+      if (rep) return rep;
+
+      var cdl = String((ciclo && ciclo.cdl) || "").trim().toUpperCase();
+      if (cdl.indexOf("TE") === 0) return divCode === "ET" ? "TRAET" : "TRA3";
+      if (cdl.indexOf("PZ") === 0) return "PNZ3";
+      if (cdl.indexOf("PF") === 0 || cdl.indexOf("SMA") === 0) return "PRES";
+      if (cdl.indexOf("L0") === 0) return "ALB";
+      if (cdl.indexOf("BRO") === 0 || cdl.indexOf("RL") === 0 || cdl.indexOf("IM") === 0) return "RILA";
+      return divCode === "ET" ? "IMPET" : (divCode === "AL" ? "PRES" : "IMP3");
+    }
+
+    // Costruisce gli alberi radice pronti per la scrittura su Firestore nello schema esatto di cicli.html:
+    // - Ogni albero (radice + discendenti) condivide lo STESSO idGruppo (`n`) univoco nella divisione.
+    // - Per ogni genitore P che ha figli (o è radice), esiste il documento `{DIV}_{P}` con `codicePrincipale: P`.
+    // - La/le fasi della radice stanno nel documento `{DIV}_{RADICE}` con `codProduzione: ""` (prima fase) o `RADICE`.
+    // - Ogni figlio diretto F di un genitore P sta dentro `righe` del documento `{DIV}_{P}` con `codProduzione: F` (e stesso `n`).
+    // - Se F ha a sua volta figli G, viene creato il documento `{DIV}_{F}` contenente le righe dei figli G (`codProduzione: G`, stesso `n`).
+    function costruisciAlberiPerAppCicli(divCodeOverride) {
       var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
-      if (!attivi.length) return [];
+      if (!attivi.length) return { divCode: "ES", alberi: [] };
 
       var selDiv = document.getElementById("selectDivisioneCicli");
       var divCode = String(divCodeOverride || (selDiv && selDiv.value) || "ES").toUpperCase();
-      var divMap = { ES: "Euroslot", ET: "Eurotranciatura", AL: "Alcast" };
-      var divNome = divMap[divCode] || "Euroslot";
-
       var nomeProgetto = ((document.getElementById("displayProgettoNome") && document.getElementById("displayProgettoNome").textContent) || "").trim();
       var cliente = ((document.getElementById("displayProgettoCliente") && document.getElementById("displayProgettoCliente").textContent) || "").trim();
 
@@ -4011,96 +4037,162 @@
 
       if (!radici.length) radici = [attivi[0]];
 
-      var documenti = [];
-      var nowIso = new Date().toISOString();
+      function creaRigheComponente(comp, isRootInOwnDoc, idGruppoPlaceholder) {
+        var tF = getTipoFornituraComp(comp);
+        var fornNome = getFornitoreComp(comp);
+        var isMatPrima = /^[NMBTL]/i.test(comp.codice || "");
+        if (isMatPrima && !tF) tF = "F";
+
+        var tipoFornLabel = tF === "T" ? "Terzista" : (tF === "F" || fornNome ? "Fornitore" : "");
+        var isEsterno = (tipoFornLabel === "Fornitore" || tipoFornLabel === "Terzista");
+
+        var tutteFasi = Array.isArray(comp.cicli) ? comp.cicli : [];
+        var fasiStd = tutteFasi.filter(function (f) { return !f.isAlternativa && f.tipo !== "A"; });
+        var fasiAlt = tutteFasi.filter(function (f) { return f.isAlternativa || f.tipo === "A"; });
+
+        var righe = [];
+        var listaStd = fasiStd.length > 0 ? fasiStd : [{}];
+
+        listaStd.forEach(function (f, idxF) {
+          var rep = calcolaRepartoCicloExport(f, tipoFornLabel, divCode);
+          var codProdVal = isRootInOwnDoc ? (idxF === 0 ? "" : comp.codice) : comp.codice;
+          var descRiga = (listaStd.length > 1 && f.descrizione) ? f.descrizione : (comp.descrizione || "");
+
+          righe.push({
+            n: idGruppoPlaceholder,
+            codProduzione: codProdVal,
+            descrizione: descRiga,
+            attrezzature: f.stampo1 || comp.stampo1 || "",
+            reparto: rep,
+            modifica: "",
+            udmTempo: mappaUdmPerAppCicli(f.um),
+            daCiclo: {
+              cdl: isEsterno ? "" : (f.cdl || ""),
+              tmpMan: isEsterno ? 0 : (parseFloat(f.tUomo || 0) || 0),
+              tmpMac: isEsterno ? 0 : (parseFloat(f.tMacch || 0) || 0),
+              tmpAttr: isEsterno ? 0 : (parseFloat(f.tAttr || 0) || 0),
+              nAttrez: isEsterno ? 0 : (parseInt(f.nAttr || 0, 10) || 0),
+              nOperat: isEsterno ? 0 : (parseInt(f.nUomini || 0, 10) || 0)
+            },
+            reali: {
+              cdl: "",
+              tmpMan: 0,
+              tmpMac: 0,
+              tmpAttr: 0,
+              nAttrez: 0,
+              nOperat: 0
+            },
+            fornitura: {
+              tipo: tipoFornLabel,
+              nomeFornitore: fornNome,
+              noteFornitura: ""
+            },
+            note: comp.note || ""
+          });
+        });
+
+        fasiAlt.forEach(function (f, idxA) {
+          var repAlt = calcolaRepartoCicloExport(f, tipoFornLabel, divCode);
+          righe.push({
+            n: idGruppoPlaceholder,
+            codProduzione: comp.codice + "#A" + (idxA + 1),
+            descrizione: f.descrizione || comp.descrizione || "",
+            attrezzature: f.stampo1 || comp.stampo1 || "",
+            reparto: repAlt,
+            modifica: "",
+            udmTempo: mappaUdmPerAppCicli(f.um),
+            daCiclo: {
+              cdl: isEsterno ? "" : (f.cdl || ""),
+              tmpMan: isEsterno ? 0 : (parseFloat(f.tUomo || 0) || 0),
+              tmpMac: isEsterno ? 0 : (parseFloat(f.tMacch || 0) || 0),
+              tmpAttr: isEsterno ? 0 : (parseFloat(f.tAttr || 0) || 0),
+              nAttrez: isEsterno ? 0 : (parseInt(f.nAttr || 0, 10) || 0),
+              nOperat: isEsterno ? 0 : (parseInt(f.nUomini || 0, 10) || 0)
+            },
+            reali: {
+              cdl: "",
+              tmpMan: 0,
+              tmpMac: 0,
+              tmpAttr: 0,
+              nAttrez: 0,
+              nOperat: 0
+            },
+            fornitura: {
+              tipo: tipoFornLabel,
+              nomeFornitore: fornNome,
+              noteFornitura: ""
+            },
+            note: comp.note || ""
+          });
+        });
+
+        return righe;
+      }
+
+      var alberi = [];
 
       radici.forEach(function (radice) {
-        var righeDoc = [];
-        var progRiga = 1;
+        var docsAlbero = [];
+        var codiciAlbero = [];
         var visitati = {};
 
-        function aggiungiRigheComp(comp, padreCodice, isRoot) {
-          if (!comp || !comp.codice || visitati[comp.codice]) return;
-          visitati[comp.codice] = true;
+        function visitaGenitore(nodo, isRoot) {
+          if (!nodo || !nodo.codice || visitati[nodo.codice]) return;
+          visitati[nodo.codice] = true;
+          codiciAlbero.push(nodo.codice);
 
-          var tF = getTipoFornituraComp(comp);
-          var fornNome = getFornitoreComp(comp);
-          var isMatPrima = /^[NMBTL]/i.test(comp.codice || "");
-          if (isMatPrima && !tF) tF = "F";
+          var figli = figliDi[nodo.codice] || [];
+          var righeDoc = [];
 
-          var tipoFornLabel = tF === "T" ? "Terzista" : (tF === "F" || fornNome ? "Fornitore" : "Interno (Produzione)");
-          var fasiStd = Array.isArray(comp.cicli) ? comp.cicli.filter(function (f) { return !f.isAlternativa && f.tipo !== "A"; }) : [];
-          var fasiDaScrivere = fasiStd.length > 0 ? fasiStd : [{}];
+          // La radice scrive le proprie fasi nel proprio documento;
+          // i nodi intermedi sono già stati scritti come righe nel documento del loro padre
+          if (isRoot) {
+            righeDoc = righeDoc.concat(creaRigheComponente(nodo, true, 0));
+          }
 
-          fasiDaScrivere.forEach(function (f) {
-            var rep = calcolaRepartoCicloExport(f, tipoFornLabel);
-            righeDoc.push({
-              n: progRiga++,
-              codProduzione: isRoot ? "" : comp.codice,
-              codicePadre: isRoot ? comp.codice : padreCodice,
-              descrizione: comp.descrizione || "",
-              descrizioneOperazione: f.descrizione || "",
-              attrezzature: f.stampo1 || comp.stampo1 || "",
-              stampoAlternativo: f.stampo2 || comp.stampo2 || "",
-              reparto: rep,
-              umTempi: f.um || "3",
-              modifica: "",
-              daCiclo: {
-                cdl: tipoFornLabel === "Interno (Produzione)" ? (f.cdl || "") : "",
-                tmpMan: tipoFornLabel === "Interno (Produzione)" ? (parseFloat(f.tUomo || 0) || 0) : 0,
-                tmpMac: tipoFornLabel === "Interno (Produzione)" ? (parseFloat(f.tMacch || 0) || 0) : 0,
-                tmpAttr: tipoFornLabel === "Interno (Produzione)" ? (parseFloat(f.tAttr || 0) || 0) : 0,
-                nAttrez: tipoFornLabel === "Interno (Produzione)" ? (parseInt(f.nAttr || 0, 10) || 0) : 0,
-                nOperat: tipoFornLabel === "Interno (Produzione)" ? (parseInt(f.nUomini || 0, 10) || 0) : 0
-              },
-              reali: {
-                cdl: "",
-                tmpMan: 0,
-                tmpMac: 0,
-                tmpAttr: 0,
-                nAttrez: 0,
-                nOperat: 0
-              },
-              fornitura: {
-                tipo: tipoFornLabel,
-                nomeFornitore: fornNome,
-                noteFornitura: ""
-              },
-              note: comp.note || ""
-            });
+          figli.forEach(function (fg) {
+            righeDoc = righeDoc.concat(creaRigheComponente(fg, false, 0));
           });
 
-          var figli = figliDi[comp.codice] || [];
+          if (righeDoc.length > 0) {
+            docsAlbero.push({
+              docId: divCode + "_" + cleanDocId(nodo.codice),
+              codicePrincipale: nodo.codice,
+              isRootDoc: isRoot,
+              payload: {
+                codicePrincipale: nodo.codice,
+                divisioneOrigine: divCode,
+                descrizione: nodo.descrizione || "",
+                um: "NR",
+                pzTot: 0,
+                fatturatoTot: 0,
+                divisione: divCode === "ES" ? "3" : "",
+                nuovoTipo: "",
+                descrizioneNuovo: nodo.descrizione || "",
+                progetto: nomeProgetto,
+                cliente: cliente,
+                righe: righeDoc,
+                aggiornatoIl: new Date().toISOString()
+              }
+            });
+          }
+
           figli.forEach(function (fg) {
-            aggiungiRigheComp(fg, comp.codice, false);
+            visitaGenitore(fg, false);
           });
         }
 
-        aggiungiRigheComp(radice, radice.codice, true);
+        visitaGenitore(radice, true);
 
-        var docId = divCode + "_" + cleanDocId(radice.codice);
-        documenti.push({
-          docId: docId,
-          payload: {
-            codicePrincipale: radice.codice,
-            divisioneOrigine: divCode,
-            divisione: divNome,
-            stabilimento: divCode,
-            descrizione: radice.descrizione || "",
-            um: "NR",
-            pzTot: 0,
-            fatturatoTot: 0,
-            nuovoTipo: "",
-            descrizioneNuovo: "",
-            progetto: nomeProgetto,
-            cliente: cliente,
-            righe: righeDoc,
-            aggiornatoIl: nowIso
-          }
+        alberi.push({
+          radiceCodice: radice.codice,
+          radiceDocId: divCode + "_" + cleanDocId(radice.codice),
+          codiciAlbero: codiciAlbero,
+          docs: docsAlbero
         });
       });
 
-      return documenti;
+      return { divCode: divCode, alberi: alberi };
     }
 
     async function eseguiImportazioneInAppCicli() {
@@ -4118,25 +4210,29 @@
       }
 
       try {
-        var docsCicli = costruisciDocumentiCicliApp();
-        if (!docsCicli.length) {
+        var pack = costruisciAlberiPerAppCicli();
+        if (!pack.alberi.length) {
           throw new Error("Nessun ciclo valido generato dall'albero.");
         }
 
-        if (window.importaCicliSuFirestore) {
-          await window.importaCicliSuFirestore(docsCicli);
+        var risultato = null;
+        if (window.importaAlberiCicliSuFirestore) {
+          risultato = await window.importaAlberiCicliSuFirestore(pack);
         } else {
           throw new Error("Modulo Firestore non disponibile.");
         }
 
         sincronizzaCicliAutomatici();
-        var idsLabel = docsCicli.map(function (d) { return d.docId + " (" + d.payload.righe.length + " righe)"; }).join(", ");
+        var riepTxt = (risultato && risultato.dettagli && risultato.dettagli.length)
+          ? risultato.dettagli.join(", ")
+          : pack.alberi.map(function (a) { return a.radiceDocId; }).join(", ");
+
         if (boxEsito) {
           boxEsito.classList.remove("hidden");
           boxEsito.style.background = "#ecfdf5";
           boxEsito.style.color = "#065f46";
           boxEsito.style.border = "1px solid #6ee7b7";
-          boxEsito.innerHTML = '✓ Ciclo importato correttamente nell\'App Cicli (Firestore): <span class="mono">' + idsLabel + '</span>';
+          boxEsito.innerHTML = '✓ Albero importato correttamente nell\\'App Cicli (Firestore): <span class="mono">' + riepTxt + '</span>';
         }
         showToast("Ciclo importato nell'App Cicli!");
       } catch (e) {
@@ -5132,7 +5228,8 @@
       getDoc,
       getDocs,
       collection,
-      writeBatch
+      writeBatch,
+      addDoc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -5265,35 +5362,129 @@
         batch.set(doc(db, "archivio_stampi", aid), payload, { merge: true });
       });
 
-      if (typeof costruisciDocumentiCicliApp === "function") {
-        const docsCicliSave = costruisciDocumentiCicliApp();
-        docsCicliSave.forEach((d) => {
-          d.payload.updatedBy = currentUser.email || "";
-          batch.set(doc(db, "cicli", d.docId), d.payload, { merge: true });
-        });
-      }
-
       await batch.commit();
       progettiFirestoreMap[projId] = projDoc;
+
+      if (typeof costruisciAlberiPerAppCicli === "function" && typeof window.importaAlberiCicliSuFirestore === "function") {
+        const packCicliSave = costruisciAlberiPerAppCicli();
+        if (packCicliSave && packCicliSave.alberi && packCicliSave.alberi.length > 0) {
+          await window.importaAlberiCicliSuFirestore(packCicliSave);
+        }
+      }
+
       showToast("Salvato tutto su Firestore");
     };
 
-    window.importaCicliSuFirestore = async function (docsCicli) {
+    window.importaAlberiCicliSuFirestore = async function (pack) {
       if (!db || !currentUser) {
         throw new Error("Accedi prima con Google in alto a destra per importare su Firestore.");
       }
-      if (!Array.isArray(docsCicli) || docsCicli.length === 0) {
-        throw new Error("Nessun documento ciclo da importare.");
+      if (!pack || !Array.isArray(pack.alberi) || pack.alberi.length === 0) {
+        throw new Error("Nessun albero ciclo da importare.");
       }
-      const batch = writeBatch(db);
-      docsCicli.forEach((item) => {
-        const payload = Object.assign({}, item.payload, {
-          updatedBy: currentUser.email || "",
-          aggiornatoIl: new Date().toISOString()
+
+      const divCode = String(pack.divCode || "ES").toUpperCase();
+      const snapCicli = await getDocs(collection(db, "cicli"));
+
+      // Mappa tutti gli idGruppo (`n`) esistenti nella divisione e quali documenti li usano
+      let maxN = 0;
+      const docsPerN = {};
+      const existingById = {};
+
+      snapCicli.forEach((dSnap) => {
+        const data = dSnap.data() || {};
+        existingById[dSnap.id] = data;
+        if (String(data.divisioneOrigine || "").toUpperCase() !== divCode) return;
+        const righe = Array.isArray(data.righe) ? data.righe : [];
+        righe.forEach((r) => {
+          const nVal = parseInt(r && r.n, 10);
+          if (!isNaN(nVal) && nVal > 0) {
+            if (nVal > maxN) maxN = nVal;
+            if (!docsPerN[nVal]) docsPerN[nVal] = new Set();
+            docsPerN[nVal].add(dSnap.id);
+          }
         });
-        batch.set(doc(db, "cicli", item.docId), payload, { merge: true });
       });
+
+      const batch = writeBatch(db);
+      const dettagli = [];
+      const fornitoriNuovi = new Set();
+      const nowIso = new Date().toISOString();
+
+      pack.alberi.forEach((albero) => {
+        const docIdsAlbero = new Set(albero.docs.map((d) => d.docId));
+
+        // Verifica se la radice aveva già un `n` esclusivo (non condiviso con altri articoli estranei)
+        let gruppoN = null;
+        const existingRoot = existingById[albero.radiceDocId];
+        if (existingRoot && Array.isArray(existingRoot.righe) && existingRoot.righe.length > 0) {
+          const candN = parseInt(existingRoot.righe[0].n, 10);
+          if (!isNaN(candN) && candN > 0) {
+            const utentiN = docsPerN[candN] ? Array.from(docsPerN[candN]) : [];
+            const haConflittiEsterni = utentiN.some((idDoc) => !docIdsAlbero.has(idDoc));
+            if (!haConflittiEsterni) {
+              gruppoN = candN;
+            }
+          }
+        }
+
+        // Se nuovo oppure in conflitto con un altro codice (es. vecchio import con n=1/2), assegna un n univoco!
+        if (!gruppoN) {
+          maxN++;
+          gruppoN = maxN;
+        }
+
+        // Scrivi ogni documento dell'albero sovrascrivendo l'array righe con il gruppoN uniforme
+        albero.docs.forEach((dItem) => {
+          const righeFinali = dItem.payload.righe.map((r) => {
+            if (r.fornitura && r.fornitura.nomeFornitore) {
+              fornitoriNuovi.add(r.fornitura.nomeFornitore);
+            }
+            return Object.assign({}, r, { n: gruppoN });
+          });
+
+          const payloadFinale = Object.assign({}, dItem.payload, {
+            righe: righeFinali,
+            updatedBy: currentUser.email || "",
+            aggiornatoIl: nowIso
+          });
+
+          // setDoc SENZA merge:true per rimuovere eventuali vecchie righe sporche con n errati
+          batch.set(doc(db, "cicli", dItem.docId), payloadFinale);
+        });
+
+        const totRighe = albero.docs.reduce((acc, d) => acc + d.payload.righe.length, 0);
+        dettagli.push(`${albero.radiceDocId} [Gruppo #${gruppoN}, ${totRighe} righe]`);
+      });
+
+      // Assicura che i fornitori citati esistano anche nella collezione `fornitori` dell'App Cicli
+      fornitoriNuovi.forEach((nomeF) => {
+        const cleanF = String(nomeF || "").trim();
+        if (!cleanF) return;
+        batch.set(doc(db, "fornitori", cleanF.replace(/\//g, "-")), { nome: cleanF, attivo: true }, { merge: true });
+      });
+
       await batch.commit();
+
+      // Registra evento nello storico dell'App Cicli
+      try {
+        const now = new Date();
+        const pad = (x) => String(x).padStart(2, "0");
+        const dataOraStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        await addDoc(collection(db, "storico_cicli"), {
+          dataOra: dataOraStr,
+          timestamp: now.getTime(),
+          utente: currentUser.email || "",
+          azione: "NUOVO_PADRE",
+          idGruppo: maxN,
+          codice: pack.alberi.map((a) => a.radiceCodice).join(", "),
+          dettaglio: `[${divCode}] Importato da Industrializzazione: ${dettagli.join(" | ")}`
+        });
+      } catch (e) {
+        console.warn("Storico cicli non aggiornato:", e);
+      }
+
+      return { dettagli };
     };
 
     if (auth) {
