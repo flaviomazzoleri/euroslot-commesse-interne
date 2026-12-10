@@ -587,7 +587,7 @@
         <h2>Elenco Commesse</h2>
         <span id="commesseCount" class="small-note"></span>
       </div>
-      <input id="searchCommesse" class="search-box" type="text" placeholder="Cerca commessa o cliente..." />
+      <input id="searchCommesse" class="search-box" type="text" placeholder="Cerca commessa, cliente, prodotto, attrezzatura..." />
       <div id="commesseList" class="commesse-list"></div>
     </aside>
 
@@ -658,6 +658,7 @@
     import {
       getFirestore,
       collection,
+      collectionGroup,
       doc,
       getDocs,
       setDoc,
@@ -860,30 +861,80 @@
       return `ES${maxCode + 1}`;
     }
 
-    function compareCommessaCodeAsc(a, b) {
-  const codeA = (a.codiceCommessa || a.id || "").trim();
-  const codeB = (b.codiceCommessa || b.id || "").trim();
-  const numA = parseInt(codeA.replace(/\D+/g, ""), 10);
-  const numB = parseInt(codeB.replace(/\D+/g, ""), 10);
+    function compareCommessaCodeDesc(a, b) {
+      const codeA = (a.codiceCommessa || a.id || "").trim();
+      const codeB = (b.codiceCommessa || b.id || "").trim();
+      const numA = parseInt(codeA.replace(/\D+/g, ""), 10);
+      const numB = parseInt(codeB.replace(/\D+/g, ""), 10);
 
-  if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
-    return numA - numB;
-  }
-  return codeA.localeCompare(codeB, "it", { numeric: true, sensitivity: "base" });
-}
+      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
+        return numB - numA;
+      }
+      return codeB.localeCompare(codeA, "it", { numeric: true, sensitivity: "base" });
+    }
+
+    function buildCommessaSearchText(c) {
+      const parts = [
+        c.codiceCommessa,
+        c.id,
+        c.cliente,
+        c.progetto,
+        c.descrizione,
+        c.autore,
+        c.anno,
+        c.dataApertura,
+        c.searchText,
+        c._righeSearchText
+      ];
+      for (const v of c.voci || []) {
+        parts.push(v.voce, v.descrizione);
+        for (const r of v.righe || []) {
+          parts.push(
+            r.descrizione,
+            r.tipoCommessa,
+            r.nrModulo,
+            r.esecutore,
+            r.codProdotto,
+            r.codAttrezzatura,
+            r.proprieta,
+            r.tipo,
+            r.richiedente
+          );
+        }
+      }
+      return parts.filter((x) => x !== null && x !== undefined && x !== "").join(" ").toLowerCase();
+    }
+
+    function computeRigheSearchTextFromVoci(voci) {
+      const parts = [];
+      for (const v of voci || []) {
+        if (v.descrizione) parts.push(v.descrizione);
+        for (const r of v.righe || []) {
+          if (r.codProdotto) parts.push(r.codProdotto);
+          if (r.codAttrezzatura) parts.push(r.codAttrezzatura);
+          if (r.descrizione) parts.push(r.descrizione);
+          if (r.esecutore) parts.push(r.esecutore);
+          if (r.richiedente) parts.push(r.richiedente);
+          if (r.tipoCommessa) parts.push(r.tipoCommessa);
+          if (r.nrModulo !== null && r.nrModulo !== undefined && r.nrModulo !== "") parts.push(String(r.nrModulo));
+        }
+      }
+      return Array.from(new Set(parts.map((s) => String(s).trim()).filter(Boolean))).join(" ");
+    }
 
     function renderCommesseList() {
       const q = ($("searchCommesse").value || "").trim().toLowerCase();
       const list = $("commesseList");
       list.innerHTML = "";
 
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
       const filtered = commesseStore
         .filter((c) => {
-          if (!q) return true;
-          const hay = `${c.codiceCommessa || ""} ${c.cliente || ""} ${c.progetto || ""}`.toLowerCase();
-          return hay.includes(q);
+          if (!terms.length) return true;
+          const hay = buildCommessaSearchText(c);
+          return terms.every((t) => hay.includes(t));
         })
-        .sort(compareCommessaCodeAsc);
+        .sort(compareCommessaCodeDesc);
 
       const countEl = $("commesseCount");
       if (countEl) {
@@ -1238,6 +1289,9 @@
 
         const nowIso = new Date().toISOString();
         const cRef = doc(dbInstance, "commesse", commessa.id);
+        const righeSearch = computeRigheSearchTextFromVoci(commessa.voci);
+        commessa._righeSearchText = righeSearch;
+        commessa.searchText = righeSearch;
         batch.set(cRef, {
           codiceCommessa: commessa.codiceCommessa,
           dataApertura: commessa.dataApertura,
@@ -1246,6 +1300,7 @@
           progetto: commessa.progetto,
           descrizione: commessa.descrizione,
           autore: commessa.autore || currentUser.email,
+          searchText: righeSearch,
           aggiornatoIl: nowIso
         }, { merge: true });
         ops++;
@@ -1296,7 +1351,7 @@
       }));
 
       if (loaded.length) {
-        loaded.sort(compareCommessaCodeAsc);
+        loaded.sort(compareCommessaCodeDesc);
         commesseStore = loaded;
         const first = commesseStore[0];
         activeCommessaId = first.id;
@@ -1312,8 +1367,50 @@
         }
         const sec = ((performance.now() - t0) / 1000).toFixed(2);
         showToast(`Caricate ${loaded.length} commesse in ${sec}s`);
+
+        // Indicizzazione in background (1 sola query collectionGroup) per cercare codici prodotto, attrezzatura, esecutore, ecc.
+        buildGlobalSearchIndexInBackground();
       } else {
         renderAll();
+      }
+    }
+
+    async function buildGlobalSearchIndexInBackground() {
+      if (!useFirestore || !currentUser) return;
+      try {
+        const righeSnap = await getDocs(collectionGroup(dbInstance, "righe"));
+        const byCommessa = new Map();
+
+        for (const rDoc of righeSnap.docs) {
+          const pathParts = rDoc.ref.path.split("/");
+          // Path atteso: commesse/{commessaId}/voci/{voceId}/righe/{rigaId}
+          if (pathParts[0] !== "commesse" || !pathParts[1]) continue;
+          const cId = pathParts[1];
+          const r = rDoc.data();
+          if (!byCommessa.has(cId)) byCommessa.set(cId, []);
+          const bucket = byCommessa.get(cId);
+          if (r.codProdotto) bucket.push(r.codProdotto);
+          if (r.codAttrezzatura) bucket.push(r.codAttrezzatura);
+          if (r.descrizione) bucket.push(r.descrizione);
+          if (r.esecutore) bucket.push(r.esecutore);
+          if (r.richiedente) bucket.push(r.richiedente);
+          if (r.tipoCommessa) bucket.push(r.tipoCommessa);
+          if (r.nrModulo !== null && r.nrModulo !== undefined && r.nrModulo !== "") bucket.push(String(r.nrModulo));
+        }
+
+        for (const c of commesseStore) {
+          const arr = byCommessa.get(c.id);
+          if (arr && arr.length) {
+            c._righeSearchText = Array.from(new Set(arr.map((s) => String(s).trim()).filter(Boolean))).join(" ");
+          }
+        }
+
+        // Se l'utente sta già cercando qualcosa, aggiorna subito i risultati
+        if (($("searchCommesse").value || "").trim()) {
+          renderCommesseList();
+        }
+      } catch (err) {
+        console.warn("Indice globale righe (collectionGroup) non disponibile:", err);
       }
     }
 
@@ -1761,6 +1858,9 @@
         };
 
         for (const c of importedCommesse) {
+          const impSearch = computeRigheSearchTextFromVoci(c.voci);
+          c.searchText = impSearch;
+          c._righeSearchText = impSearch;
           batch.set(doc(dbInstance, "commesse", c.id), {
             codiceCommessa: c.codiceCommessa,
             dataApertura: c.dataApertura,
@@ -1769,6 +1869,7 @@
             progetto: c.progetto,
             descrizione: c.descrizione,
             autore: c.autore,
+            searchText: impSearch,
             aggiornatoIl: new Date().toISOString()
           }, { merge: true });
           ops++;
