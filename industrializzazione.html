@@ -471,6 +471,25 @@
                       ☑ Contrassegna come Disco RT (Sfrido interno)
                     </label>
                   </div>
+
+                  <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <label style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;padding:6px 10px;border-radius:6px;border:1px solid #bfdbfe;font-size:0.74rem;font-weight:800;color:#1d4ed8;cursor:pointer;">
+                      <input type="checkbox" id="flagFornitura" onchange="toggleTipoFornituraDiretta('F')" />
+                      <span>FORNITURA (F)</span>
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:6px;background:#fff7ed;padding:6px 10px;border-radius:6px;border:1px solid #fed7aa;font-size:0.74rem;font-weight:800;color:#c2410c;cursor:pointer;">
+                      <input type="checkbox" id="flagTerzista" onchange="toggleTipoFornituraDiretta('T')" />
+                      <span>TERZISTA (T)</span>
+                    </label>
+                  </div>
+
+                  <div id="boxFornitoreDiretto" class="hidden" style="margin-top:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 10px;">
+                    <label class="lbl" for="fornitoreDiretto" style="margin-bottom:4px;">Fornitore / Terzista (Opzionale)</label>
+                    <div style="display:flex;gap:6px;">
+                      <select id="fornitoreDiretto" class="inp"><option value="">Seleziona Fornitore / Terzista...</option></select>
+                      <button type="button" onclick="aggiungiFornitoreRapido('fornitoreDiretto')" class="btn btn-blue" style="padding:0 12px;">+</button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -1485,15 +1504,63 @@
       cambiaStep(1);
     }
 
-    function popolaTendinaFornitori(lista) {
-      var sel = document.getElementById("fornitoreAggiuntivo");
-      if (!sel) return;
-      var arr = lista || listaFornitoriDb;
-      sel.innerHTML = '<option value="">Seleziona Fornitore...</option>';
-      arr.forEach(function (f) { sel.innerHTML += '<option value="' + f + '">' + f + '</option>'; });
+    function getTipoFornituraComp(comp) {
+      if (!comp) return "";
+      if (comp.isTerzista || comp.tipoFornitura === "T" || comp.tipoFornitura === "C") return "T";
+      if (comp.isFornitura || comp.tipoFornitura === "F") return "F";
+      if (comp.isAggiuntivo) return comp.tipoFornituraAggiuntivo === "C" ? "T" : "F";
+      return "";
     }
 
-    async function aggiungiFornitoreRapido() {
+    function getFornitoreComp(comp) {
+      if (!comp) return "";
+      return String(comp.fornitore || comp.fornitoreAggiuntivo || "").trim();
+    }
+
+    function toggleTipoFornituraDiretta(scelta) {
+      var chkF = document.getElementById("flagFornitura");
+      var chkT = document.getElementById("flagTerzista");
+      var box = document.getElementById("boxFornitoreDiretto");
+      if (!chkF || !chkT || !box) return;
+
+      if (scelta === "F" && chkF.checked) {
+        chkT.checked = false;
+      } else if (scelta === "T" && chkT.checked) {
+        chkF.checked = false;
+      }
+
+      var attivo = chkF.checked || chkT.checked;
+      box.classList.toggle("hidden", !attivo);
+      if (!attivo) {
+        var selDir = document.getElementById("fornitoreDiretto");
+        if (selDir) selDir.value = "";
+      } else {
+        popolaTendinaFornitori(listaFornitoriDb);
+      }
+
+      if (document.getElementById("flagAggiuntivo") && document.getElementById("flagAggiuntivo").checked) {
+        var selTipoAgg = document.getElementById("tipoFornituraAggiuntivo");
+        if (selTipoAgg) {
+          if (chkT.checked) selTipoAgg.value = "C";
+          else if (chkF.checked) selTipoAgg.value = "F";
+          toggleMatPrimaAggiuntivo();
+        }
+      }
+    }
+
+    function popolaTendinaFornitori(lista) {
+      var arr = lista || listaFornitoriDb;
+      ["fornitoreAggiuntivo", "fornitoreDiretto"].forEach(function (selId) {
+        var sel = document.getElementById(selId);
+        if (!sel) return;
+        var prev = sel.value;
+        sel.innerHTML = '<option value="">Seleziona Fornitore / Terzista...</option>';
+        arr.forEach(function (f) { sel.innerHTML += '<option value="' + f + '">' + f + '</option>'; });
+        if (prev) sel.value = prev;
+      });
+    }
+
+    async function aggiungiFornitoreRapido(targetSelectId) {
       var nome = prompt("Inserisci il nome del nuovo fornitore o terzista:");
       if (!nome || !nome.trim()) return;
       var clean = nome.trim();
@@ -1502,7 +1569,8 @@
         await window.salvaFornitoriFirestore(listaFornitoriDb);
       }
       popolaTendinaFornitori(listaFornitoriDb);
-      document.getElementById("fornitoreAggiuntivo").value = clean;
+      var tgt = document.getElementById(targetSelectId || "fornitoreAggiuntivo");
+      if (tgt) tgt.value = clean;
     }
 
     function toggleAggiuntivo() {
@@ -2416,6 +2484,12 @@
       }) || null;
 
       document.getElementById("descrizione").value = generaDescrizioneStandardizzata(cod, matObj);
+      var chkF = document.getElementById("flagFornitura");
+      var chkT = document.getElementById("flagTerzista");
+      if (/^[NLMB]/i.test(cod) && chkF && chkT && !chkF.checked && !chkT.checked) {
+        chkF.checked = true;
+        toggleTipoFornituraDiretta("F");
+      }
       chiudiConfiguratore();
     }
 
@@ -2607,6 +2681,13 @@
         if (inp.value.trim()) stampi.push(inp.value.trim().toUpperCase());
       });
 
+      var isFornitura = !!(document.getElementById("flagFornitura") && document.getElementById("flagFornitura").checked);
+      var isTerzista = !!(document.getElementById("flagTerzista") && document.getElementById("flagTerzista").checked);
+      var tipoFornituraVal = isTerzista ? "T" : (isFornitura ? "F" : (isAggiuntivo ? (document.getElementById("tipoFornituraAggiuntivo").value === "C" ? "T" : "F") : ""));
+      var fornitoreDir = (document.getElementById("fornitoreDiretto") && document.getElementById("fornitoreDiretto").value) || "";
+      var fornitoreAgg = (document.getElementById("fornitoreAggiuntivo") && document.getElementById("fornitoreAggiuntivo").value) || "";
+      var fornitoreFinale = fornitoreDir || fornitoreAgg;
+
       if (codice.length >= 10) ultimoMaterialeProgetto = codice.slice(-4);
       var compObj = {
         codice: codice,
@@ -2624,12 +2705,16 @@
         cave: numCave,
         tecnologia: tecnologia,
         isDiscoRT: document.getElementById("flagDiscoRT").checked,
+        isFornitura: isFornitura,
+        isTerzista: isTerzista,
+        tipoFornitura: tipoFornituraVal,
+        fornitore: fornitoreFinale,
         isAggiuntivo: isAggiuntivo,
         isObsoleto: document.getElementById("inputObsoleto").checked,
         padreLogico: padreLogico,
         tipoFornituraAggiuntivo: document.getElementById("tipoFornituraAggiuntivo").value || "F",
         matPrimaCollegata: document.getElementById("matPrimaCollegata").value || "",
-        fornitoreAggiuntivo: document.getElementById("fornitoreAggiuntivo").value || "",
+        fornitoreAggiuntivo: fornitoreAgg,
         qtaAggiuntivo: document.getElementById("qtaAggiuntivo").value || "1",
         testataCollegata: document.getElementById("testataCollegata").value || "",
         qtaTestate: document.getElementById("qtaTestate").value || "2",
@@ -2666,6 +2751,10 @@
       });
       document.getElementById("inputTecnologia").value = "";
       document.getElementById("flagDiscoRT").checked = false;
+      if (document.getElementById("flagFornitura")) document.getElementById("flagFornitura").checked = false;
+      if (document.getElementById("flagTerzista")) document.getElementById("flagTerzista").checked = false;
+      if (document.getElementById("fornitoreDiretto")) document.getElementById("fornitoreDiretto").value = "";
+      if (document.getElementById("boxFornitoreDiretto")) document.getElementById("boxFornitoreDiretto").classList.add("hidden");
       document.getElementById("inputObsoleto").checked = false;
       document.getElementById("flagAggiuntivo").checked = false;
       toggleAggiuntivo();
@@ -2760,7 +2849,8 @@
 
         var usaStampo1 = componentiAttivi.some(function (comp) { return comp.stampo1 && comp.stampo1 !== ""; });
         var usaStampo2 = componentiAttivi.some(function (comp) { return comp.stampo2 && comp.stampo2 !== ""; });
-        var usaFornitore = componentiAttivi.some(function (comp) { return comp.fornitoreAggiuntivo && comp.fornitoreAggiuntivo !== ""; });
+        var usaTipoFornitura = componentiAttivi.some(function (comp) { return getTipoFornituraComp(comp) !== ""; });
+        var usaFornitoreNome = componentiAttivi.some(function (comp) { return getFornitoreComp(comp) !== ""; });
         var usaPos = componentiAttivi.some(function (comp) { return comp.pos && comp.pos !== ""; });
         var usaDisegno = componentiAttivi.some(function (comp) { return comp.disegno && comp.disegno !== ""; });
         var usaNote = componentiAttivi.some(function (comp) { return comp.note && comp.note !== ""; });
@@ -2775,8 +2865,8 @@
 
         if (thStampo1) thStampo1.style.display = usaStampo1 ? "" : "none";
         if (thStampo2) thStampo2.style.display = usaStampo2 ? "" : "none";
-        if (thTipoFornitura) thTipoFornitura.style.display = usaFornitore ? "" : "none";
-        if (thFornitore) thFornitore.style.display = usaFornitore ? "" : "none";
+        if (thTipoFornitura) thTipoFornitura.style.display = usaTipoFornitura ? "" : "none";
+        if (thFornitore) thFornitore.style.display = usaFornitoreNome ? "" : "none";
         if (thPos) thPos.style.display = usaPos ? "" : "none";
         if (thDisegno) thDisegno.style.display = usaDisegno ? "" : "none";
         if (thNote) thNote.style.display = usaNote ? "" : "none";
@@ -2982,10 +3072,17 @@
 
           if (usaStampo1) htmlRiga += '<td class="mono" style="color:#1d4ed8;font-weight:700;">' + (comp.stampo1 || "") + '</td>';
           if (usaStampo2) htmlRiga += '<td class="mono" style="color:#1d4ed8;font-weight:700;">' + (comp.stampo2 || "") + '</td>';
-          if (usaFornitore) {
-            var tF = comp.isAggiuntivo ? (comp.tipoFornituraAggiuntivo === "C" ? "T" : "F") : "";
-            var forn = comp.isAggiuntivo ? (comp.fornitoreAggiuntivo || "") : "";
-            htmlRiga += '<td style="color:#c2410c;font-weight:700;">' + tF + '</td>';
+          if (usaTipoFornitura) {
+            var tF = getTipoFornituraComp(comp);
+            var badgeTF = tF === "F"
+              ? '<span style="background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;padding:2px 7px;border-radius:4px;font-weight:800;">F</span>'
+              : (tF === "T"
+                ? '<span style="background:#ffedd5;color:#c2410c;border:1px solid #fdba74;padding:2px 7px;border-radius:4px;font-weight:800;">T</span>'
+                : "");
+            htmlRiga += '<td style="text-align:center;">' + badgeTF + '</td>';
+          }
+          if (usaFornitoreNome) {
+            var forn = getFornitoreComp(comp);
             htmlRiga += '<td style="color:#c2410c;font-weight:700;text-transform:uppercase;">' + forn + '</td>';
           }
           if (usaPos) htmlRiga += '<td class="mono">' + (comp.pos || "") + '</td>';
@@ -3018,6 +3115,16 @@
       document.getElementById("inputCave").value = c.cave || "";
       document.getElementById("inputTecnologia").value = c.tecnologia || "";
       document.getElementById("flagDiscoRT").checked = !!c.isDiscoRT;
+      var tFMod = getTipoFornituraComp(c);
+      if (document.getElementById("flagFornitura")) document.getElementById("flagFornitura").checked = (tFMod === "F");
+      if (document.getElementById("flagTerzista")) document.getElementById("flagTerzista").checked = (tFMod === "T");
+      if (document.getElementById("boxFornitoreDiretto")) {
+        document.getElementById("boxFornitoreDiretto").classList.toggle("hidden", !tFMod);
+      }
+      if (tFMod) popolaTendinaFornitori(listaFornitoriDb);
+      if (document.getElementById("fornitoreDiretto")) {
+        document.getElementById("fornitoreDiretto").value = getFornitoreComp(c);
+      }
       document.getElementById("inputObsoleto").checked = !!c.isObsoleto;
       document.getElementById("flagAggiuntivo").checked = !!c.isAggiuntivo;
       toggleAggiuntivo();
@@ -3736,8 +3843,8 @@
           descrizione: c.descrizione || "",
           padre: mappaPadri[c.codice] || c.padreAssegnato || "ROOT",
           isAggiuntivo: !!c.isAggiuntivo,
-          tipoFornitura: c.tipoFornituraAggiuntivo || "F",
-          fornitore: c.fornitoreAggiuntivo || "",
+          tipoFornitura: getTipoFornituraComp(c),
+          fornitore: getFornitoreComp(c),
           cicli: Array.isArray(c.cicli) ? c.cicli : []
         };
       });
@@ -3769,17 +3876,23 @@
         var indent = item.prefisso;
         var fasi = Array.isArray(nodo.cicli) ? nodo.cicli : [];
 
-        if (nodo.isAggiuntivo && fasi.length === 0) {
-          var badgeForn = '<span style="background:' + (nodo.tipoFornituraAggiuntivo === "C" ? "#ffedd5;color:#c2410c" : "#dbeafe;color:#1d4ed8") + ';padding:2px 6px;border-radius:4px;font-weight:800;">' + (nodo.tipoFornituraAggiuntivo === "C" ? "T" : "F") + '</span>';
+        var tFNodo = getTipoFornituraComp(nodo);
+        var fornNodo = getFornitoreComp(nodo);
+        var badgeFornNodo = tFNodo
+          ? ('<span style="background:' + (tFNodo === "T" ? "#ffedd5;color:#c2410c" : "#dbeafe;color:#1d4ed8") + ';padding:2px 6px;border-radius:4px;font-weight:800;">' + tFNodo + '</span>')
+          : "-";
+
+        if (tFNodo && fasi.length === 0) {
+          var msgExt = tFNodo === "T" ? "🔧 LAVORAZIONE TERZISTA (C/L) — NESSUN TEMPO INTERNO" : "📦 FORNITURA ESTERNA — NESSUN TEMPO INTERNO";
           righeAlbero.push(
             '<tr>' +
             '<td class="mono" style="text-align:left;font-weight:700;">' + indent + '⚙ ' + nodo.codice + '</td>' +
             '<td style="text-align:left;">' + nodo.descrizione + '</td>' +
-            '<td>' + badgeForn + '</td>' +
-            '<td style="font-weight:700;color:#334155;">' + (nodo.fornitoreAggiuntivo || "-") + '</td>' +
+            '<td>' + badgeFornNodo + '</td>' +
+            '<td style="font-weight:700;color:#334155;">' + (fornNodo || "-") + '</td>' +
             '<td><span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:700;">S</span></td>' +
             '<td class="mono" style="font-weight:700;color:#c2410c;">EXT</td>' +
-            '<td colspan="4" style="color:#64748b;font-weight:700;">📦 FORNITURA ESTERNA — NESSUN TEMPO INTERNO</td>' +
+            '<td colspan="4" style="color:#64748b;font-weight:700;">' + msgExt + '</td>' +
             '</tr>'
           );
         } else if (fasi.length === 0) {
@@ -3799,7 +3912,7 @@
               '<tr>' +
               '<td class="mono" style="text-align:left;font-weight:700;color:#274e36;">' + (idxF === 0 ? (indent + '⚙ ' + nodo.codice) : (indent + '&nbsp;&nbsp;&nbsp;↳ Fase ' + f.numFase)) + '</td>' +
               '<td style="text-align:left;">' + (idxF === 0 ? nodo.descrizione : (f.descrizione || "-")) + '</td>' +
-              '<td>-</td><td>-</td>' +
+              '<td>' + (idxF === 0 ? badgeFornNodo : "-") + '</td><td>' + (idxF === 0 ? (fornNodo || "-") : "-") + '</td>' +
               '<td><span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:700;">' + (f.tipo || "S") + '</span></td>' +
               '<td class="mono" style="font-weight:700;color:#1d4ed8;">' + (f.reparto || "-") + '</td>' +
               '<td class="mono" style="font-weight:700;">' + (f.cdl || "-") + '</td>' +
@@ -3899,8 +4012,8 @@
       var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
       var lines = [];
 
-      lines.push([csvCell(nomeProj), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell("")].join(";"));
-      lines.push([csvCell("CODICE PRODOTTO"), csvCell("DESCRIZIONE"), csvCell("STAMPO 1"), csvCell("POS."), csvCell("CODICE DISEGNO"), csvCell(""), csvCell("PESO"), csvCell("UM")].join(";"));
+      lines.push([csvCell(nomeProj), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell(""), csvCell("")].join(";"));
+      lines.push([csvCell("CODICE PRODOTTO"), csvCell("DESCRIZIONE"), csvCell("STAMPO 1"), csvCell("TIPO F."), csvCell("FORNITORE"), csvCell("POS."), csvCell("CODICE DISEGNO"), csvCell(""), csvCell("PESO"), csvCell("UM")].join(";"));
 
       var materiePrime = [];
       attivi.forEach(function (c) {
@@ -3911,6 +4024,8 @@
           csvCell(c.codice || ""),
           csvCell(c.descrizione || ""),
           csvCell(c.stampo1 || ""),
+          csvCell(getTipoFornituraComp(c)),
+          csvCell(getFornitoreComp(c)),
           csvCell(c.pos || ""),
           csvCell(c.disegno || ""),
           csvCell(""),
@@ -4118,9 +4233,8 @@
 
         var usaStampo1 = componentiMain.some(function (c) { return c.stampo1 && c.stampo1 !== ""; });
         var usaStampo2 = componentiMain.some(function (c) { return c.stampo2 && c.stampo2 !== ""; });
-        var usaFornitore = componentiMain.some(function (c) {
-          return c.isAggiuntivo && (c.tipoFornituraAggiuntivo === "C" || c.tipoFornituraAggiuntivo === "F" || (c.fornitoreAggiuntivo && c.fornitoreAggiuntivo !== ""));
-        });
+        var usaTipoForn = componentiMain.some(function (c) { return getTipoFornituraComp(c) !== ""; });
+        var usaFornitore = componentiMain.some(function (c) { return getFornitoreComp(c) !== ""; });
         var usaPos = componentiMain.some(function (c) { return c.pos && c.pos !== ""; });
         var usaDisegno = componentiMain.some(function (c) { return c.disegno && c.disegno !== ""; });
         var usaNote = componentiMain.some(function (c) { return c.note && c.note !== ""; });
@@ -4128,6 +4242,7 @@
         var headersSx = ["CODICE PRODOTTO", "DESCRIZIONE"];
         if (usaStampo1) headersSx.push("STAMPO 1");
         if (usaStampo2) headersSx.push("STAMPO 2");
+        if (usaTipoForn) headersSx.push("TIPO F.");
         if (usaFornitore) headersSx.push("FORNITORE");
         if (usaPos) headersSx.push("POS.");
         if (usaDisegno) headersSx.push("CODICE DISEGNO");
@@ -4247,7 +4362,8 @@
           rData.getCell(posCol++).value = c.descrizione;
           if (usaStampo1) rData.getCell(posCol++).value = c.stampo1 || "";
           if (usaStampo2) rData.getCell(posCol++).value = c.stampo2 || "";
-          if (usaFornitore) rData.getCell(posCol++).value = c.isAggiuntivo ? (c.fornitoreAggiuntivo || "") : "";
+          if (usaTipoForn) rData.getCell(posCol++).value = getTipoFornituraComp(c);
+          if (usaFornitore) rData.getCell(posCol++).value = getFornitoreComp(c);
           if (usaPos) rData.getCell(posCol++).value = c.pos || "";
           if (usaDisegno) rData.getCell(posCol++).value = c.disegno || "";
           if (usaNote) rData.getCell(posCol++).value = c.note || "";
@@ -4325,7 +4441,7 @@
         if (numColsSx >= 4) sheetTarget.getColumn(4).width = charWidth(185);
         for (var col = 5; col <= numColsSx; col++) {
           var headTitle = headersSx[col - 1];
-          if (headTitle === "POS.") sheetTarget.getColumn(col).width = charWidth(65);
+          if (headTitle === "POS." || headTitle === "TIPO F.") sheetTarget.getColumn(col).width = charWidth(65);
           else if (headTitle === "STAMPO 1" || headTitle === "STAMPO 2") sheetTarget.getColumn(col).width = charWidth(160);
           else if (headTitle === "CODICE DISEGNO") sheetTarget.getColumn(col).width = charWidth(185);
           else if (headTitle === "FORNITORE") sheetTarget.getColumn(col).width = charWidth(140);
