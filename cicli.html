@@ -2175,7 +2175,8 @@
       document.getElementById('f_reparto').value = item.reparto ?? '';
       document.getElementById('f_attrezzature').value = item.attrezzature ?? '';
       document.getElementById('f_note_componente').value = item.noteComponente ?? '';
-      document.getElementById('f_tipo_fornitura').value = item.tipoFornitura ?? '';
+      const tipoFornInit = (item.tipoFornitura === 'Interno (Produzione)') ? '' : (item.tipoFornitura ?? '');
+      document.getElementById('f_tipo_fornitura').value = tipoFornInit;
 
       const elForn = document.getElementById('f_nome_fornitore');
       if (elForn) {
@@ -2196,7 +2197,7 @@
 
       document.getElementById('f_note_fornitura').value = item.noteFornitura ?? '';
       document.getElementById('f_udm_tempo').value = item.udmTempo || 'Unità per 1 ora';
-      gestisciCampiEsterni(item.tipoFornitura ?? '');
+      gestisciCampiEsterni(tipoFornInit);
 
       const numVal = (v) => (v !== null && v !== undefined && v !== '') ? String(v).replace(',', '.') : '';
 
@@ -2347,7 +2348,7 @@
 
     const toNumOrZero = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? 0 : Number(v);
 
-    // SALVATAGGIO MODIFICHE SU FIRESTORE
+    // SALVATAGGIO MODIFICHE SU FIRESTORE (con log dettagliato campo per campo)
     async function salvaDati() {
       const rowIndex = parseInt(document.getElementById('f_rowIndex').value, 10);
       const item = trovaItemPerRowIndex(rowIndex);
@@ -2378,7 +2379,15 @@
           throw new Error("Riga non trovata nel documento.");
         }
 
-        const rigaAggiornata = Object.assign({}, docData.righe[item._rigaIdx], {
+        const oldRiga = docData.righe[item._rigaIdx] || {};
+        const oldForn = oldRiga.fornitura || {};
+        const oldCiclo = oldRiga.daCiclo || {};
+        const oldReali = oldRiga.reali || {};
+        const oldUlt = oldRiga.ultimaProduzione || {};
+
+        const toNumOrEmpty = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? '' : Number(v);
+
+        const rigaAggiornata = Object.assign({}, oldRiga, {
           descrizione: document.getElementById('f_descrizione').value.trim(),
           reparto: rep,
           attrezzature: document.getElementById('f_attrezzature').value.trim(),
@@ -2409,11 +2418,71 @@
             data: document.getElementById('f_u_data').value,
             lotto: document.getElementById('f_u_lotto').value.trim(),
             cdl: cdlUltima,
-            tmpMan: toNumOrZero(document.getElementById('f_u_tmpMan').value),
-            tmpMac: toNumOrZero(document.getElementById('f_u_tmpMac').value),
-            tmpAttr: toNumOrZero(document.getElementById('f_u_tmpAttr').value)
+            tmpMan: toNumOrEmpty(document.getElementById('f_u_tmpMan').value),
+            tmpMac: toNumOrEmpty(document.getElementById('f_u_tmpMac').value),
+            tmpAttr: toNumOrEmpty(document.getElementById('f_u_tmpAttr').value)
           }
         });
+
+        // Confronto puntuale campo per campo (formato: Campo: vecchio → nuovo)
+        const diffs = [];
+        const fmtVal = (v) => (v === '' || v === null || v === undefined) ? '(vuoto)' : String(v);
+        const normStr = (v) => String(v ?? '').trim();
+        const normNum = (v) => (v === '' || v === null || v === undefined || Number(v) === 0) ? '' : String(Number(v));
+        const normTipo = (v) => {
+          const s = normStr(v);
+          return s === '' ? 'Interno (Produzione)' : s;
+        };
+
+        const checkStr = (label, vOld, vNew) => {
+          const a = normStr(vOld);
+          const b = normStr(vNew);
+          if (a !== b) diffs.push(`${label}: ${fmtVal(a)} → ${fmtVal(b)}`);
+        };
+
+        const checkNum = (label, vOld, vNew) => {
+          const a = normNum(vOld);
+          const b = normNum(vNew);
+          if (a !== b) diffs.push(`${label}: ${fmtVal(a)} → ${fmtVal(b)}`);
+        };
+
+        checkStr('Descrizione', oldRiga.descrizione, rigaAggiornata.descrizione);
+        checkStr('Reparto', oldRiga.reparto, rigaAggiornata.reparto);
+        checkStr('Attrezzature', oldRiga.attrezzature, rigaAggiornata.attrezzature);
+        checkStr('Note', oldRiga.note, rigaAggiornata.note);
+
+        const oldTipoNorm = normTipo(oldForn.tipo);
+        const newTipoNorm = normTipo(rigaAggiornata.fornitura.tipo);
+        if (oldTipoNorm !== newTipoNorm) {
+          diffs.push(`Tipo Fornitura: ${oldTipoNorm} → ${newTipoNorm}`);
+        }
+        checkStr('Fornitore', oldForn.nomeFornitore, rigaAggiornata.fornitura.nomeFornitore);
+        checkStr('Note Fornitura', oldForn.noteFornitura, rigaAggiornata.fornitura.noteFornitura);
+        checkStr('UdM Tempo', oldRiga.udmTempo || 'Unità per 1 ora', rigaAggiornata.udmTempo);
+
+        // Parametri Ciclo
+        checkStr('CDL (Ciclo)', oldCiclo.cdl, rigaAggiornata.daCiclo.cdl);
+        checkNum('Tmp Man. (Ciclo)', oldCiclo.tmpMan, rigaAggiornata.daCiclo.tmpMan);
+        checkNum('Tmp Mac. (Ciclo)', oldCiclo.tmpMac, rigaAggiornata.daCiclo.tmpMac);
+        checkNum('Tmp Attr. (Ciclo)', oldCiclo.tmpAttr, rigaAggiornata.daCiclo.tmpAttr);
+        checkNum('N° Attr. (Ciclo)', oldCiclo.nAttrez, rigaAggiornata.daCiclo.nAttrez);
+        checkNum('N° Oper. (Ciclo)', oldCiclo.nOperat, rigaAggiornata.daCiclo.nOperat);
+
+        // Parametri Reali
+        checkStr('CDL (Reale)', oldReali.cdl, rigaAggiornata.reali.cdl);
+        checkNum('Tmp Man. (Reale)', oldReali.tmpMan, rigaAggiornata.reali.tmpMan);
+        checkNum('Tmp Mac. (Reale)', oldReali.tmpMac, rigaAggiornata.reali.tmpMac);
+        checkNum('Tmp Attr. (Reale)', oldReali.tmpAttr, rigaAggiornata.reali.tmpAttr);
+        checkNum('N° Attr. (Reale)', oldReali.nAttrez, rigaAggiornata.reali.nAttrez);
+        checkNum('N° Oper. (Reale)', oldReali.nOperat, rigaAggiornata.reali.nOperat);
+
+        // Ultima Produzione
+        checkStr('Data Ultima Prod.', oldUlt.data, rigaAggiornata.ultimaProduzione.data);
+        checkStr('N° ODP (Ultima Prod.)', oldUlt.lotto, rigaAggiornata.ultimaProduzione.lotto);
+        checkStr('CDL (Ultima Prod.)', oldUlt.cdl, rigaAggiornata.ultimaProduzione.cdl);
+        checkNum('Tmp Man. (Ultima Prod.)', oldUlt.tmpMan, rigaAggiornata.ultimaProduzione.tmpMan);
+        checkNum('Tmp Mac. (Ultima Prod.)', oldUlt.tmpMac, rigaAggiornata.ultimaProduzione.tmpMac);
+        checkNum('Tmp Attr. (Ultima Prod.)', oldUlt.tmpAttr, rigaAggiornata.ultimaProduzione.tmpAttr);
 
         docData.righe[item._rigaIdx] = rigaAggiornata;
         if (item.codice === docData.codicePrincipale) {
@@ -2421,12 +2490,15 @@
         }
 
         await setDoc(docRef, docData);
-        await registraEventoStorico(
-          "MODIFICA",
-          item.idGruppo,
-          item.codice,
-          `[${prefix}] Aggiornati parametri. Ciclo: [CDL:${cdlCiclo}, Mac:${rigaAggiornata.daCiclo.tmpMac}, Attr:${rigaAggiornata.daCiclo.tmpAttr}] | Reale: [CDL:${cdlReale}, Mac:${rigaAggiornata.reali.tmpMac}, Attr:${rigaAggiornata.reali.tmpAttr}]`
-        );
+
+        if (diffs.length > 0) {
+          await registraEventoStorico(
+            "MODIFICA",
+            item.idGruppo,
+            item.codice,
+            `[${prefix}] ${diffs.join(' | ')}`
+          );
+        }
 
         chiudiModal('modalModifica');
         await caricaDatiDatabase();
