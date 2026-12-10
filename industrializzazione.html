@@ -1312,6 +1312,44 @@
       showToast("Cliente salvato");
     }
 
+    function estraiNomeClientePuro(str) {
+      var s = String(str || "").trim();
+      var idx = s.indexOf("]");
+      if (idx >= 0) return s.substring(idx + 1).trim();
+      return s;
+    }
+
+    function trovaProgettoInArchivio(clienteRaw, nomeProgettoRaw) {
+      var cliPuroSlug = slugId(estraiNomeClientePuro(clienteRaw));
+      var cliFullSlug = slugId(clienteRaw);
+      var projSlug = slugId(nomeProgettoRaw);
+      if (!projSlug) return null;
+
+      var direct1 = progettiFirestoreMap[cliPuroSlug + "__" + projSlug];
+      var direct2 = progettiFirestoreMap[cliFullSlug + "__" + projSlug];
+      var candidati = [];
+      if (direct1) candidati.push(direct1);
+      if (direct2 && direct2 !== direct1) candidati.push(direct2);
+
+      Object.values(progettiFirestoreMap).forEach(function (p) {
+        if (!p || !p.nomeProgetto) return;
+        if (slugId(p.nomeProgetto) !== projSlug) return;
+        var pCliPuro = slugId(estraiNomeClientePuro(p.cliente));
+        var pCliFull = slugId(p.cliente);
+        if (pCliPuro === cliPuroSlug || pCliFull === cliFullSlug || pCliFull === cliPuroSlug) {
+          if (candidati.indexOf(p) < 0) candidati.push(p);
+        }
+      });
+
+      if (!candidati.length) return null;
+      candidati.sort(function (a, b) {
+        var lenDiff = (Array.isArray(b.componenti) ? b.componenti.length : 0) - (Array.isArray(a.componenti) ? a.componenti.length : 0);
+        if (lenDiff !== 0) return lenDiff;
+        return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+      });
+      return candidati[0];
+    }
+
     function caricaProgettiCliente() {
       var clienteVal = document.getElementById("progNomeCliente").value.trim();
       var selProj = document.getElementById("progSelectProgetto");
@@ -1323,9 +1361,11 @@
         return;
       }
 
+      var cliPuroLow = estraiNomeClientePuro(clienteVal).toLowerCase();
       var trovatiSet = {};
       Object.values(progettiFirestoreMap).forEach(function (p) {
-        if (String(p.cliente || "").toLowerCase().indexOf(clienteVal.toLowerCase()) >= 0 && p.nomeProgetto) {
+        var pCliPuroLow = estraiNomeClientePuro(p.cliente).toLowerCase();
+        if ((pCliPuroLow === cliPuroLow || String(p.cliente || "").toLowerCase().indexOf(cliPuroLow) >= 0) && p.nomeProgetto) {
           trovatiSet[p.nomeProgetto] = true;
         }
       });
@@ -1356,6 +1396,33 @@
       }
     }
 
+    function applicaProgettoCaricato(p, nomeFallback, clienteTestoFallback) {
+      componentiProgetto = Array.isArray(p.componenti) ? JSON.parse(JSON.stringify(p.componenti)) : [];
+      attrezzatureProgetto = p.attrezzature ? JSON.parse(JSON.stringify(p.attrezzature)) : {};
+      if (p.mappaPadri && typeof p.mappaPadri === "object") {
+        componentiProgetto.forEach(function (c) {
+          if (c && c.codice && p.mappaPadri[c.codice]) {
+            c.padreAssegnato = p.mappaPadri[c.codice];
+          }
+        });
+      }
+      ultimoMaterialeProgetto = null;
+      ultimoMaterialeProgetto = getMaterialeDefaultProgetto() || null;
+
+      progettoAttivo = true;
+      document.getElementById("bannerRichiestaProgetto").classList.add("hidden");
+      document.getElementById("headerProgettoAttivo").classList.remove("hidden");
+      document.getElementById("contenitoreAnagrafica").classList.remove("hidden");
+      document.getElementById("displayProgettoNome").textContent = p.nomeProgetto || nomeFallback;
+      document.getElementById("displayProgettoCliente").textContent = clienteTestoFallback || p.cliente || "";
+
+      aggiornaTendineAggiuntivo();
+      aggiornaTabellaRiepilogo();
+      renderizzaDistinteBase();
+      aggiornaTendinaVendita();
+      renderizzaCommesseERDA();
+    }
+
     function creaProgettoEdrive() {
       var selCli = document.getElementById("progNomeCliente");
       var selProj = document.getElementById("progSelectProgetto");
@@ -1370,51 +1437,39 @@
       }
 
       var clienteTesto = (selCli.options[selCli.selectedIndex] && selCli.options[selCli.selectedIndex].text) || clienteVal;
-      var docId = slugId(clienteVal) + "__" + slugId(progetto);
-      var esistente = progettiFirestoreMap[docId];
+      var esistente = trovaProgettoInArchivio(clienteVal, progetto);
 
-      if (modalita && modalita !== "NUOVO" && esistente) {
-        componentiProgetto = Array.isArray(esistente.componenti) ? JSON.parse(JSON.stringify(esistente.componenti)) : [];
-        attrezzatureProgetto = esistente.attrezzature ? JSON.parse(JSON.stringify(esistente.attrezzature)) : {};
+      chiudiModaleProgetto();
+      if (esistente) {
+        applicaProgettoCaricato(esistente, progetto, clienteTesto);
+        showToast("Progetto caricato (" + componentiProgetto.length + " componenti)");
       } else {
         componentiProgetto = [];
         attrezzatureProgetto = {};
+        ultimoMaterialeProgetto = null;
+        progettoAttivo = true;
+        document.getElementById("bannerRichiestaProgetto").classList.add("hidden");
+        document.getElementById("headerProgettoAttivo").classList.remove("hidden");
+        document.getElementById("contenitoreAnagrafica").classList.remove("hidden");
+        document.getElementById("displayProgettoNome").textContent = progetto;
+        document.getElementById("displayProgettoCliente").textContent = clienteTesto;
+        aggiornaTabellaRiepilogo();
+        renderizzaDistinteBase();
       }
-      ultimoMaterialeProgetto = null;
-      ultimoMaterialeProgetto = getMaterialeDefaultProgetto() || null;
-
-      progettoAttivo = true;
-      chiudiModaleProgetto();
-      document.getElementById("bannerRichiestaProgetto").classList.add("hidden");
-      document.getElementById("headerProgettoAttivo").classList.remove("hidden");
-      document.getElementById("contenitoreAnagrafica").classList.remove("hidden");
-      document.getElementById("displayProgettoNome").textContent = progetto;
-      document.getElementById("displayProgettoCliente").textContent = clienteTesto;
-      aggiornaTabellaRiepilogo();
-      renderizzaDistinteBase();
     }
 
     function caricaProgettoDalDrive() {
       var elenco = Object.values(progettiFirestoreMap);
       if (!elenco.length) { alert("Nessun progetto salvato su Firestore (accedi con Google se non sei connesso)."); return; }
-      var testo = elenco.map(function (p, i) { return (i + 1) + ": " + p.nomeProgetto + " (" + (p.cliente || "") + ")"; }).join("\n");
+      var testo = elenco.map(function (p, i) {
+        var nComp = Array.isArray(p.componenti) ? p.componenti.length : 0;
+        return (i + 1) + ": " + p.nomeProgetto + " (" + (p.cliente || "") + " - " + nComp + " comp.)";
+      }).join("\n");
       var scelta = prompt("Seleziona numero progetto da ricaricare:\n" + testo);
       var idx = parseInt(scelta, 10) - 1;
       if (isNaN(idx) || !elenco[idx]) return;
-      var p = elenco[idx];
-      componentiProgetto = Array.isArray(p.componenti) ? JSON.parse(JSON.stringify(p.componenti)) : [];
-      attrezzatureProgetto = p.attrezzature ? JSON.parse(JSON.stringify(p.attrezzature)) : {};
-      ultimoMaterialeProgetto = null;
-      ultimoMaterialeProgetto = getMaterialeDefaultProgetto() || null;
-      progettoAttivo = true;
-      document.getElementById("bannerRichiestaProgetto").classList.add("hidden");
-      document.getElementById("headerProgettoAttivo").classList.remove("hidden");
-      document.getElementById("contenitoreAnagrafica").classList.remove("hidden");
-      document.getElementById("displayProgettoNome").textContent = p.nomeProgetto || "";
-      document.getElementById("displayProgettoCliente").textContent = p.cliente || "";
-      aggiornaTabellaRiepilogo();
-      renderizzaDistinteBase();
-      showToast("Progetto caricato");
+      applicaProgettoCaricato(elenco[idx], elenco[idx].nomeProgetto || "", elenco[idx].cliente || "");
+      showToast("Progetto caricato (" + componentiProgetto.length + " componenti)");
     }
 
     function tornaAllaHome() {
@@ -4802,16 +4857,21 @@
         return;
       }
 
-      const mappaPadri = {};
+      const attiviSave = componentiProgetto.filter((c) => !c.isObsoleto);
+      const mappaPadri = typeof costruisciMappaPadriAlbero === "function" ? costruisciMappaPadriAlbero(attiviSave) : {};
       document.querySelectorAll(".mappatura-padre-select").forEach((sel) => {
-        mappaPadri[sel.dataset.figlio] = sel.value;
+        if (sel.dataset.figlio) mappaPadri[sel.dataset.figlio] = sel.value;
       });
 
-      const projId = `${slugId(cliente || "generico")}__${slugId(nomeProgetto)}`;
+      const clientePuro = estraiNomeClientePuro(cliente || "generico");
+      const projId = `${slugId(clientePuro || "generico")}__${slugId(nomeProgetto)}`;
+      const legacyProjId = `${slugId(cliente || "generico")}__${slugId(nomeProgetto)}`;
+
       const batch = writeBatch(db);
       const projDoc = {
         id: projId,
         cliente,
+        clientePuro,
         nomeProgetto,
         componenti: componentiProgetto,
         mappaPadri,
@@ -4820,6 +4880,9 @@
         updatedBy: currentUser.email || ""
       };
       batch.set(doc(db, "progetti_industrializzazione", projId), projDoc, { merge: true });
+      if (legacyProjId !== projId && progettiFirestoreMap[legacyProjId]) {
+        batch.set(doc(db, "progetti_industrializzazione", legacyProjId), projDoc, { merge: true });
+      }
 
       componentiProgetto.forEach((c) => {
         if (c && c.codice && mappaPadri[c.codice]) {
@@ -4930,6 +4993,9 @@
         popolaMatFam();
         caricaListaClienti();
         popolaTendinaFornitori(listaFornitoriDb);
+        if (document.getElementById("progNomeCliente") && document.getElementById("progNomeCliente").value) {
+          caricaProgettiCliente();
+        }
 
         statusEl.textContent = `✓ Config: ${mats.length} Mat. caricati`;
       } catch (e) {
