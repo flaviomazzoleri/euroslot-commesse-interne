@@ -727,8 +727,11 @@
           <div id="step6" class="step-panel hidden">
             <h2 class="section-heading" style="font-size:1.05rem;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:16px;">Step 6: Salvataggio Finale</h2>
             <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:16px;margin-bottom:18px;">
-              <div style="font-size:0.9rem;font-weight:800;color:#064e3b;margin-bottom:4px;">🌳 Costruisci l'Albero (Gerarchia):</div>
-              <p style="font-size:0.78rem;color:#047857;margin:0 0 12px;">Seleziona chi è il Genitore Diretto di ciascun pezzo (oppure "NESSUN PADRE" per la Radice).</p>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+                <div style="font-size:0.9rem;font-weight:800;color:#064e3b;">🌳 Costruisci l'Albero (Gerarchia Prodotto Finito → Materia Prima):</div>
+                <button type="button" onclick="ripristinaAlberoAutomatico()" class="btn btn-light" style="padding:4px 10px;font-size:0.72rem;">🔄 Ricalcola Albero Automatico</button>
+              </div>
+              <p style="font-size:0.78rem;color:#047857;margin:0 0 12px;">La Radice (⭐) è il Prodotto Finito; sotto di esso si diramano semilavorati e materia prima.</p>
               <div id="containerMappaturaPadri"></div>
             </div>
             <div id="boxReportFoglioFinale" style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:18px;">
@@ -3360,16 +3363,323 @@
       showToast("Ciclo salvato e sincronizzato sull'albero per " + cod);
     }
 
+    function calcolaPadreSuggerito(comp, attivi) {
+      if (!comp || !comp.codice) return "ROOT";
+
+      var isCL = function (cod) { return /^[LBFGPIH]/i.test(cod || ""); };
+      var isMatPrima = function (cod) { return /^[NMBTL]/i.test(cod || ""); };
+      var isFoglio = function (cod) { return /^[MB]/i.test(cod || ""); };
+      var isNastro = function (cod) { return /^[NL]/i.test(cod || ""); };
+      var isDisco = function (c) { return /^[DEPH]/i.test((c && c.codice) || ""); };
+      var isPacco = function (c) { return ((c && c.descrizione) || "").toLowerCase().indexOf("pacco") >= 0; };
+
+      var getFam = function (c) {
+        var codUp = (c.codice || "").toUpperCase();
+        var descUp = (c.descrizione || "").toUpperCase();
+        if (/^[SUIF]/.test(codUp) || (/^[ZX]/.test(codUp) && descUp.indexOf("ST") >= 0)) return "ST";
+        if (/^[RG]/.test(codUp) || c.isDiscoRT || (/^[ZX]/.test(codUp) && descUp.indexOf("RT") >= 0)) return "RT";
+        return "CM";
+      };
+
+      var stessaVarianteMat = function (a, b) {
+        if (!a || !b || !a.codice || !b.codice) return true;
+        if (a.codice.length < 10 || b.codice.length < 10) return true;
+        return a.codice.slice(-4) === b.codice.slice(-4);
+      };
+
+      var isCompCL = isCL(comp.codice);
+      var miaFam = getFam(comp);
+
+      // 1. Componenti aggiuntivi del pacco (es. Tiranti, Testate aggiuntive) stanno sotto il loro Pacco
+      if (comp.isAggiuntivo && comp.padreLogico) {
+        var existsPadre = attivi.some(function (p) { return p.codice === comp.padreLogico && p.codice !== comp.codice; });
+        if (existsPadre) return comp.padreLogico;
+      }
+
+      // 2. Testate collegate esplicitamente a un Pacco stanno sotto quel Pacco
+      var paccoConTestata = attivi.find(function (p) { return p.codice !== comp.codice && p.testataCollegata === comp.codice; });
+      if (paccoConTestata) return paccoConTestata.codice;
+
+      // 3. Materia Prima (Nastro N/L o Foglio M/B): è una FOGLIA in fondo all'albero!
+      //    Sta sotto il semilavorato/disco/lamierino/pacco che la consuma, MAI radice se ci sono altri pezzi.
+      if (isMatPrima(comp.codice)) {
+        // 3a. Se un componente aggiuntivo in Conto Lavoro usa esplicitamente questa MP
+        var aggCollegato = attivi.find(function (p) {
+          return p.codice !== comp.codice && p.isAggiuntivo && p.matPrimaCollegata === comp.codice;
+        });
+        if (aggCollegato) return aggCollegato.codice;
+
+        // 3b. Se sono un Nastro (N/L) ed esiste anche un Foglio (M/B) stesso tipo fornitura e materiale, il Nastro sta sotto il Foglio
+        if (isNastro(comp.codice)) {
+          var foglioMatch = attivi.find(function (p) {
+            return p.codice !== comp.codice && isFoglio(p.codice) && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
+          }) || attivi.find(function (p) {
+            return p.codice !== comp.codice && isFoglio(p.codice) && isCL(p.codice) === isCompCL;
+          });
+          if (foglioMatch) return foglioMatch.codice;
+        }
+
+        // Filtra i candidati consumatori (non materia prima) con stesso tipo fornitura (FP/CL)
+        var consumatori = attivi.filter(function (p) {
+          return p.codice !== comp.codice && !isMatPrima(p.codice) && isCL(p.codice) === isCompCL;
+        });
+        if (!consumatori.length) {
+          consumatori = attivi.filter(function (p) { return p.codice !== comp.codice && !isMatPrima(p.codice); });
+        }
+        if (!consumatori.length) return "ROOT";
+
+        var consumatoriStessoMat = consumatori.filter(function (p) { return stessaVarianteMat(comp, p); });
+        var pool = consumatoriStessoMat.length > 0 ? consumatoriStessoMat : consumatori;
+
+        // Ordine di consumo dal basso verso l'alto:
+        // Disco Primario -> Disco RT -> Lamierino (fase più bassa) -> Pacco (fase più bassa)
+        var dischiPrim = pool.filter(function (p) { return isDisco(p) && !p.isDiscoRT; });
+        if (dischiPrim.length > 0) {
+          dischiPrim.sort(function (a, b) { return (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0); });
+          return dischiPrim[0].codice;
+        }
+
+        var dischiRt = pool.filter(function (p) { return isDisco(p) && p.isDiscoRT; });
+        if (dischiRt.length > 0) {
+          dischiRt.sort(function (a, b) { return (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0); });
+          return dischiRt[0].codice;
+        }
+
+        var lamierini = pool.filter(function (p) { return !isDisco(p) && !isPacco(p) && !p.isAggiuntivo; });
+        if (lamierini.length > 0) {
+          lamierini.sort(function (a, b) {
+            var fa = parseInt(a.fase, 10) || 9999;
+            var fb = parseInt(b.fase, 10) || 9999;
+            if (fa !== fb) return fa - fb;
+            return (getFam(a) === "ST" ? 0 : 1) - (getFam(b) === "ST" ? 0 : 1);
+          });
+          return lamierini[0].codice;
+        }
+
+        var pacchi = pool.filter(function (p) { return isPacco(p); });
+        if (pacchi.length > 0) {
+          pacchi.sort(function (a, b) { return (parseInt(a.fase, 10) || 9999) - (parseInt(b.fase, 10) || 9999); });
+          return pacchi[0].codice;
+        }
+
+        return pool[0].codice;
+      }
+
+      // 4. Componenti di lavorazione / semilavorati / prodotti finiti:
+      //    Il genitore diretto è il componente della fase SUCCESSIVA (suaFase > miaFase) della stessa famiglia!
+      var miaFase = parseInt(comp.fase, 10);
+      if (!isNaN(miaFase)) {
+        var candidatiSuperiori = attivi.filter(function (p) {
+          if (p.codice === comp.codice || p.isAggiuntivo || isMatPrima(p.codice)) return false;
+          if (isCL(p.codice) !== isCompCL) return false;
+          var suaFase = parseInt(p.fase, 10);
+          if (isNaN(suaFase) || suaFase <= miaFase) return false;
+
+          var suaFam = getFam(p);
+          // Un Disco Primario (CM) può alimentare sia ST che RT (coprodotto -> preferiamo ST se presente)
+          if (miaFam === "ST" && suaFam === "RT") return false;
+          if (miaFam === "RT" && suaFam === "ST") return false;
+          if ((miaFam === "ST" || miaFam === "RT") && suaFam === "CM") return false;
+
+          if (!comp.isAlternativa && !p.isAlternativa && !stessaVarianteMat(comp, p)) return false;
+
+          if (isPacco(comp) && isPacco(p)) {
+            var hMia = (((comp.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) || [])[1] || comp.codice.substring(8, 11)).replace(",", ".");
+            var hSua = (((p.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) || [])[1] || p.codice.substring(8, 11)).replace(",", ".");
+            if (hMia !== hSua) return false;
+          }
+          return true;
+        });
+
+        if (candidatiSuperiori.length > 0) {
+          candidatiSuperiori.sort(function (a, b) {
+            var diffFase = (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0);
+            if (diffFase !== 0) return diffFase;
+            if (miaFam === "CM") {
+              var famOrdA = getFam(a) === "ST" ? 0 : (getFam(a) === "RT" ? 1 : 2);
+              var famOrdB = getFam(b) === "ST" ? 0 : (getFam(b) === "RT" ? 1 : 2);
+              if (famOrdA !== famOrdB) return famOrdA - famOrdB;
+            }
+            var matchA = (comp.codice.length >= 7 && a.codice.substring(1, 7) === comp.codice.substring(1, 7)) ? 1 : 0;
+            var matchB = (comp.codice.length >= 7 && b.codice.substring(1, 7) === comp.codice.substring(1, 7)) ? 1 : 0;
+            return matchB - matchA;
+          });
+          return candidatiSuperiori[0].codice;
+        }
+      }
+
+      // 5. Fallback strutturale se le fasi non sono state numerate:
+      //    - Disco RT -> sotto Lamierino RT -> sotto Pacco RT -> sotto Disco Primario
+      //    - Disco Primario -> sotto Lamierino (ST o RT) -> sotto Pacco -> altrimenti ROOT
+      //    - Lamierino -> sotto Pacco della stessa famiglia -> altrimenti ROOT
+      //    - Pacco -> ROOT
+      if (isDisco(comp)) {
+        if (comp.isDiscoRT) {
+          var lamRt = attivi.find(function (p) {
+            return p.codice !== comp.codice && !isPacco(p) && !isDisco(p) && !isMatPrima(p) && getFam(p) === "RT" && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
+          });
+          if (lamRt) return lamRt.codice;
+
+          var paccoRt = attivi.find(function (p) {
+            return p.codice !== comp.codice && isPacco(p) && getFam(p) === "RT" && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
+          });
+          if (paccoRt) return paccoRt.codice;
+
+          var discoPrim = attivi.find(function (p) {
+            return p.codice !== comp.codice && isDisco(p) && !p.isDiscoRT && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
+          });
+          if (discoPrim) return discoPrim.codice;
+
+          return "ROOT";
+        } else {
+          var lamMatch = attivi.find(function (p) {
+            return p.codice !== comp.codice && !isPacco(p) && !isDisco(p) && !isMatPrima(p) && getFam(p) === "ST" && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
+          }) || attivi.find(function (p) {
+            return p.codice !== comp.codice && !isPacco(p) && !isDisco(p) && !isMatPrima(p) && getFam(p) === "RT" && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
+          });
+          if (lamMatch) return lamMatch.codice;
+
+          var paccoMatch = attivi.find(function (p) {
+            return p.codice !== comp.codice && isPacco(p) && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
+          });
+          if (paccoMatch) return paccoMatch.codice;
+
+          return "ROOT";
+        }
+      }
+
+      if (!isPacco(comp) && !isMatPrima(comp)) {
+        var paccoStessaFam = attivi.find(function (p) {
+          return p.codice !== comp.codice && isPacco(p) && getFam(p) === miaFam && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
+        });
+        if (paccoStessaFam) return paccoStessaFam.codice;
+      }
+
+      return "ROOT";
+    }
+
+    function costruisciMappaPadriAlbero(attivi) {
+      var mappa = {};
+      var setCodici = {};
+      attivi.forEach(function (c) { setCodici[c.codice] = true; });
+
+      attivi.forEach(function (c) {
+        var assegnato = c.padreAssegnato;
+        if (assegnato && assegnato !== "ROOT" && setCodici[assegnato] && assegnato !== c.codice) {
+          mappa[c.codice] = assegnato;
+        } else if (assegnato === "ROOT") {
+          mappa[c.codice] = "ROOT";
+        } else {
+          mappa[c.codice] = calcolaPadreSuggerito(c, attivi);
+        }
+      });
+
+      // Evita eventuali cicli chiusi forzando a ROOT il nodo che chiuderebbe un loop
+      attivi.forEach(function (c) {
+        var visit = {};
+        var cur = c.codice;
+        while (cur && cur !== "ROOT") {
+          if (visit[cur]) {
+            mappa[cur] = "ROOT";
+            break;
+          }
+          visit[cur] = true;
+          cur = mappa[cur];
+        }
+      });
+
+      window.alberoGerarchicoGlobale = Object.assign({}, mappa);
+      return mappa;
+    }
+
+    function ordinaComponentiAdAlbero(attivi, mappaPadri) {
+      var figliDi = {};
+      attivi.forEach(function (c) { figliDi[c.codice] = []; });
+      var radici = [];
+
+      attivi.forEach(function (c) {
+        var p = mappaPadri[c.codice];
+        if (p && p !== "ROOT" && p !== c.codice && figliDi[p]) {
+          figliDi[p].push(c);
+        } else {
+          radici.push(c);
+        }
+      });
+
+      var rankNodo = function (c) {
+        var p = (c.codice || "").toUpperCase();
+        var d = (c.descrizione || "").toUpperCase();
+        if (d.indexOf("PACCO") >= 0) return 1;
+        if (/^[SUIF]/.test(p)) return 2;
+        if (/^[RG]/.test(p)) return 3;
+        if (/^[DEPH]/.test(p)) return 4;
+        if (/^[ZXA]/.test(p) || c.isAggiuntivo) return 5;
+        if (/^[NMBTL]/.test(p)) return 6;
+        return 7;
+      };
+
+      var cmpNodi = function (a, b) {
+        if (!!a.isAlternativa !== !!b.isAlternativa) return (a.isAlternativa ? 1 : 0) - (b.isAlternativa ? 1 : 0);
+        var rDiff = rankNodo(a) - rankNodo(b);
+        if (rDiff !== 0) return rDiff;
+        var fDiff = (parseInt(b.fase, 10) || 0) - (parseInt(a.fase, 10) || 0);
+        if (fDiff !== 0) return fDiff;
+        return String(a.codice || "").localeCompare(String(b.codice || ""));
+      };
+
+      radici.sort(cmpNodi);
+
+      var risultato = [];
+      var visitati = {};
+
+      function visita(nodo, depth, isLast, ramiAttivi) {
+        if (visitati[nodo.codice]) return;
+        visitati[nodo.codice] = true;
+
+        var prefisso = "";
+        if (depth > 0) {
+          for (var i = 0; i < depth - 1; i++) {
+            prefisso += ramiAttivi[i] ? "&nbsp;&nbsp;│&nbsp;" : "&nbsp;&nbsp;&nbsp;&nbsp;";
+          }
+          prefisso += isLast ? "&nbsp;&nbsp;└─ " : "&nbsp;&nbsp;├─ ";
+        }
+
+        risultato.push({
+          comp: nodo,
+          depth: depth,
+          prefisso: prefisso
+        });
+
+        var figli = (figliDi[nodo.codice] || []).slice().sort(cmpNodi);
+        var nuoviRami = ramiAttivi.slice();
+        if (depth > 0) nuoviRami[depth - 1] = !isLast;
+        figli.forEach(function (fg, idx) {
+          visita(fg, depth + 1, idx === figli.length - 1, nuoviRami);
+        });
+      }
+
+      radici.forEach(function (r, idx) {
+        visita(r, 0, idx === radici.length - 1, []);
+      });
+      attivi.forEach(function (c, idx) {
+        if (!visitati[c.codice]) visita(c, 0, idx === attivi.length - 1, []);
+      });
+
+      return risultato;
+    }
+
     function sincronizzaCicliAutomatici() {
       var nomeProj = (document.getElementById("displayProgettoNome") && document.getElementById("displayProgettoNome").textContent) || "";
       var cliente = (document.getElementById("displayProgettoCliente") && document.getElementById("displayProgettoCliente").textContent) || "";
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
+      var mappaPadri = costruisciMappaPadriAlbero(attivi);
       var mappaCicli = {};
       componentiProgetto.forEach(function (c) {
         if (!c || !c.codice) return;
         mappaCicli[c.codice] = {
           codice: c.codice,
           descrizione: c.descrizione || "",
-          padre: (window.alberoGerarchicoGlobale && window.alberoGerarchicoGlobale[c.codice]) || c.padreAssegnato || null,
+          padre: mappaPadri[c.codice] || c.padreAssegnato || "ROOT",
           isAggiuntivo: !!c.isAggiuntivo,
           tipoFornitura: c.tipoFornituraAggiuntivo || "F",
           fornitore: c.fornitoreAggiuntivo || "",
@@ -3395,29 +3705,15 @@
         return;
       }
 
-      var mappaPadri = window.alberoGerarchicoGlobale || {};
-      var figliDi = {};
-      attivi.forEach(function (c) { figliDi[c.codice] = []; });
-      var radici = [];
-      attivi.forEach(function (c) {
-        var p = mappaPadri[c.codice];
-        if (p && p !== c.codice && figliDi[p]) figliDi[p].push(c);
-        else radici.push(c);
-      });
-
+      var mappaPadri = costruisciMappaPadriAlbero(attivi);
+      var nodiOrdinati = ordinaComponentiAdAlbero(attivi, mappaPadri);
       var righeAlbero = [];
-      var visitati = {};
 
-      function visitaCiclo(nodo, depth, isLast) {
-        if (visitati[nodo.codice]) return;
-        visitati[nodo.codice] = true;
-        var indent = "";
-        if (depth > 0) {
-          for (var i = 0; i < depth - 1; i++) indent += "&nbsp;&nbsp;&nbsp;&nbsp;";
-          indent += (isLast ? "&nbsp;&nbsp;└─ " : "&nbsp;&nbsp;├─ ");
-        }
-
+      nodiOrdinati.forEach(function (item) {
+        var nodo = item.comp;
+        var indent = item.prefisso;
         var fasi = Array.isArray(nodo.cicli) ? nodo.cicli : [];
+
         if (nodo.isAggiuntivo && fasi.length === 0) {
           var badgeForn = '<span style="background:' + (nodo.tipoFornituraAggiuntivo === "C" ? "#ffedd5;color:#c2410c" : "#dbeafe;color:#1d4ed8") + ';padding:2px 6px;border-radius:4px;font-weight:800;">' + (nodo.tipoFornituraAggiuntivo === "C" ? "T" : "F") + '</span>';
           righeAlbero.push(
@@ -3459,15 +3755,7 @@
             );
           });
         }
-
-        var figli = figliDi[nodo.codice] || [];
-        figli.forEach(function (fg, iFg) {
-          visitaCiclo(fg, depth + 1, iFg === figli.length - 1);
-        });
-      }
-
-      radici.forEach(function (r, idxR) { visitaCiclo(r, 0, idxR === radici.length - 1); });
-      attivi.forEach(function (c, idxC) { if (!visitati[c.codice]) visitaCiclo(c, 0, idxC === attivi.length - 1); });
+      });
 
       box.innerHTML =
         '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
@@ -3484,75 +3772,6 @@
         '</tr></thead><tbody style="background:#fff;font-size:0.76rem;">' + righeAlbero.join("") + '</tbody></table></div>';
     }
 
-    function calcolaPadreSuggerito(comp, attivi) {
-      if (!comp || !comp.codice) return "ROOT";
-      if (comp.isAggiuntivo && comp.padreLogico) {
-        var existsPadre = attivi.some(function (p) { return p.codice === comp.padreLogico; });
-        if (existsPadre) return comp.padreLogico;
-      }
-
-      var paccoConTestata = attivi.find(function (p) { return p.testataCollegata === comp.codice; });
-      if (paccoConTestata) return paccoConTestata.codice;
-
-      var isCL = function (cod) { return /^[LBFGPIH]/i.test(cod || ""); };
-      var getFam = function (c) {
-        var codUp = (c.codice || "").toUpperCase();
-        var descUp = (c.descrizione || "").toUpperCase();
-        if (/^[SUIF]/.test(codUp) || (/^[ZX]/.test(codUp) && descUp.indexOf("ST") >= 0)) return "ST";
-        if (/^[RG]/.test(codUp) || c.isDiscoRT || (/^[ZX]/.test(codUp) && descUp.indexOf("RT") >= 0)) return "RT";
-        return "CM";
-      };
-
-      var miaFase = parseInt(comp.fase, 10);
-      var isCompCL = isCL(comp.codice);
-      var miaFam = getFam(comp);
-
-      if (!isNaN(miaFase)) {
-        var candidatiSuperiori = attivi.filter(function (p) {
-          if (p.codice === comp.codice || p.isAggiuntivo) return false;
-          if (isCL(p.codice) !== isCompCL) return false;
-          var suaFase = parseInt(p.fase, 10);
-          if (isNaN(suaFase) || suaFase <= miaFase) return false;
-          var suaFam = getFam(p);
-          if (miaFam === "ST" && suaFam === "RT") return false;
-          if (miaFam === "RT" && suaFam === "ST") return false;
-          if ((miaFam === "ST" || miaFam === "RT") && suaFam === "CM") return false;
-          if (comp.codice.length >= 10 && p.codice.length >= 10 && !comp.isAlternativa && !p.isAlternativa) {
-            if (comp.codice.slice(-4) !== p.codice.slice(-4)) return false;
-          }
-          if ((comp.descrizione || "").toLowerCase().indexOf("pacco") >= 0 && (p.descrizione || "").toLowerCase().indexOf("pacco") >= 0) {
-            var hMia = (((comp.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) || [])[1] || comp.codice.substring(8, 11)).replace(",", ".");
-            var hSua = (((p.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) || [])[1] || p.codice.substring(8, 11)).replace(",", ".");
-            if (hMia !== hSua) return false;
-          }
-          return true;
-        });
-
-        if (candidatiSuperiori.length > 0) {
-          candidatiSuperiori.sort(function (a, b) {
-            var diffFase = (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0);
-            if (diffFase !== 0) return diffFase;
-            var matchA = (comp.codice.length >= 7 && a.codice.substring(1, 7) === comp.codice.substring(1, 7)) ? 1 : 0;
-            var matchB = (comp.codice.length >= 7 && b.codice.substring(1, 7) === comp.codice.substring(1, 7)) ? 1 : 0;
-            return matchB - matchA;
-          });
-          return candidatiSuperiori[0].codice;
-        }
-      }
-
-      if (/^[NMBTL]/i.test(comp.codice || "")) return "ROOT";
-
-      var paccoStessaFam = attivi.find(function (p) {
-        return p.codice !== comp.codice && (p.descrizione || "").toLowerCase().indexOf("pacco") >= 0 && getFam(p) === miaFam && isCL(p.codice) === isCompCL;
-      });
-      if (paccoStessaFam) return paccoStessaFam.codice;
-
-      var nastroRif = attivi.find(function (p) { return /^[NMBTL]/i.test(p.codice || "") && isCL(p.codice) === isCompCL; });
-      if (nastroRif && nastroRif.codice !== comp.codice) return nastroRif.codice;
-
-      return "ROOT";
-    }
-
     function aggiornaTendinaVendita() {
       var box = document.getElementById("containerMappaturaPadri");
       var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
@@ -3561,18 +3780,31 @@
         return;
       }
 
-      box.innerHTML = attivi.map(function (c) {
-        var padreScelto = c.padreAssegnato || calcolaPadreSuggerito(c, attivi);
+      var mappaPadri = costruisciMappaPadriAlbero(attivi);
+      var nodiOrdinati = ordinaComponentiAdAlbero(attivi, mappaPadri);
+
+      box.innerHTML = nodiOrdinati.map(function (item) {
+        var c = item.comp;
+        var padreScelto = mappaPadri[c.codice] || "ROOT";
+        var isRoot = padreScelto === "ROOT";
+        var isMp = /^[NMBTL]/i.test(c.codice || "");
+        var icona = isRoot ? "📦" : (isMp ? "📜" : "⚙");
+        var borderCol = isRoot ? "#059669" : "#a7f3d0";
+        var bgRow = isRoot ? "#f0fdf4" : "#ffffff";
+
         var opts = attivi.filter(function (p) { return p.codice !== c.codice; }).map(function (p) {
           var isSel = padreScelto === p.codice ? "selected" : "";
           return '<option value="' + p.codice + '" ' + isSel + '>↳ Sotto: ' + p.codice + ' (' + p.descrizione + ')</option>';
         }).join("");
 
         return (
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #a7f3d0;border-radius:6px;padding:8px 12px;margin-bottom:6px;">' +
-          '<span class="mono" style="font-size:0.78rem;font-weight:700;">' + (c.fase ? ('<span style="color:#1d4ed8;margin-right:6px;">' + c.fase + '</span>') : '') + '⚙ ' + c.codice + ' (' + c.descrizione + ')</span>' +
-          '<select class="inp mappatura-padre-select" data-figlio="' + c.codice + '" style="max-width:360px;font-size:0.76rem;font-weight:600;" onchange="aggiornaPadreSingolo(this)">' +
-          '<option value="ROOT" ' + (padreScelto === "ROOT" ? "selected" : "") + '>⭐ NESSUN PADRE (È Radice)</option>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:' + bgRow + ';border:1px solid ' + borderCol + ';border-radius:6px;padding:8px 12px;margin-bottom:6px;">' +
+          '<span class="mono" style="font-size:0.78rem;font-weight:700;">' +
+          '<span style="color:#64748b;font-weight:400;">' + item.prefisso + '</span>' +
+          (c.fase ? ('<span style="color:#1d4ed8;margin-right:6px;">' + c.fase + '</span>') : '') +
+          icona + ' ' + c.codice + ' (' + c.descrizione + ')</span>' +
+          '<select class="inp mappatura-padre-select" data-figlio="' + c.codice + '" style="max-width:380px;font-size:0.76rem;font-weight:600;" onchange="aggiornaPadreSingolo(this)">' +
+          '<option value="ROOT" ' + (isRoot ? "selected" : "") + '>⭐ NESSUN PADRE (È Radice - Prodotto Finito)</option>' +
           opts +
           '</select>' +
           '</div>'
@@ -3586,6 +3818,15 @@
       if (!codFiglio) return;
       var comp = componentiProgetto.find(function (c) { return c.codice === codFiglio; });
       if (comp) comp.padreAssegnato = selEl.value;
+      aggiornaTendinaVendita();
+    }
+
+    function ripristinaAlberoAutomatico() {
+      componentiProgetto.forEach(function (c) {
+        if (c) delete c.padreAssegnato;
+      });
+      aggiornaTendinaVendita();
+      showToast("Albero ricalcolato automaticamente dal Prodotto Finito");
     }
 
     function fmtNumCsv(val, dec) {
