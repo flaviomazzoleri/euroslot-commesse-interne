@@ -75,7 +75,6 @@
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--verde-2); color: #fff; }
     .btn-primary:hover:not(:disabled) { background: var(--verde-sec); }
-    .btn-secondary { background: var(--blu-1); color: #fff; }
     .btn-light { background: #fff; color: var(--verde-2); padding: 7px 13px; font-size: 0.8rem; }
     main {
       max-width: 920px;
@@ -107,6 +106,15 @@
       gap: 14px;
       flex-wrap: wrap;
       margin: 16px 0;
+    }
+    .block-input {
+      width: 74px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      margin-left: 6px;
     }
     .summary-grid {
       display: grid;
@@ -176,6 +184,10 @@
 
       <div class="upload-row">
         <input type="file" id="jsonFileInput" accept=".json,application/json" />
+        <label style="font-size:0.82rem;font-weight:700;color:var(--muted);">
+          Parti dal blocco #:
+          <input type="number" id="startBlockInput" min="1" value="15" class="block-input" />
+        </label>
         <button id="btnImport" class="btn btn-primary" disabled>🚀 Importa su Firestore</button>
       </div>
 
@@ -294,13 +306,17 @@
       }
     });
 
-    async function commitInChunks(ops, chunkSize = 400) {
-      for (let i = 0; i < ops.length; i += chunkSize) {
+    async function commitInChunks(ops, chunkSize = 400, startBlock = 1) {
+      const totalBlocks = Math.ceil(ops.length / chunkSize);
+      const startIdx = Math.max(0, (parseInt(startBlock, 10) - 1) || 0) * chunkSize;
+
+      for (let i = startIdx; i < ops.length; i += chunkSize) {
+        const blockNum = Math.floor(i / chunkSize) + 1;
         const batch = writeBatch(db);
         const slice = ops.slice(i, i + chunkSize);
         slice.forEach((op) => batch.set(op.ref, op.data, { merge: true }));
         await batch.commit();
-        log(`💾 Salvato blocco ${Math.floor(i / chunkSize) + 1}/${Math.ceil(ops.length / chunkSize)} (${slice.length} documenti)`);
+        log(`💾 Salvato blocco ${blockNum}/${totalBlocks} (${slice.length} documenti)`);
       }
     }
 
@@ -354,9 +370,10 @@
           ops.push({ ref: doc(db, "progetti_industrializzazione", docId), data: item });
         }
 
-        log(`📦 Preparate ${ops.length} operazioni totali su Firestore...`);
-        await commitInChunks(ops, 400);
-        log("🎉 MIGRAZIONE COMPLETATA CON SUCCESSO! Ora puoi procedere con industrializzazione.html.");
+        const startBlock = parseInt(document.getElementById("startBlockInput")?.value || "1", 10);
+        log(`📦 Preparate ${ops.length} operazioni totali su Firestore (partenza dal blocco ${startBlock})...`);
+        await commitInChunks(ops, 400, startBlock);
+        log("🎉 MIGRAZIONE COMPLETATA CON SUCCESSO! Ora puoi eliminare questo file ed andare allo Step 4.");
       } catch (err) {
         log("❌ Errore durante l'importazione: " + err.message);
         btnImport.disabled = false;
