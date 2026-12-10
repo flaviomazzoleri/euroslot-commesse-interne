@@ -1,0 +1,3420 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Database Cicli — EGLA Group</title>
+
+  <!-- Favicon Statore EGLA -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='none' stroke='%23007878' stroke-width='10'/%3E%3Ccircle cx='50' cy='50' r='31' fill='none' stroke='%233CB4A5' stroke-width='7' stroke-dasharray='3.5 3.2'/%3E%3C/svg%3E">
+
+  <!-- Font Ufficiale EGLA: Montserrat + JetBrains Mono per codici -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      /* Palette Ufficiale EGLA Style Guide 2025 */
+      --egla-teal-dark: #007878;     /* Verde Primario 2 */
+      --egla-teal-light: #3CB4A5;    /* Verde Primario 1 */
+      --egla-teal-sec: #008B92;      /* Verde Secondario */
+      --egla-blue-dark: #28367F;     /* Blu Primario */
+      --egla-blue-sec: #2F76B8;      /* Blu Secondario */
+      --egla-gray-1: #A0A0A0;        /* Grigio Primario 1 */
+      --egla-gray-2: #5A5A5A;        /* Grigio Primario 2 */
+      --egla-gray-sec: #DADADA;      /* Grigio Secondario */
+      --egla-slate-sig: #B6C0C6;     /* Grigio Signature */
+
+      /* Colori Semantici Interfaccia */
+      --bg-app: #f3f6f8;
+      --bg-surface: #ffffff;
+      --border-color: #dce3e8;
+      --text-main: #1e293b;
+      --text-muted: #5A5A5A;
+
+      /* Colonne Ciclo (Blu EGLA) & Reale (Verde EGLA) */
+      --ciclo-bg: #eef4fb;
+      --ciclo-header: #dce8f7;
+      --ciclo-text: #28367F;
+      --reale-bg: #eaf7f5;
+      --reale-header: #d2f0ec;
+      --reale-text: #007878;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-size: 13px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* EGLA Color Signature Bar */
+    .egla-color-signature {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      height: 4px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .egla-color-signature span:nth-child(1) { background: var(--egla-blue-dark); }
+    .egla-color-signature span:nth-child(2) { background: var(--egla-blue-sec); }
+    .egla-color-signature span:nth-child(3) { background: var(--egla-slate-sig); }
+    .egla-color-signature span:nth-child(4) { background: var(--egla-teal-light); }
+    .egla-color-signature span:nth-child(5) { background: var(--egla-teal-sec); }
+    .egla-color-signature span:nth-child(6) { background: var(--egla-teal-dark); }
+
+    /* Header Istituzionale EGLA */
+    .app-header {
+      background: linear-gradient(135deg, var(--egla-teal-dark) 0%, #006262 100%);
+      color: #ffffff;
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 2px 8px rgba(0, 120, 120, 0.22);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .header-title-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .header-subtitle {
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: 2px;
+    }
+
+    /* Switch Divisione (Euroslot / Eurotranciatura / Alcast) */
+    .plant-switch-container {
+      display: flex;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 3px;
+      border-radius: 8px;
+      gap: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .plant-tab-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.85);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .plant-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .plant-tab-btn.active {
+      background: #ffffff;
+      color: var(--egla-teal-dark);
+      font-weight: 700;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Nav Tabs & Auth */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .nav-btn.active {
+      background: var(--egla-teal-light);
+      border-color: var(--egla-teal-light);
+      color: #063737;
+      font-weight: 700;
+    }
+
+    .auth-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-auth {
+      background: #ffffff;
+      color: var(--egla-teal-dark);
+      border: none;
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    /* Main Layout */
+    .main-container {
+      flex: 1;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Toolbar */
+    .panel-toolbar {
+      padding: 10px 14px;
+      background: #fafbfc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .search-box input {
+      width: 260px;
+      padding: 6px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--egla-teal-dark);
+      box-shadow: 0 0 0 3px rgba(0, 120, 120, 0.12);
+    }
+
+    /* Bottoni */
+    .btn {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+
+    .btn-primary {
+      background: var(--egla-teal-dark);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #005f5f;
+    }
+
+    .btn-secondary {
+      background: var(--egla-blue-dark);
+      color: #ffffff;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #1e2963;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border-color: #cbd5e1;
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: var(--egla-teal-dark);
+      color: var(--egla-teal-dark);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Tabella Principale */
+    .table-container {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    thead th {
+      background: #eef2f6;
+      color: #334155;
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 7px 6px;
+      border-bottom: 2px solid #cbd5e1;
+      border-right: 1px solid #dce3e8;
+    }
+
+    thead th.col-ciclo {
+      background: var(--ciclo-header);
+      color: var(--ciclo-text);
+    }
+
+    thead th.col-reale {
+      background: var(--reale-header);
+      color: var(--reale-text);
+    }
+
+    tbody td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e8edf2;
+      border-right: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tbody td.col-ciclo {
+      background-color: rgba(47, 118, 184, 0.04);
+    }
+
+    tbody td.col-reale {
+      background-color: rgba(60, 180, 165, 0.05);
+    }
+
+    tbody tr {
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background-color: #f4f9f9;
+    }
+
+    tbody tr.active,
+    tbody tr.selected-row {
+      background-color: #dff3f1 !important;
+      outline: 1px solid var(--egla-teal-dark);
+    }
+
+    .code-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    /* Albero & Badge */
+    .tree-node {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tree-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      color: var(--egla-teal-dark);
+      background: #e6f4f4;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .tree-toggle-btn:hover {
+      background: var(--egla-teal-dark);
+      color: #ffffff;
+    }
+
+    .tree-toggle-spacer {
+      display: inline-block;
+      width: 18px;
+      flex-shrink: 0;
+    }
+
+    .tree-icon {
+      flex-shrink: 0;
+    }
+
+    .tree-root {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      color: var(--egla-teal-dark);
+      font-size: 0.8rem;
+    }
+
+    .badge-fasi {
+      display: inline-flex;
+      align-items: center;
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+      border-radius: 4px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      margin-left: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .badge-fasi:hover {
+      background-color: #bae6fd;
+    }
+
+    /* Stili Alternative di Ciclo */
+    .btn-toggle-alt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      border-radius: 4px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      margin-left: 6px;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .btn-toggle-alt:hover {
+      background-color: #fde68a;
+      border-color: #f59e0b;
+    }
+    .badge-alt-tag {
+      display: inline-block;
+      background-color: #e0e7ff;
+      color: var(--egla-blue-dark);
+      border: 1px solid #a5b4fc;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      margin-right: 4px;
+    }
+    .row-alternativa {
+      background-color: #fafbfc !important;
+    }
+    .row-alternativa:hover {
+      background-color: #f1f5f9 !important;
+    }
+
+    /* Badge Storico */
+    .badge-azione {
+      display: inline-block;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .badge-modifica { background: #e0f2fe; color: #0369a1; }
+    .badge-padre-new { background: #dcfce7; color: #166534; }
+    .badge-figlio-new { background: #d2f0ec; color: #007878; }
+    .badge-conversione { background: #fef3c7; color: #92400e; }
+    .badge-eliminazione { background: #fee2e2; color: #b91c1c; }
+
+    /* Footer Barra Stato */
+    .panel-footer-info {
+      padding: 7px 14px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Modali */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
+      border-top: 4px solid var(--egla-teal-dark);
+      width: 100%;
+      max-width: 520px;
+      overflow: hidden;
+      animation: modalFadeIn 0.16s ease-out;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-header {
+      padding: 12px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-close-modal {
+      background: transparent;
+      border: none;
+      font-size: 1.3rem;
+      color: #64748b;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .btn-close-modal:hover {
+      color: #0f172a;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+    }
+
+    .modal-footer {
+      padding: 10px 18px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Card interne alle modali */
+    .card-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .card-box.card-ciclo {
+      background: var(--ciclo-bg);
+      border-color: #bfd7f2;
+    }
+
+    .card-box.card-reale {
+      background: var(--reale-bg);
+      border-color: #b2e5df;
+    }
+
+    .card-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--egla-teal-dark);
+      margin-bottom: 8px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--egla-teal-dark);
+      box-shadow: 0 0 0 2px rgba(0, 120, 120, 0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra Color Signature Ufficiale EGLA -->
+  <div class="egla-color-signature" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- Testata Istituzionale EGLA + Titolo DATABASE CICLI -->
+  <div class="app-header">
+    <div class="header-left">
+      <svg width="34" height="34" viewBox="0 0 100 100" style="flex-shrink: 0;">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-width="8"/>
+        <circle cx="50" cy="50" r="32" fill="none" stroke="#ffffff" stroke-width="7" stroke-dasharray="3.2 3.3"/>
+      </svg>
+      <div class="brand-divider"></div>
+      <div class="header-title-group">
+        <h1 class="header-title">DATABASE CICLI</h1>
+        <span class="header-subtitle">EGLA • EuroGroup Laminations</span>
+      </div>
+    </div>
+
+    <!-- Switch Divisione Euroslot / Eurotranciatura / Alcast -->
+    <div class="plant-switch-container">
+      <button type="button" id="btnPlantEuroslot" class="plant-tab-btn active" onclick="cambiaDivisione('EUROSLOT')">
+        🏭 Euroslot
+      </button>
+      <button type="button" id="btnPlantEurotranciatura" class="plant-tab-btn" onclick="cambiaDivisione('EUROTRANCIATURA')">
+        🏢 Eurotranciatura
+      </button>
+      <button type="button" id="btnPlantAlcast" class="plant-tab-btn" onclick="cambiaDivisione('ALCAST')">
+        🔥 Alcast
+      </button>
+    </div>
+
+    <div class="header-right">
+      <div class="nav-tabs">
+        <button type="button" id="btnTabDatabase" class="nav-btn active" onclick="cambiaVista('database')">⚙️ Database</button>
+        <button type="button" id="btnTabStorico" class="nav-btn" onclick="cambiaVista('storico')">📋 Storico</button>
+      </div>
+
+      <!-- Autenticazione Firebase -->
+      <div class="auth-pill" id="authSection">
+        <span id="userEmailDisplay">Non connesso</span>
+        <button type="button" id="btnLoginGoogle" class="btn-auth">Accedi</button>
+        <button type="button" id="btnLogoutGoogle" class="btn-auth" style="display:none;">Esci</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA 1: DATABASE CICLI -->
+  <div id="vistaDatabase" class="main-container">
+    <div class="panel panel-full">
+      <div class="panel-toolbar">
+        <div class="search-box">
+          <input type="text" id="txtRicerca" placeholder="🔍 Cerca codice, descrizione, reparto, CDL..." oninput="filtraDati()">
+        </div>
+        <label style="font-size: 0.76rem; display: inline-flex; align-items: center; gap: 4px; color: #475569; cursor: pointer; margin: 0 4px;">
+          <input type="checkbox" id="chkIncludiAlbero" onchange="filtraDati()"> Mostra albero
+        </label>
+
+        <button type="button" class="btn btn-outline btn-sm" onclick="espandiTuttiGruppi()" title="Espandi tutti i rami">➕ Espandi</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="comprimiTuttiGruppi()" title="Comprimi tutti i rami">➖ Comprimi</button>
+
+        <div style="height: 20px; width: 1px; background: #cbd5e1; margin: 0 4px;"></div>
+
+        <button type="button" class="btn btn-primary btn-sm" onclick="apriModalNuovoAlbero()" title="Crea una nuova distinta (Codice Principale)">➕ Nuovo Codice Principale</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnAggiungiFiglio" onclick="apriModalSottoComponente()" title="Aggiungi una sotto-fase al codice selezionato" disabled>➕ Aggiungi Sotto-fase</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnAggiungiAlternativa" onclick="apriModalAlternativa()" title="Aggiungi una variante di ciclo alternativa per questa fase" disabled>🔀 Aggiungi Alternativa</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnAggiungiFase" onclick="apriModalAggiungiFase()" title="Aggiungi una nuova fase di lavorazione allo stesso codice" disabled>⚙️ + Fase</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnModificaRiga" onclick="apriModalModifica()" title="Modifica il record selezionato" disabled>✏️ Modifica</button>
+
+        <div style="height: 20px; width: 1px; background: #cbd5e1; margin: 0 4px;"></div>
+
+        <button type="button" class="btn btn-outline btn-sm" onclick="apriCalcolatoreUdM()" title="Calcolatore tempi e cadenza">🧮 Calcola UdM</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnClonaInPadre" onclick="apriModalClonaInPadre()" title="Copia le righe selezionate o la riga attiva sotto un altro codice principale">📋 Copia in altro Codice</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="esportaPdfAlberoCorrente()" title="Stampa/Salva in PDF">📄 Esporta PDF</button>
+      </div>
+
+      <div class="table-container">
+        <table id="tblDistinte">
+          <thead>
+            <tr>
+              <th rowspan="2" style="width: 32px; text-align: center; vertical-align: middle;">
+                <input type="checkbox" id="chkSelectAll" onchange="toggleSelezionaTutti(this.checked)" title="Seleziona / Deseleziona tutti">
+              </th>
+              <th rowspan="2" style="width: 20%; vertical-align: middle; padding-left: 8px; text-align: left;">Struttura Albero / Codice</th>
+              <th rowspan="2" style="width: 21%; vertical-align: middle; padding-left: 8px; text-align: left;">Descrizione</th>
+              <th rowspan="2" style="width: 40px; text-align: center; vertical-align: middle;" title="Tipo: P=Produzione, T=Terzista, F=Fornitore, DIV=Divisione">Tipo</th>
+              <th rowspan="2" style="width: 11%; vertical-align: middle; padding-left: 8px; text-align: left;">Fornitore / Terzista / Div.</th>
+              <th rowspan="2" style="width: 38px; text-align: center; vertical-align: middle;" title="Stato: S=Standard, A1/A2...=Alternativa">St.</th>
+              <th rowspan="2" style="width: 4%; text-align: center; vertical-align: middle;">Rep.</th>
+              <th colspan="4" class="col-ciclo" style="text-align: center;">⚙️ CICLO</th>
+              <th colspan="4" class="col-reale" style="text-align: center;">⏱️ REALE (Media / Ultima)</th>
+            </tr>
+            <tr>
+              <th class="col-ciclo" style="width: 4.5%; text-align: center;">CDL</th>
+              <th class="col-ciclo" style="width: 4.5%; text-align: center;">Man</th>
+              <th class="col-ciclo" style="width: 4.5%; text-align: center;">Mac</th>
+              <th class="col-ciclo" style="width: 4.5%; text-align: center;">Attr</th>
+              <th class="col-reale" style="width: 4.5%; text-align: center;">CDL</th>
+              <th class="col-reale" style="width: 4.5%; text-align: center;">Man</th>
+              <th class="col-reale" style="width: 4.5%; text-align: center;">Mac</th>
+              <th class="col-reale" style="width: 4.5%; text-align: center;">Attr</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyElenco"></tbody>
+        </table>
+      </div>
+
+      <div class="panel-footer-info">
+        <span id="lblConteggio">In attesa di autenticazione...</span>
+        <span style="color: var(--egla-teal-dark);">EGLA Industrialization Suite</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA 2: STORICO MODIFICHE -->
+  <div id="vistaStorico" class="main-container" style="display: none;">
+    <div class="panel panel-full">
+      <div class="panel-toolbar">
+        <div class="search-box">
+          <input type="text" id="txtRicercaStorico" placeholder="🔍 Cerca per utente, azione, codice o dettaglio..." oninput="filtraStorico()">
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="caricaStorico()">🔄 Aggiorna Storico</button>
+      </div>
+
+      <div class="table-container">
+        <table id="tblStorico">
+          <thead>
+            <tr>
+              <th style="width: 150px; text-align: left; padding-left: 8px;">Data e Ora</th>
+              <th style="width: 180px; text-align: left; padding-left: 8px;">Utente</th>
+              <th style="width: 130px; text-align: center;">Azione</th>
+              <th style="width: 160px; text-align: left; padding-left: 8px;">Codice</th>
+              <th style="text-align: left; padding-left: 8px;">Dettaglio Modifiche</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyStorico"></tbody>
+        </table>
+      </div>
+
+      <div class="panel-footer-info" id="lblConteggioStorico">Caricamento storico in corso...</div>
+    </div>
+  </div>
+
+  <!-- ================= MODALI ================= -->
+
+  <!-- MODALE 1: Modifica Componente -->
+  <div id="modalModifica" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 660px;">
+      <div class="modal-header">
+        <div style="font-weight: 800; font-size: 0.95rem; color: var(--egla-teal-dark);" id="m_mod_titolo">✏️ Modifica Componente</div>
+        <button type="button" class="btn-close-modal" onclick="chiudiModal('modalModifica')">&times;</button>
+      </div>
+
+      <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+        <input type="hidden" id="f_rowIndex">
+        <input type="hidden" id="f_idGruppo">
+        <input type="hidden" id="f_nodoSuperiore">
+
+        <div class="card-box">
+          <div class="card-title">📦 ANAGRAFICA COMPONENTE</div>
+          <div class="form-grid-2">
+            <div>
+              <label>Codice Componente</label>
+              <input type="text" id="f_codice" class="form-control code-mono" style="background-color: #f1f5f9; cursor: not-allowed;" readonly>
+            </div>
+            <div>
+              <label>Reparto</label>
+              <select id="f_reparto" class="form-control"></select>
+            </div>
+          </div>
+          <div style="margin-top: 8px;">
+            <label>Descrizione</label>
+            <input type="text" id="f_descrizione" class="form-control">
+          </div>
+          <div style="margin-top: 8px;">
+            <label>Attrezzature / Note Stampo</label>
+            <input type="text" id="f_attrezzature" class="form-control">
+          </div>
+          <div style="margin-top: 8px;">
+            <label>Note</label>
+            <textarea id="f_note_componente" class="form-control" rows="3" style="resize: vertical;" placeholder="Note aggiuntive sul componente..."></textarea>
+          </div>
+        </div>
+
+        <div class="card-box" style="background: #fffbeb; border-color: #fde68a; margin-top: 10px;">
+          <div class="card-title" style="color: #b45309;">🚚 PROVENIENZA / ESTERNO</div>
+          <div class="form-grid-2">
+            <div>
+              <label>Tipo Approvvigionamento</label>
+              <select id="f_tipo_fornitura" class="form-control" onchange="gestisciCampiEsterni(this.value)">
+                <option value="">Interno (Produzione)</option>
+                <option value="Fornitore">Fornitore</option>
+                <option value="Terzista">Terzista</option>
+                <option value="Divisione Consociata">Divisione Consociata (DIV)</option>
+              </select>
+            </div>
+            <div>
+              <label>Nome Fornitore / Terzista / Plant</label>
+              <div style="display: flex; gap: 4px;">
+                <select id="f_nome_fornitore" class="form-control" style="flex: 1;"></select>
+                <button type="button" onclick="promptNuovoFornitore('f_nome_fornitore')" title="Aggiungi Fornitore" style="height: 32px; padding: 0 10px; background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px;">➕</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 8px;">
+            <label>Note Fornitura Esterna / Rif. Codice Altro Plant</label>
+            <input type="text" id="f_note_fornitura" class="form-control" placeholder="Es. Codice sorgente Eurotranciatura / Piegatura...">
+          </div>
+        </div>
+
+        <div class="card-box" style="background: #f8fafc; border-color: #e2e8f0; margin-top: 10px;">
+          <div class="card-title" style="color: var(--egla-blue-sec);">⏱️ UNITÀ DI MISURA TEMPO</div>
+          <div>
+            <label>Unità di Misura</label>
+            <select id="f_udm_tempo" class="form-control" style="font-weight: 600;">
+              <option value="Ore">Ore</option>
+              <option value="Decimi di ora">Decimi di ora</option>
+              <option value="Centesimi di ora">Centesimi di ora</option>
+              <option value="Millesimi di ora">Millesimi di ora</option>
+              <option value="Decimillesimi di ora">Decimillesimi di ora</option>
+              <option value="Minuti">Minuti</option>
+              <option value="Ore per un lotto">Ore per un lotto</option>
+              <option value="Unità per 1 ora" selected>Unità per 1 ora</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-box card-ciclo" style="margin-top: 10px;">
+          <div class="card-title" style="color: var(--ciclo-text);">⚙️ PARAMETRI DA CICLO</div>
+          <div class="form-grid-3">
+            <div><label>CDL</label><input type="text" id="f_c_cdl" list="dl_cdl" class="form-control" placeholder="CDL..."></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="f_c_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="f_c_tmpMac" class="form-control"></div>
+          </div>
+          <div class="form-grid-3" style="margin-top: 6px;">
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="f_c_tmpAttr" class="form-control"></div>
+            <div><label>N° Attrez.</label><input type="number" id="f_c_numAttr" class="form-control"></div>
+            <div><label>N° Operat.</label><input type="number" id="f_c_numOper" class="form-control"></div>
+          </div>
+        </div>
+
+        <div class="card-box card-reale" style="margin-top: 10px;">
+          <div class="card-title" style="color: var(--reale-text);">⏱️ PARAMETRI REALI (MEDIA STORICA)</div>
+          <div class="form-grid-3">
+            <div><label>CDL</label><input type="text" id="f_r_cdl" list="dl_cdl" class="form-control" placeholder="CDL..."></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="f_r_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="f_r_tmpMac" class="form-control"></div>
+          </div>
+          <div class="form-grid-3" style="margin-top: 6px;">
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="f_r_tmpAttr" class="form-control"></div>
+            <div><label>N° Attrez.</label><input type="number" id="f_r_numAttr" class="form-control"></div>
+            <div><label>N° Operat.</label><input type="number" id="f_r_numOper" class="form-control"></div>
+          </div>
+        </div>
+
+        <div class="card-box" style="background: #f5f3ff; border-color: #ddd6fe; margin-top: 10px;">
+          <div class="card-title" style="color: #5b21b6; display: flex; justify-content: space-between; align-items: center;">
+            <span>🆕 ULTIMA PRODUZIONE RILEVATA (Confronto vs Media)</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="includiUltimaNellaMedia()" style="font-size: 0.7rem; padding: 2px 6px; border-color: #c4b5fd; color: #5b21b6; background: #fff;">📊 Includi nella Media</button>
+          </div>
+          <div class="form-grid-2" style="margin-bottom: 6px;">
+            <div><label>Data Rilevazione</label><input type="date" id="f_u_data" class="form-control"></div>
+            <div><label>N° ODP</label><input type="text" id="f_u_lotto" class="form-control" placeholder="Es. 1396"></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+            <div><label>CDL</label><input type="text" id="f_u_cdl" list="dl_cdl" class="form-control" placeholder="CDL..."></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="f_u_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="f_u_tmpMac" class="form-control"></div>
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="f_u_tmpAttr" class="form-control"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between;">
+        <div style="display: flex; gap: 6px;">
+          <button type="button" class="btn btn-danger btn-sm" onclick="eliminaRigaSelezionata()">🗑️ Elimina</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="apriModalSposta()">🔀 Sposta Nodo</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="apriModalClonaInPadreDaModale()">📋 Copia in altro Codice</button>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="chiudiModal('modalModifica')">Annulla</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnSalvaModal" onclick="salvaDati()">💾 Salva Modifiche</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 2: Nuovo Codice Principale (Radice) -->
+  <div id="modalNuovoAlbero" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 600px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3 style="margin: 0; font-size: 1rem; color: var(--egla-teal-dark);">➕ Nuovo Codice Principale (Radice)</h3>
+        <button type="button" class="btn-close-modal" onclick="chiudiModal('modalNuovoAlbero')">&times;</button>
+      </div>
+
+      <div class="modal-body" style="overflow-y: auto; padding: 14px 18px;">
+        <div class="card-box">
+          <div class="card-title">📦 ANAGRAFICA COMPONENTE</div>
+          <div class="form-grid-2">
+            <div><label>Codice Principale *</label><input type="text" id="m_alb_codice" class="form-control code-mono" placeholder="Es. S029504B180B4S1" style="text-transform: uppercase;"></div>
+            <div><label>Reparto</label><select id="m_alb_reparto" class="form-control"></select></div>
+          </div>
+          <div style="margin-top: 8px;"><label>Descrizione</label><input type="text" id="m_alb_descrizione" class="form-control" placeholder="Es. Segmento ST 846x217"></div>
+          <div style="margin-top: 8px;"><label>Attrezzature / Note Stampo</label><input type="text" id="m_alb_attrezzature" class="form-control" placeholder="Es. CB1460A1T01..."></div>
+          <div style="margin-top: 8px;"><label>Note</label><textarea id="m_alb_note_componente" class="form-control" rows="3" style="resize: vertical;"></textarea></div>
+        </div>
+
+        <div class="card-box" style="background: #fffbeb; border-color: #fde68a; margin-top: 10px;">
+          <div class="card-title" style="color: #b45309;">🚚 PROVENIENZA / ESTERNO</div>
+          <div class="form-grid-2">
+            <div>
+              <label>Tipo Approvvigionamento</label>
+              <select id="radice_tipoApprovvigionamento" class="form-control" onchange="gestisciCampiEsterniRadice(this.value)">
+                <option value="">Interno (Produzione)</option>
+                <option value="Fornitore">Fornitore</option>
+                <option value="Terzista">Terzista</option>
+                <option value="Divisione Consociata">Divisione Consociata (DIV)</option>
+              </select>
+            </div>
+            <div>
+              <label>Nome Fornitore / Terzista / Plant</label>
+              <div style="display: flex; gap: 4px;">
+                <select id="radice_nomeFornitore" class="form-control" style="flex: 1;"></select>
+                <button type="button" onclick="promptNuovoFornitore('radice_nomeFornitore')" title="Aggiungi Fornitore" style="height: 32px; padding: 0 10px; background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px;">➕</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 8px;"><label>Note Fornitura Esterna / Rif. Codice Altro Plant</label><input type="text" id="radice_noteFornitura" class="form-control"></div>
+        </div>
+
+        <div class="card-box" style="background: #f8fafc; border-color: #e2e8f0; margin-top: 10px;">
+          <div class="card-title" style="color: var(--egla-blue-sec);">⏱️ UNITÀ DI MISURA TEMPO</div>
+          <div>
+            <label>Unità di Misura</label>
+            <select id="m_alb_udm_tempo" class="form-control" style="font-weight: 600;">
+              <option value="Ore">Ore</option>
+              <option value="Decimi di ora">Decimi di ora</option>
+              <option value="Centesimi di ora">Centesimi di ora</option>
+              <option value="Millesimi di ora">Millesimi di ora</option>
+              <option value="Decimillesimi di ora">Decimillesimi di ora</option>
+              <option value="Minuti">Minuti</option>
+              <option value="Ore per un lotto">Ore per un lotto</option>
+              <option value="Unità per 1 ora" selected>Unità per 1 ora</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-box card-ciclo" style="margin-top: 10px;">
+          <div class="card-title" style="color: var(--ciclo-text);">⚙️ PARAMETRI DA CICLO</div>
+          <div class="form-grid-3" style="margin-bottom: 8px;">
+            <div><label>CDL</label><input type="text" id="m_alb_c_cdl" list="dl_cdl" class="form-control"></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="m_alb_c_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="m_alb_c_tmpMac" class="form-control"></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="m_alb_c_tmpAttr" class="form-control"></div>
+            <div><label>N° Attrez.</label><input type="number" id="m_alb_c_numAttr" class="form-control"></div>
+            <div><label>N° Operat.</label><input type="number" id="m_alb_c_numOper" class="form-control"></div>
+          </div>
+        </div>
+
+        <div class="card-box card-reale" style="margin-top: 10px;">
+          <div class="card-title" style="color: var(--reale-text);">⏱️ PARAMETRI REALI</div>
+          <div class="form-grid-3" style="margin-bottom: 8px;">
+            <div><label>CDL</label><input type="text" id="m_alb_r_cdl" list="dl_cdl" class="form-control"></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="m_alb_r_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="m_alb_r_tmpMac" class="form-control"></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="m_alb_r_tmpAttr" class="form-control"></div>
+            <div><label>N° Attrez.</label><input type="number" id="m_alb_r_numAttr" class="form-control"></div>
+            <div><label>N° Operat.</label><input type="number" id="m_alb_r_numOper" class="form-control"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="chiudiModal('modalNuovoAlbero')">Annulla</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="confermaSalvaNuovoAlbero()">Crea Distinta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 3: Nuovo Sotto-Componente / Nuova Fase -->
+  <div id="modalNuovoFiglio" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 600px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3 style="margin: 0; font-size: 1rem; color: var(--egla-teal-dark);">➕ Nuovo Sotto-Componente</h3>
+        <button type="button" class="btn-close-modal" onclick="chiudiModal('modalNuovoFiglio')">&times;</button>
+      </div>
+
+      <div class="modal-body" style="overflow-y: auto; padding: 14px 18px;">
+        <div style="margin-bottom: 12px; padding: 8px 12px; background: var(--reale-bg); border: 1px solid #b2e5df; border-radius: 6px; font-size: 0.82rem;">
+          Nodo Superiore: <strong id="lblModalPadreCodice" class="code-mono" style="color: var(--egla-teal-dark);"></strong>
+        </div>
+
+        <input type="hidden" id="m_figlio_idGruppo">
+        <input type="hidden" id="m_figlio_codVendita">
+
+        <div class="card-box">
+          <div class="card-title">📦 ANAGRAFICA COMPONENTE</div>
+          <div class="form-grid-2">
+            <div><label>Codice Componente *</label><input type="text" id="m_figlio_codice" class="form-control code-mono" style="text-transform: uppercase;"></div>
+            <div><label>Reparto</label><select id="m_figlio_reparto" class="form-control"></select></div>
+          </div>
+          <div style="margin-top: 8px;"><label>Descrizione</label><input type="text" id="m_figlio_descrizione" class="form-control"></div>
+          <div style="margin-top: 8px;"><label>Attrezzature / Note Stampo</label><input type="text" id="m_figlio_attrezzature" class="form-control"></div>
+          <div style="margin-top: 8px;"><label>Note</label><textarea id="m_figlio_note_componente" class="form-control" rows="3" style="resize: vertical;"></textarea></div>
+        </div>
+
+        <div class="card-box" style="background: #fffbeb; border-color: #fde68a; margin-top: 10px;">
+          <div class="card-title" style="color: #b45309;">🚚 PROVENIENZA / ESTERNO</div>
+          <div class="form-grid-2">
+            <div>
+              <label>Tipo Approvvigionamento</label>
+              <select id="sotto_tipoApprovvigionamento" class="form-control" onchange="gestisciCampiEsterniSotto(this.value)">
+                <option value="">Interno (Produzione)</option>
+                <option value="Fornitore">Fornitore</option>
+                <option value="Terzista">Terzista</option>
+                <option value="Divisione Consociata">Divisione Consociata (DIV)</option>
+              </select>
+            </div>
+            <div>
+              <label>Nome Fornitore / Terzista / Plant</label>
+              <div style="display: flex; gap: 4px;">
+                <select id="sotto_nomeFornitore" class="form-control" style="flex: 1;"></select>
+                <button type="button" onclick="promptNuovoFornitore('sotto_nomeFornitore')" title="Aggiungi Fornitore" style="height: 32px; padding: 0 10px; background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px;">➕</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 8px;"><label>Note Fornitura Esterna / Rif. Codice Altro Plant</label><input type="text" id="sotto_noteFornitura" class="form-control"></div>
+        </div>
+
+        <div class="card-box" style="background: #f8fafc; border-color: #e2e8f0; margin-top: 10px;">
+          <div class="card-title" style="color: var(--egla-blue-sec);">⏱️ UNITÀ DI MISURA TEMPO</div>
+          <div>
+            <label>Unità di Misura</label>
+            <select id="m_figlio_udm_tempo" class="form-control" style="font-weight: 600;">
+              <option value="Ore">Ore</option>
+              <option value="Decimi di ora">Decimi di ora</option>
+              <option value="Centesimi di ora">Centesimi di ora</option>
+              <option value="Millesimi di ora">Millesimi di ora</option>
+              <option value="Decimillesimi di ora">Decimillesimi di ora</option>
+              <option value="Minuti">Minuti</option>
+              <option value="Ore per un lotto">Ore per un lotto</option>
+              <option value="Unità per 1 ora" selected>Unità per 1 ora</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-box card-ciclo" style="margin-top: 10px;">
+          <div class="card-title" style="color: var(--ciclo-text);">⚙️ PARAMETRI DA CICLO</div>
+          <div class="form-grid-3" style="margin-bottom: 8px;">
+            <div><label>CDL</label><input type="text" id="m_figlio_c_cdl" list="dl_cdl" class="form-control"></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="m_figlio_c_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="m_figlio_c_tmpMac" class="form-control"></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="m_figlio_c_tmpAttr" class="form-control"></div>
+            <div><label>N° Attrez.</label><input type="number" id="m_figlio_c_numAttr" class="form-control"></div>
+            <div><label>N° Operat.</label><input type="number" id="m_figlio_c_numOper" class="form-control"></div>
+          </div>
+        </div>
+
+        <div class="card-box card-reale" style="margin-top: 10px;">
+          <div class="card-title" style="color: var(--reale-text);">⏱️ PARAMETRI REALI</div>
+          <div class="form-grid-3" style="margin-bottom: 8px;">
+            <div><label>CDL</label><input type="text" id="m_figlio_r_cdl" list="dl_cdl" class="form-control"></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="m_figlio_r_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="m_figlio_r_tmpMac" class="form-control"></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="m_figlio_r_tmpAttr" class="form-control"></div>
+            <div><label>N° Attrez.</label><input type="number" id="m_figlio_r_numAttr" class="form-control"></div>
+            <div><label>N° Operat.</label><input type="number" id="m_figlio_r_numOper" class="form-control"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="chiudiModal('modalNuovoFiglio')">Annulla</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="confermaSalvaFiglio()">Aggiungi Componente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 4: Nuova Alternativa di Ciclo -->
+  <div id="modalNuovaAlternativa" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 600px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3 style="margin: 0; font-size: 1rem; color: var(--egla-blue-dark);">
+          🔀 Nuova Alternativa per: <span id="lblModalAltPadreCodice" class="code-mono" style="color: var(--egla-teal-dark);"></span>
+        </h3>
+        <button type="button" class="btn-close-modal" onclick="chiudiModal('modalNuovaAlternativa')">&times;</button>
+      </div>
+
+      <div class="modal-body" style="overflow-y: auto; padding: 14px 18px;">
+        <input type="hidden" id="m_alt_rowIndex">
+        <input type="hidden" id="m_alt_idGruppo">
+        <input type="hidden" id="m_alt_codVendita">
+        <input type="hidden" id="m_alt_nodoSuperiore">
+        <input type="hidden" id="m_alt_codiceBase">
+
+        <div style="background-color: var(--ciclo-bg); border: 1px solid #bfd7f2; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-size: 0.8rem; color: var(--egla-blue-dark);">
+          Stai inserendo una <strong>variante alternativa</strong>. Verrà identificata automaticamente con <strong>[A1]</strong>, <strong>[A2]</strong>...
+        </div>
+
+        <div class="card-box">
+          <div class="card-title">📦 ANAGRAFICA VARIANTE</div>
+          <div class="form-grid-2">
+            <div><label>Descrizione Variante / Fase</label><input type="text" id="m_alt_descrizione" class="form-control"></div>
+            <div><label>Reparto</label><select id="m_alt_reparto" class="form-control"></select></div>
+          </div>
+          <div style="margin-top: 8px;"><label>Attrezzature / Note Stampo</label><input type="text" id="m_alt_attrezzature" class="form-control"></div>
+          <div style="margin-top: 8px;"><label>Note Componente / Variante</label><textarea id="m_alt_note_componente" class="form-control" rows="3" style="resize: vertical;"></textarea></div>
+        </div>
+
+        <div class="card-box" style="background: #fffbeb; border-color: #fde68a; margin-top: 10px;">
+          <div class="card-title" style="color: #b45309;">🚚 PROVENIENZA / ESTERNO</div>
+          <div class="form-grid-2">
+            <div>
+              <label>Tipo Approvvigionamento</label>
+              <select id="m_alt_tipoApprovvigionamento" class="form-control" onchange="gestisciCampiEsterniAlt(this.value)">
+                <option value="">Interno (Produzione)</option>
+                <option value="Fornitore">Fornitore</option>
+                <option value="Terzista">Terzista</option>
+                <option value="Divisione Consociata">Divisione Consociata (DIV)</option>
+              </select>
+            </div>
+            <div>
+              <label>Nome Fornitore / Terzista / Plant</label>
+              <div style="display: flex; gap: 4px;">
+                <select id="m_alt_nomeFornitore" class="form-control" style="flex: 1;"></select>
+                <button type="button" onclick="promptNuovoFornitore('m_alt_nomeFornitore')" title="Aggiungi Fornitore" style="height: 32px; padding: 0 10px; background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px;">➕</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 8px;"><label>Note Fornitura Esterna / Rif. Codice Altro Plant</label><input type="text" id="m_alt_noteFornitura" class="form-control"></div>
+        </div>
+
+        <div class="card-box" style="background: #f8fafc; border-color: #e2e8f0; margin-top: 10px;">
+          <div class="card-title" style="color: var(--egla-blue-sec);">⏱️ UNITÀ DI MISURA TEMPO</div>
+          <div>
+            <label>Unità di Misura</label>
+            <select id="m_alt_udm_tempo" class="form-control" style="font-weight: 600;">
+              <option value="Ore">Ore</option>
+              <option value="Decimi di ora">Decimi di ora</option>
+              <option value="Centesimi di ora">Centesimi di ora</option>
+              <option value="Millesimi di ora">Millesimi di ora</option>
+              <option value="Decimillesimi di ora">Decimillesimi di ora</option>
+              <option value="Minuti">Minuti</option>
+              <option value="Ore per un lotto">Ore per un lotto</option>
+              <option value="Unità per 1 ora" selected>Unità per 1 ora</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-box card-ciclo" style="margin-top: 10px;">
+          <div class="card-title" style="color: var(--ciclo-text);">⚙️ PARAMETRI DA CICLO (Alternativo)</div>
+          <div class="form-grid-3" style="margin-bottom: 8px;">
+            <div><label>CDL</label><input type="text" id="m_alt_c_cdl" list="dl_cdl" class="form-control"></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="m_alt_c_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="m_alt_c_tmpMac" class="form-control"></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="m_alt_c_tmpAttr" class="form-control"></div>
+            <div><label>N° Attrez.</label><input type="number" id="m_alt_c_numAttr" class="form-control"></div>
+            <div><label>N° Operat.</label><input type="number" id="m_alt_c_numOper" class="form-control"></div>
+          </div>
+        </div>
+
+        <div class="card-box card-reale" style="margin-top: 10px;">
+          <div class="card-title" style="color: var(--reale-text);">⏱️ PARAMETRI REALI</div>
+          <div class="form-grid-3" style="margin-bottom: 8px;">
+            <div><label>CDL</label><input type="text" id="m_alt_r_cdl" list="dl_cdl" class="form-control"></div>
+            <div><label>Tmp Man.</label><input type="number" step="any" id="m_alt_r_tmpMan" class="form-control"></div>
+            <div><label>Tmp Mac.</label><input type="number" step="any" id="m_alt_r_tmpMac" class="form-control"></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label>Tmp Attr.</label><input type="number" step="any" id="m_alt_r_tmpAttr" class="form-control"></div>
+            <div><label>N° Attrez.</label><input type="number" id="m_alt_r_numAttr" class="form-control"></div>
+            <div><label>N° Operat.</label><input type="number" id="m_alt_r_numOper" class="form-control"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="chiudiModal('modalNuovaAlternativa')">Annulla</button>
+        <button id="btnSalvaAltModal" type="button" class="btn btn-primary btn-sm" onclick="confermaSalvaAlternativa()">💾 Salva Alternativa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 5: Sposta Componente -->
+  <div id="modalSpostaNodo" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="margin: 0; font-size: 1rem; color: var(--egla-teal-dark);">🔀 Sposta Componente nell'Albero</h3>
+        <button type="button" class="btn-close-modal" onclick="chiudiModal('modalSpostaNodo')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0; font-size: 0.82rem; color: var(--text-muted);">Seleziona il nuovo nodo a cui agganciare questo componente:</p>
+        <select id="selNuovoGenitore" class="form-control"></select>
+      </div>
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="chiudiModal('modalSpostaNodo')">Annulla</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="confermaSpostaNodo()">Conferma Spostamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 6: Calcolatore UdM e Tempi -->
+  <div id="modalCalcolatoreUdM" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <div style="font-weight: 800; font-size: 0.95rem; color: var(--egla-teal-dark);">🧮 Calcolatore Tempi & Cadenza</div>
+        <button type="button" class="btn-close-modal" onclick="chiudiModal('modalCalcolatoreUdM')">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="card-box card-reale" style="margin-bottom: 12px;">
+          <label style="font-weight: 700; color: var(--egla-teal-dark); font-size: 0.78rem;">📦 CADENZA (Pezzi / Ora)</label>
+          <div style="display: flex; gap: 8px; margin-top: 4px;">
+            <input type="number" step="any" id="calc_pzh" class="form-control code-mono" placeholder="Es. 3900" oninput="calcolaDaPzOra()" style="font-size: 0.95rem;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="copiaValoreCalc('calc_pzh')" title="Copia">📋</button>
+          </div>
+        </div>
+
+        <div class="card-box card-ciclo" style="margin-bottom: 12px;">
+          <label style="font-weight: 700; color: var(--egla-blue-dark); font-size: 0.78rem;">⏱️ TEMPO UNITARIO (Millesimi di ora - mh)</label>
+          <div style="display: flex; gap: 8px; margin-top: 4px;">
+            <input type="number" step="any" id="calc_mh" class="form-control code-mono" placeholder="Es. 0.256" oninput="calcolaDaMillesimiOra()" style="font-size: 0.95rem;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="copiaValoreCalc('calc_mh')" title="Copia">📋</button>
+          </div>
+        </div>
+
+        <div class="card-box" style="background: #f8fafc; font-size: 0.8rem;">
+          <div style="font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">EQUIVALENZE CALCOLATE:</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div><span style="color: #64748b;">Secondi/pezzo:</span> <strong id="calc_res_sec">-</strong></div>
+            <div><span style="color: #64748b;">Millesimi/min:</span> <strong id="calc_res_mmin">-</strong></div>
+            <div><span style="color: #64748b;">Centesimi di ora:</span> <strong id="calc_res_ch">-</strong></div>
+            <div><span style="color: #64748b;">Minuti/pezzo:</span> <strong id="calc_res_min">-</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="chiudiModal('modalCalcolatoreUdM')">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="dl_cdl"></datalist>
+
+  <!-- MODALE 7: Sola Visualizzazione -->
+  <div id="modalVisualizza" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="modal-header">
+        <div style="font-weight: 800; font-size: 0.95rem; color: var(--egla-teal-dark);" id="v_titolo">👁️ Dettaglio Componente</div>
+        <button type="button" class="btn-close-modal" onclick="chiudiModal('modalVisualizza')">&times;</button>
+      </div>
+
+      <div class="modal-body" style="max-height: 75vh; overflow-y: auto; font-size: 0.82rem;">
+        <div class="card-box" style="margin-bottom: 10px;">
+          <div class="card-title">📦 ANAGRAFICA</div>
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 6px;">
+            <div><span style="color: #64748b;">Codice:</span> <strong id="v_codice" class="code-mono" style="font-size: 0.9rem;">-</strong></div>
+            <div><span style="color: #64748b;">Reparto:</span> <strong id="v_reparto">-</strong></div>
+          </div>
+          <div style="margin-bottom: 6px;"><span style="color: #64748b;">Descrizione:</span> <span id="v_descrizione" style="font-weight: 600;">-</span></div>
+          <div><span style="color: #64748b;">Attrezzature / Note Stampo:</span> <span id="v_attrezzature">-</span></div>
+          <div style="margin-top: 6px;"><span style="color: #64748b;">Note:</span> <span id="v_note_componente">-</span></div>
+        </div>
+
+        <div class="card-box" style="background: #fffbeb; border-color: #fde68a; margin-bottom: 10px;">
+          <div class="card-title" style="color: #b45309;">🚚 PROVENIENZA & FORNITURA</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px;">
+            <div><span style="color: #64748b;">Tipo:</span> <span id="v_tipo_fornitura" style="font-weight: 700;">-</span></div>
+            <div><span style="color: #64748b;">Fornitore / Terzista / Plant:</span> <strong id="v_nome_fornitore">-</strong></div>
+          </div>
+          <div><span style="color: #64748b;">Note Fornitura:</span> <span id="v_note_fornitura" style="font-style: italic;">-</span></div>
+        </div>
+
+        <div class="card-box" style="margin-top: 10px;">
+          <div class="card-title" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>⚙️ PARAMETRI TEMPI & CENTRI DI LAVORO</span>
+            <span id="v_udm_badge" style="font-size: 0.72rem; background: var(--reale-header); color: var(--egla-teal-dark); padding: 2px 8px; border-radius: 4px; font-weight: 700;">Unità per 1 ora</span>
+          </div>
+          <div id="v_ultima_info_bar" style="font-size: 0.75rem; color: #5b21b6; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 4px; padding: 4px 8px; margin: 6px 0; display: none;"></div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 4px; table-layout: fixed;">
+            <thead>
+              <tr style="background: #f1f5f9; height: 32px;">
+                <th style="padding: 6px 8px; border: 1px solid #cbd5e1; text-align: left; width: 34%;">Parametro</th>
+                <th style="padding: 6px 8px; border: 1px solid #cbd5e1; background: var(--ciclo-header); color: var(--ciclo-text); text-align: center; width: 22%;">⚙️ Ciclo</th>
+                <th style="padding: 6px 8px; border: 1px solid #cbd5e1; background: var(--reale-header); color: var(--reale-text); text-align: center; width: 22%;">⏱️ Reale (Media)</th>
+                <th style="padding: 6px 8px; border: 1px solid #cbd5e1; background: #ede9fe; color: #5b21b6; text-align: center; width: 22%;">🆕 Ultima Prod.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="height: 32px;">
+                <td style="padding: 4px 8px; border: 1px solid #e2e8f0; font-weight: 600;">Centro di Lavoro (CDL)</td>
+                <td id="v_c_cdl" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_r_cdl" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_u_cdl" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700; color: #5b21b6;">-</td>
+              </tr>
+              <tr style="height: 32px;">
+                <td style="padding: 4px 8px; border: 1px solid #e2e8f0;">Tempo Manuale</td>
+                <td id="v_c_tmpMan" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_r_tmpMan" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_u_tmpMan" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700; color: #5b21b6;">-</td>
+              </tr>
+              <tr style="height: 32px;">
+                <td style="padding: 4px 8px; border: 1px solid #e2e8f0;">Tempo Macchina</td>
+                <td id="v_c_tmpMac" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_r_tmpMac" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_u_tmpMac" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700; color: #5b21b6;">-</td>
+              </tr>
+              <tr style="height: 32px;">
+                <td style="padding: 4px 8px; border: 1px solid #e2e8f0;">Tempo Attrezzaggio</td>
+                <td id="v_c_tmpAttr" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_r_tmpAttr" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_u_tmpAttr" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700; color: #5b21b6;">-</td>
+              </tr>
+              <tr style="height: 32px;">
+                <td style="padding: 4px 8px; border: 1px solid #e2e8f0;">N° Attrezzisti</td>
+                <td id="v_c_numAttr" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_r_numAttr" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; color: #94a3b8;">-</td>
+              </tr>
+              <tr style="height: 32px;">
+                <td style="padding: 4px 8px; border: 1px solid #e2e8f0;">N° Operatori</td>
+                <td id="v_c_numOper" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td id="v_r_numOper" style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; font-weight: 700;">-</td>
+                <td style="padding: 4px 8px; border: 1px solid #e2e8f0; text-align: center; color: #94a3b8;">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="chiudiModal('modalVisualizza')">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 8: Copia Singola / Multipla in Altro Codice Principale -->
+  <div id="modalClonaPadre" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-header">
+        <div style="font-weight: 800; font-size: 0.95rem; color: var(--egla-teal-dark);">📋 Copia Componenti in altro Codice</div>
+        <button type="button" class="btn-close-modal" onclick="chiudiModal('modalClonaPadre')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background: var(--reale-bg); border: 1px solid #b2e5df; padding: 10px; border-radius: 6px; margin-bottom: 12px; font-size: 0.82rem; color: var(--egla-teal-dark);">
+          Stai duplicando: <strong id="lblDettaglioClona">-</strong>
+        </div>
+
+        <label>🔍 Cerca Codice Principale di destinazione:</label>
+        <input type="text" id="txtCercaPadreDestinazione" class="form-control" placeholder="Digita codice o descrizione..." oninput="filtraDestinazioniPadre()" style="margin-bottom: 8px; font-weight: 600;">
+
+        <label>Seleziona il Codice risultante:</label>
+        <select id="selDestinazionePadre" class="form-control" size="6" style="font-weight: 600; height: auto; max-height: 160px;"></select>
+        <div id="lblInfoFiltroPadre" style="font-size: 0.72rem; color: #64748b; margin-top: 4px;"></div>
+      </div>
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="chiudiModal('modalClonaPadre')">Annulla</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnConfermaClona" onclick="confermaClonaInPadre()">Conferma Copia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- LOGICA APPLICATIVA & CONNESSIONE FIRESTORE                             -->
+  <!-- ====================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, getDocs, getDoc, doc, setDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCM-i7WET7aV9jR0zxTl6oZLZELK5K7ZHs",
+      authDomain: "euroslot-commesse-interne.firebaseapp.com",
+      projectId: "euroslot-commesse-interne",
+      storageBucket: "euroslot-commesse-interne.firebasestorage.app",
+      messagingSenderId: "552334605",
+      appId: "1:552334605:web:0e2f7c4cedfd5b8f8dac44"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // Stato Applicazione
+    let currentUserEmail = null;
+    let listaFornitori = [];
+    let databaseDati = [];
+    let databaseStorico = [];
+    let rigaSelezionataIndex = null;
+    let vistaAttiva = 'database';
+    let listaCentriDiLavoro = [];
+    let gruppiChiusi = new Set();
+    let alternativeAperte = new Set();
+    let isPrimoCaricamento = true;
+    let ruoloUtente = 'admin';
+    let fasiAperte = new Set();
+    let divisioneAttiva = 'EUROSLOT';
+    let righeDaClonareAttive = [];
+    let listaRadiciDisponibili = [];
+
+    const MAP_DIV_TO_PREFIX = {
+      'EUROSLOT': 'ES',
+      'EUROTRANCIATURA': 'ET',
+      'ALCAST': 'AL'
+    };
+
+    const SIGLE_UDM = {
+      'Ore': 'h',
+      'Decimi di ora': 'dh',
+      'Centesimi di ora': 'ch',
+      'Millesimi di ora': 'mh',
+      'Decimillesimi di ora': 'dmh',
+      'Minuti': 'min',
+      'Ore per un lotto': 'h/lotto',
+      'Unità per 1 ora': 'pz/h'
+    };
+
+    const LISTA_REPARTI_ES = [
+      { sigla: "IMP3", label: "IMP3 - Impaccaggio Euroslot" },
+      { sigla: "TRA3", label: "TRA3 - Tranceria Euroslot" },
+      { sigla: "PNZ3", label: "PNZ3 - Punzonatura Euroslot" },
+      { sigla: "EXT", label: "EXT (Esterno)" },
+      { sigla: "DIV", label: "DIV (Divisione Consociata)" }
+    ];
+
+    const LISTA_REPARTI_ET = [
+      { sigla: "ALT", label: "ALT - Alternatori" },
+      { sigla: "CST", label: "CST - Costampaggio" },
+      { sigla: "TTE", label: "TTE - Trattamento termico" },
+      { sigla: "IMPET", label: "IMPET - Impaccaggio Eurotranciatura" },
+      { sigla: "SEL", label: "SEL - Selezione Eurotranciatura" },
+      { sigla: "TRAET", label: "TRAET - Tranceria Eurotranciatura" },
+      { sigla: "EXT", label: "EXT (Esterno)" },
+      { sigla: "DIV", label: "DIV (Divisione Consociata)" }
+    ];
+
+    const LISTA_REPARTI_AL = [
+      { sigla: "ALB", label: "ALB - Alberatura Alcast" },
+      { sigla: "PRES", label: "PRES - Pressofusione interna" },
+      { sigla: "RILA", label: "RILA - Rilavorazioni standard" },
+      { sigla: "EXT", label: "EXT (Esterno)" },
+      { sigla: "DIV", label: "DIV (Divisione Consociata)" }
+    ];
+
+    // Login / Logout Google
+    document.getElementById("btnLoginGoogle").onclick = () => signInWithPopup(auth, provider);
+    document.getElementById("btnLogoutGoogle").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      const emailSpan = document.getElementById("userEmailDisplay");
+      const btnLogin = document.getElementById("btnLoginGoogle");
+      const btnLogout = document.getElementById("btnLogoutGoogle");
+
+      if (user) {
+        currentUserEmail = user.email;
+        ruoloUtente = 'admin';
+        emailSpan.textContent = user.email;
+        btnLogin.style.display = "none";
+        btnLogout.style.display = "inline-block";
+
+        popolaSelectReparti();
+        caricaDatiDatabase();
+        popolaSelectCDL();
+        caricaElencoFornitori();
+      } else {
+        currentUserEmail = null;
+        emailSpan.textContent = "Non connesso";
+        btnLogin.style.display = "inline-block";
+        btnLogout.style.display = "none";
+        document.getElementById("tbodyElenco").innerHTML = '<tr><td colspan="15" style="text-align:center; padding:30px; color:#64748b;">Clicca su <strong>Accedi</strong> in alto a destra con il tuo account Google aziendale per visualizzare i cicli.</td></tr>';
+        document.getElementById("lblConteggio").textContent = "In attesa di autenticazione...";
+      }
+    });
+
+    // Helper: Registrazione automatica nello Storico su Firestore
+    async function registraEventoStorico(azione, idGruppo, codice, dettaglio) {
+      try {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const dataOraStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+        await addDoc(collection(db, "storico_cicli"), {
+          dataOra: dataOraStr,
+          timestamp: now.getTime(),
+          utente: currentUserEmail || "utente@eurotranciatura.it",
+          azione: azione,
+          idGruppo: idGruppo ?? null,
+          codice: codice || "",
+          dettaglio: dettaglio || ""
+        });
+      } catch (e) {
+        console.warn("Impossibile registrare evento storico:", e);
+      }
+    }
+
+    // Helper: Ricostruzione Albero Distinta Base dai documenti Firestore
+    function ricostruisciAlberoDaDocumenti(docsDivisione) {
+      let rowCounter = 1;
+      const flatRows = [];
+
+      docsDivisione.forEach(d => {
+        const docId = d._id;
+        const codPrinc = String(d.codicePrincipale || '').trim();
+        const righe = Array.isArray(d.righe) ? d.righe : [];
+
+        righe.forEach((r, rIdx) => {
+          const rawCodProd = String(r.codProduzione || '').trim();
+          const effectiveCode = rawCodProd === '' ? codPrinc : rawCodProd;
+          const hasHash = effectiveCode.includes('#');
+          const codiceBase = hasHash ? effectiveCode.split('#')[0].trim() : effectiveCode;
+          const tagAlternativa = hasHash ? effectiveCode.split('#')[1].trim() : '';
+
+          const isSelfOp = (codiceBase === codPrinc);
+          const parentCode = isSelfOp ? null : codPrinc;
+
+          const dc = r.daCiclo || {};
+          const rl = r.reali || {};
+          const up = r.ultimaProduzione || {};
+          const fn = r.fornitura || {};
+
+          const cleanNum = (v) => (v === 0 || v === '' || v === null || v === undefined) ? '' : v;
+
+          flatRows.push({
+            rowIndex: rowCounter++,
+            _docId: docId,
+            _rigaIdx: rIdx,
+            _codicePrincipaleDoc: codPrinc,
+            idGruppo: r.n ?? 0,
+            codVendita: codPrinc,
+            codice: effectiveCode,
+            codiceBase: codiceBase,
+            isAlternativa: hasHash,
+            tagAlternativa: tagAlternativa,
+            parentCode: parentCode,
+            nodoSuperiore: parentCode || '',
+            descrizione: r.descrizione || d.descrizione || '',
+            reparto: r.reparto || '',
+            attrezzature: r.attrezzature || '',
+            noteComponente: r.note || '',
+            tipoFornitura: fn.tipo || '',
+            nomeFornitore: fn.nomeFornitore || '',
+            noteFornitura: fn.noteFornitura || '',
+            udmTempo: r.udmTempo || 'Unità per 1 ora',
+            c_cdl: dc.cdl || '',
+            c_tmpMan: cleanNum(dc.tmpMan),
+            c_tmpMac: cleanNum(dc.tmpMac),
+            c_tmpAttr: cleanNum(dc.tmpAttr),
+            c_numAttr: cleanNum(dc.nAttrez),
+            c_numOper: cleanNum(dc.nOperat),
+            r_cdl: rl.cdl || '',
+            r_tmpMan: cleanNum(rl.tmpMan),
+            r_tmpMac: cleanNum(rl.tmpMac),
+            r_tmpAttr: cleanNum(rl.tmpAttr),
+            r_numAttr: cleanNum(rl.nAttrez),
+            r_numOper: cleanNum(rl.nOperat),
+            u_data: up.data || '',
+            u_lotto: up.lotto || '',
+            u_cdl: up.cdl || '',
+            u_tmpMan: cleanNum(up.tmpMan),
+            u_tmpMac: cleanNum(up.tmpMac),
+            u_tmpAttr: cleanNum(up.tmpAttr)
+          });
+        });
+      });
+
+      const gruppiMap = new Map();
+      flatRows.forEach(r => {
+        const gKey = String(r.idGruppo);
+        if (!gruppiMap.has(gKey)) gruppiMap.set(gKey, []);
+        gruppiMap.get(gKey).push(r);
+      });
+
+      const risultatoOrdinato = [];
+      const sortedGroupKeys = Array.from(gruppiMap.keys()).sort((a, b) => Number(a) - Number(b));
+
+      sortedGroupKeys.forEach(gKey => {
+        const rowsInGroup = gruppiMap.get(gKey);
+        const normalRows = rowsInGroup.filter(r => !r.isAlternativa);
+        const altRows = rowsInGroup.filter(r => r.isAlternativa);
+
+        const nodesByCode = new Map();
+        const orderedCodes = [];
+
+        normalRows.forEach(r => {
+          const code = r.codiceBase;
+          if (!nodesByCode.has(code)) {
+            const nodeClone = Object.assign({}, r, { fasiCiclo: [Object.assign({}, r)] });
+            nodesByCode.set(code, nodeClone);
+            orderedCodes.push(code);
+          } else {
+            const existing = nodesByCode.get(code);
+            if (!existing.parentCode && r.parentCode) {
+              existing.parentCode = r.parentCode;
+              existing.nodoSuperiore = r.parentCode;
+            }
+            const isDup = existing.fasiCiclo.some(f =>
+              f.reparto === r.reparto &&
+              f.c_cdl === r.c_cdl &&
+              f.c_tmpMan === r.c_tmpMan &&
+              f.c_tmpMac === r.c_tmpMac &&
+              f.r_cdl === r.r_cdl &&
+              f.r_tmpMan === r.r_tmpMan &&
+              f.r_tmpMac === r.r_tmpMac &&
+              f.descrizione === r.descrizione
+            );
+            if (!isDup) {
+              existing.fasiCiclo.push(Object.assign({}, r));
+            }
+          }
+        });
+
+        const childrenMap = new Map();
+        const rootCodes = [];
+
+        orderedCodes.forEach(code => {
+          const node = nodesByCode.get(code);
+          const p = node.parentCode;
+          if (p && nodesByCode.has(p) && p !== code) {
+            if (!childrenMap.has(p)) childrenMap.set(p, []);
+            childrenMap.get(p).push(code);
+          } else {
+            node.parentCode = null;
+            node.nodoSuperiore = '';
+            rootCodes.push(code);
+          }
+        });
+
+        const codRadiceGruppo = rootCodes[0] || orderedCodes[0] || '';
+        const visited = new Set();
+
+        function traverse(code, level) {
+          if (visited.has(code)) return;
+          visited.add(code);
+
+          const node = nodesByCode.get(code);
+          node.livello = level;
+          node.codVendita = codRadiceGruppo;
+          risultatoOrdinato.push(node);
+
+          const altsForCode = altRows.filter(a => a.codiceBase === code);
+          altsForCode.forEach(alt => {
+            alt.livello = level;
+            alt.codVendita = codRadiceGruppo;
+            alt.nodoSuperiore = node.nodoSuperiore;
+            risultatoOrdinato.push(alt);
+          });
+
+          const kids = childrenMap.get(code) || [];
+          kids.forEach(kidCode => traverse(kidCode, level + 1));
+        }
+
+        rootCodes.forEach(rc => traverse(rc, 0));
+        orderedCodes.forEach(c => {
+          if (!visited.has(c)) traverse(c, 0);
+        });
+      });
+
+      return risultatoOrdinato;
+    }
+
+    // Caricamento Dati Principali da Firestore
+    async function caricaDatiDatabase() {
+      if (!currentUserEmail) return;
+      const lbl = document.getElementById('lblConteggio');
+      if (lbl) lbl.innerText = 'Caricamento database in corso...';
+
+      try {
+        const prefix = MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES';
+        const snap = await getDocs(collection(db, "cicli"));
+        const docsDiv = [];
+
+        snap.forEach(docSnap => {
+          const data = docSnap.data();
+          if (data.divisioneOrigine === prefix) {
+            docsDiv.push(Object.assign({ _id: docSnap.id }, data));
+          }
+        });
+
+        databaseDati = ricostruisciAlberoDaDocumenti(docsDiv);
+
+        if (isPrimoCaricamento) {
+          comprimiTuttiGruppi();
+          isPrimoCaricamento = false;
+        } else if (rigaSelezionataIndex !== null) {
+          const itemAttivo = databaseDati.find(d => d.rowIndex === rigaSelezionataIndex);
+          if (itemAttivo) gruppiChiusi.delete(String(itemAttivo.idGruppo));
+        }
+
+        filtraDati();
+      } catch (err) {
+        console.error(err);
+        alert('Errore nel caricamento dei dati da Firestore: ' + err.message);
+        if (lbl) lbl.innerText = 'Errore nel caricamento.';
+      }
+    }
+
+    function aggiornaConteggio(totale) {
+      const lbl = document.getElementById('lblConteggio');
+      if (lbl) lbl.innerText = `Record visualizzati: ${totale !== undefined ? totale : 0}`;
+    }
+
+    function cambiaVista(vista) {
+      vistaAttiva = vista;
+      const btnDb = document.getElementById('btnTabDatabase');
+      const btnSt = document.getElementById('btnTabStorico');
+      const vistaDb = document.getElementById('vistaDatabase');
+      const vistaSt = document.getElementById('vistaStorico');
+
+      if (!vistaDb || !vistaSt) return;
+
+      if (vista === 'database') {
+        if (btnDb) btnDb.classList.add('active');
+        if (btnSt) btnSt.classList.remove('active');
+        vistaDb.style.display = 'flex';
+        vistaSt.style.display = 'none';
+      } else {
+        if (btnSt) btnSt.classList.add('active');
+        if (btnDb) btnDb.classList.remove('active');
+        vistaDb.style.display = 'none';
+        vistaSt.style.display = 'flex';
+        caricaStorico();
+      }
+    }
+
+    function filtraDati() {
+      const txtInput = document.getElementById('txtRicerca');
+      const query = txtInput ? txtInput.value.trim().toLowerCase() : '';
+      const chkAlbero = document.getElementById('chkIncludiAlbero');
+      const includiAlbero = chkAlbero ? chkAlbero.checked : false;
+
+      if (!query) {
+        renderTabella(databaseDati, false);
+        aggiornaConteggio(databaseDati.length);
+        return;
+      }
+
+      if (includiAlbero) {
+        const gruppiMatch = new Set();
+        databaseDati.forEach(item => {
+          const cod = String(item.codice || '').toLowerCase();
+          const descr = String(item.descrizione || '').toLowerCase();
+          if (cod.includes(query) || descr.includes(query)) {
+            gruppiMatch.add(item.idGruppo);
+          }
+        });
+        const righe = databaseDati.filter(item => gruppiMatch.has(item.idGruppo));
+        renderTabella(righe, true);
+        aggiornaConteggio(righe.length);
+      } else {
+        const righe = databaseDati.filter(item => {
+          const cod = String(item.codice || '').toLowerCase();
+          const codBase = String(item.codiceBase || '').toLowerCase();
+          const descr = String(item.descrizione || '').toLowerCase();
+          const fornitore = String(item.nomeFornitore || '').toLowerCase();
+          const rep = String(item.reparto || '').toLowerCase();
+          const cdlCiclo = String(item.c_cdl || '').toLowerCase();
+          const cdlReale = String(item.r_cdl || '').toLowerCase();
+          const lottoUltima = String(item.u_lotto || '').toLowerCase();
+
+          return cod.includes(query) || codBase.includes(query) || descr.includes(query) ||
+                 fornitore.includes(query) || rep.includes(query) || cdlCiclo.includes(query) ||
+                 cdlReale.includes(query) || lottoUltima.includes(query);
+        });
+        renderTabella(righe, true);
+        aggiornaConteggio(righe.length);
+      }
+    }
+
+    function toggleGruppo(idGruppo, event) {
+      if (event) event.stopPropagation();
+      const key = String(idGruppo);
+      if (gruppiChiusi.has(key) || gruppiChiusi.has(Number(idGruppo))) {
+        gruppiChiusi.delete(key);
+        gruppiChiusi.delete(Number(idGruppo));
+      } else {
+        gruppiChiusi.add(key);
+      }
+      filtraDati();
+    }
+
+    function toggleAlternativeCodice(codiceBase, event) {
+      if (event) { event.stopPropagation(); event.preventDefault(); }
+      const key = String(codiceBase || '').trim();
+      if (!key) return;
+      if (alternativeAperte.has(key)) alternativeAperte.delete(key);
+      else alternativeAperte.add(key);
+      filtraDati();
+    }
+
+    function espandiTuttiGruppi() {
+      gruppiChiusi.clear();
+      filtraDati();
+    }
+
+    function comprimiTuttiGruppi() {
+      gruppiChiusi.clear();
+      databaseDati.forEach(item => {
+        if (item.livello === 0) gruppiChiusi.add(String(item.idGruppo));
+      });
+      filtraDati();
+    }
+
+    function isGruppoCompresso(idGruppo) {
+      return gruppiChiusi.has(String(idGruppo)) || gruppiChiusi.has(Number(idGruppo));
+    }
+
+    function calcolaBadgeScostamento(tempoCicloStr, tempoRealeStr) {
+      if (!tempoCicloStr || !tempoRealeStr) return '';
+      const c = parseFloat(String(tempoCicloStr).replace(',', '.'));
+      const r = parseFloat(String(tempoRealeStr).replace(',', '.'));
+      if (isNaN(c) || isNaN(r) || c === 0) return '';
+
+      const diffPercentuale = ((r - c) / c) * 100;
+      const percTesto = Math.abs(diffPercentuale).toFixed(1) + '%';
+
+      if (diffPercentuale > 0) return `<div style="font-size: 0.65rem; color: #16a34a; font-weight: 700; line-height: 1; margin-top: 2px;">▲ +${percTesto}</div>`;
+      if (diffPercentuale < 0) return `<div style="font-size: 0.65rem; color: #dc2626; font-weight: 700; line-height: 1; margin-top: 2px;">▼ -${percTesto}</div>`;
+      return `<div style="font-size: 0.65rem; color: #64748b; font-weight: 600; line-height: 1; margin-top: 2px;">= 0.0%</div>`;
+    }
+
+    function calcolaBadgeUltimaProduzione(tempoMediaStr, tempoUltimaStr, record) {
+      if (tempoUltimaStr === '' || tempoUltimaStr === null || tempoUltimaStr === undefined) return '';
+      const u = parseFloat(String(tempoUltimaStr).replace(',', '.'));
+      if (isNaN(u)) return '';
+
+      const m = (tempoMediaStr !== '' && tempoMediaStr !== null && tempoMediaStr !== undefined)
+        ? parseFloat(String(tempoMediaStr).replace(',', '.')) : NaN;
+
+      let diffHtml = '';
+      if (!isNaN(m) && m !== 0) {
+        const diffPerc = ((u - m) / m) * 100;
+        const percTxt = Math.abs(diffPerc).toFixed(1) + '%';
+        if (diffPerc > 0) diffHtml = ` <span style="color: #16a34a; font-weight: 800;">(▲ +${percTxt})</span>`;
+        else if (diffPerc < 0) diffHtml = ` <span style="color: #dc2626; font-weight: 800;">(▼ -${percTxt})</span>`;
+        else diffHtml = ` <span style="color: #64748b;">(=0%)</span>`;
+      }
+
+      const infoParts = [];
+      if (record.u_data) infoParts.push(`Data: ${record.u_data}`);
+      if (record.u_lotto) infoParts.push(`N° ODP: ${record.u_lotto}`);
+      if (record.u_cdl) infoParts.push(`CDL: ${record.u_cdl}`);
+      const tooltip = infoParts.length > 0 ? `Ultima produzione (${infoParts.join(' | ')}) vs Media Reale` : 'Ultima produzione rilevata vs Media Reale';
+
+      return `<div style="font-size: 0.62rem; color: #5b21b6; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 3px; padding: 1px 3px; margin-top: 2px; line-height: 1.15; white-space: nowrap;" title="${tooltip}">⏱️ Ult: <strong>${tempoUltimaStr}</strong>${diffHtml}</div>`;
+    }
+
+    function renderTabella(lista, isSearching) {
+      const tbody = document.getElementById('tbodyElenco');
+      tbody.innerHTML = '';
+
+      if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="15" style="text-align: center; padding: 24px; color: #5f6368;">Nessun record trovato</td></tr>';
+        return;
+      }
+
+      const conteggioFigliPerGruppo = {};
+      const mappaAlternative = {};
+
+      databaseDati.forEach(d => {
+        if (d.livello > 0 && !d.isAlternativa) {
+          conteggioFigliPerGruppo[d.idGruppo] = (conteggioFigliPerGruppo[d.idGruppo] || 0) + 1;
+        }
+        if (d.isAlternativa) {
+          const k = `${d.idGruppo}_${d.codiceBase}`;
+          mappaAlternative[k] = (mappaAlternative[k] || 0) + 1;
+        }
+      });
+
+      lista.forEach(item => {
+        if (item.isAlternativa) {
+          const codRif = String(item.codiceBase || item.codice || '').trim().toUpperCase();
+          const isOpen = Array.from(alternativeAperte).some(k => k.toUpperCase() === codRif);
+          if (!isOpen && !isSearching) return;
+        } else if (!isSearching && isGruppoCompresso(item.idGruppo) && item.livello > 0) {
+          return;
+        }
+
+        const tr = document.createElement('tr');
+        tr.className = 'item-row' + (item.rowIndex === rigaSelezionataIndex ? ' active' : '') + (item.isAlternativa ? ' row-alternativa' : '');
+        tr.onclick = (e) => selezionaRiga(item, e);
+        tr.ondblclick = (e) => {
+          selezionaRiga(item, e);
+          apriModalVisualizza(item);
+        };
+
+        const rientroExtra = item.isAlternativa ? 60 : 0;
+        const paddingLeft = (item.livello || 0) * 16 + 6 + rientroExtra;
+        let iconaAlbero = item.livello === 0 ? '📦' : '└── ⚙️';
+        let classeNome = item.livello === 0 ? 'tree-root' : 'code-mono';
+
+        let htmlToggle = '<span class="tree-toggle-spacer"></span>';
+        if (item.livello === 0 && (conteggioFigliPerGruppo[item.idGruppo] || 0) > 0) {
+          const isChiuso = !isSearching && isGruppoCompresso(item.idGruppo);
+          const iconaFreccia = isChiuso ? '▶' : '▼';
+          htmlToggle = `<span class="tree-toggle-btn" onclick="toggleGruppo('${item.idGruppo}', event)" title="${isChiuso ? 'Espandi' : 'Comprimi'}">${iconaFreccia}</span>`;
+        }
+
+        let htmlBtnAlt = '';
+        const keyAlt = `${item.idGruppo}_${item.codiceBase || item.codice}`;
+        const numAlt = mappaAlternative[keyAlt] || 0;
+
+        if (!item.isAlternativa && numAlt > 0) {
+          const aperta = alternativeAperte.has(String(item.codiceBase || item.codice).trim());
+          const iconaStato = aperta ? '▾' : '▸';
+          htmlBtnAlt = `<span class="btn-toggle-alt" onclick="toggleAlternativeCodice('${item.codiceBase || item.codice}', event)" title="Mostra/Nascondi alternative">A (${numAlt}) ${iconaStato}</span>`;
+        }
+
+        const hasMultiFase = item.fasiCiclo && item.fasiCiclo.length > 1;
+        const isFasiOpen = fasiAperte.has(String(item.codice).trim());
+
+        let htmlBtnFasi = '';
+        if (hasMultiFase) {
+          const freccia = isFasiOpen ? '▾' : '▸';
+          htmlBtnFasi = `<span class="badge-fasi" onclick="toggleFasiCiclo('${item.codice}', event)" title="Mostra/Nascondi fasi operative">⚙️ ${item.fasiCiclo.length} Fasi ${freccia}</span>`;
+        }
+
+        let codiceVisualizzatoHtml = '';
+        if (item.isAlternativa) {
+          iconaAlbero = '<span style="color: var(--egla-blue-dark); font-weight: 800; font-size: 0.85rem; margin-right: 3px;">⤷</span>';
+          codiceVisualizzatoHtml = `<span class="badge-alt-tag">[${item.tagAlternativa || 'ALT'}]</span>`;
+        } else {
+          codiceVisualizzatoHtml = `<span class="${classeNome}">${item.codice}</span> ${htmlBtnAlt} ${htmlBtnFasi}`;
+        }
+
+        let badgeTipoHtml = '<span style="font-weight: 700; color: #64748b; font-size: 0.8rem;" title="Produzione Interna">P</span>';
+        let nomeFornitoreHtml = '<span style="color: #cbd5e1;">-</span>';
+        const isDiv = item.tipoFornitura === 'Divisione Consociata' || item.reparto === 'DIV';
+
+        if (isDiv) {
+          badgeTipoHtml = '<span style="background: #e0e7ff; color: var(--egla-blue-dark); font-weight: 800; padding: 2px 5px; border-radius: 4px; font-size: 0.72rem;" title="Lavorazione Intercompany / Altro Plant">DIV</span>';
+          const nomeDest = item.nomeFornitore ? item.nomeFornitore : 'Altra Sede';
+          nomeFornitoreHtml = `<strong style="color: var(--egla-blue-dark);">🏢 ${nomeDest}</strong>`;
+        } else if (item.tipoFornitura === 'Terzista' || item.tipoFornitura === 'Esterno (Terzista)') {
+          badgeTipoHtml = '<span style="background: #fed7aa; color: #9a3412; font-weight: 800; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem;" title="Terzista">T</span>';
+          nomeFornitoreHtml = item.nomeFornitore ? `<strong style="color: #1e293b;">${item.nomeFornitore}</strong>` : '-';
+        } else if (item.tipoFornitura === 'Fornitore' || item.tipoFornitura === 'Acquisto Diretto') {
+          badgeTipoHtml = '<span style="background: #fef08a; color: #854d0e; font-weight: 800; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem;" title="Fornitore">F</span>';
+          nomeFornitoreHtml = item.nomeFornitore ? `<strong style="color: #1e293b;">${item.nomeFornitore}</strong>` : '-';
+        }
+
+        let badgeStatoCicloHtml = item.isAlternativa
+          ? `<span style="background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; font-weight: 800; padding: 2px 5px; border-radius: 4px; font-size: 0.74rem;">${item.tagAlternativa || 'A'}</span>`
+          : '<span style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem;">S</span>';
+
+        const siglaUdm = SIGLE_UDM[item.udmTempo] || 'pz/h';
+        const badgeUdmHtml = `<span style="font-size: 0.62rem; color: #64748b; font-weight: 400; margin-left: 2px;" title="${item.udmTempo || 'Unità per 1 ora'}">${siglaUdm}</span>`;
+
+        let celleDatiCicloHtml = '';
+        if (hasMultiFase) {
+          celleDatiCicloHtml = `
+            <td style="text-align: center; font-weight: 700; color: var(--egla-teal-dark);">${item.reparto || '-'}</td>
+            <td colspan="8" style="text-align: center; background: var(--ciclo-bg); color: var(--egla-blue-dark); font-weight: 700; letter-spacing: 0.3px; border-left: 2px solid var(--egla-blue-sec); font-size: 0.75rem;">
+              ⚙️ CICLO MULTI-FASE (${item.fasiCiclo.length} OPERAZIONI) — Clicca sul badge per visualizzare le fasi
+            </td>
+          `;
+        } else if (item.tipoFornitura === 'Fornitore' || item.tipoFornitura === 'Terzista' || item.tipoFornitura === 'Acquisto Diretto' || item.tipoFornitura === 'Esterno (Terzista)' || item.reparto === 'EXT') {
+          celleDatiCicloHtml = `
+            <td style="text-align: center; font-weight: 700; color: #b45309; background: #fafaf9;">${item.reparto || 'EXT'}</td>
+            <td colspan="8" style="text-align: center; background: #f8fafc; color: #94a3b8; font-size: 0.74rem; letter-spacing: 0.4px; border-left: 1px solid #e2e8f0;">
+              📦 FORNITURA ESTERNA — NESSUN TEMPO INTERNO
+            </td>
+          `;
+        } else {
+          const tmpManCiclo = (item.c_tmpMan !== '' && item.c_tmpMan !== undefined) ? `${item.c_tmpMan} ${badgeUdmHtml}` : '-';
+          const tmpMacCiclo = (item.c_tmpMac !== '' && item.c_tmpMac !== undefined) ? `${item.c_tmpMac} ${badgeUdmHtml}` : '-';
+          const tmpAttrCiclo = (item.c_tmpAttr !== '' && item.c_tmpAttr !== undefined) ? item.c_tmpAttr : '-';
+
+          const tmpManReale = (item.r_tmpMan !== '' && item.r_tmpMan !== undefined) ? `${item.r_tmpMan} ${badgeUdmHtml}` : '-';
+          const tmpMacReale = (item.r_tmpMac !== '' && item.r_tmpMac !== undefined) ? `${item.r_tmpMac} ${badgeUdmHtml}` : '-';
+          const tmpAttrReale = (item.r_tmpAttr !== '' && item.r_tmpAttr !== undefined) ? item.r_tmpAttr : '-';
+
+          celleDatiCicloHtml = `
+            <td style="text-align: center; font-weight: 700; color: ${item.reparto === 'DIV' ? 'var(--egla-blue-dark)' : '#1e293b'};">${item.reparto || '-'}</td>
+            <td class="col-ciclo" style="text-align: center; font-weight: 600;">${item.c_cdl || '-'}</td>
+            <td class="col-ciclo" style="text-align: center;">${tmpManCiclo}</td>
+            <td class="col-ciclo" style="text-align: center; font-weight: 600;">${tmpMacCiclo}</td>
+            <td class="col-ciclo" style="text-align: center; font-weight: 600;">${tmpAttrCiclo}</td>
+            <td class="col-reale" style="text-align: center; font-weight: 600;">${item.r_cdl || '-'}</td>
+            <td class="col-reale" style="text-align: center; vertical-align: middle;">
+              <div>${tmpManReale}</div>
+              ${calcolaBadgeScostamento(item.c_tmpMan, item.r_tmpMan)}
+              ${calcolaBadgeUltimaProduzione(item.r_tmpMan, item.u_tmpMan, item)}
+            </td>
+            <td class="col-reale" style="text-align: center; font-weight: 600; vertical-align: middle;">
+              <div>${tmpMacReale}</div>
+              ${calcolaBadgeScostamento(item.c_tmpMac, item.r_tmpMac)}
+              ${calcolaBadgeUltimaProduzione(item.r_tmpMac, item.u_tmpMac, item)}
+            </td>
+            <td class="col-reale" style="text-align: center; font-weight: 600; vertical-align: middle;">${tmpAttrReale}</td>
+          `;
+        }
+
+        tr.innerHTML = `
+          <td style="text-align: center; vertical-align: middle;" onclick="event.stopPropagation();">
+            <input type="checkbox" class="chk-stampa" data-rowindex="${item.rowIndex}" data-idgruppo="${item.idGruppo}">
+          </td>
+          <td style="padding-left: ${paddingLeft}px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${item.codice}">
+            <div class="tree-node">
+              ${htmlToggle}
+              <span class="tree-icon">${iconaAlbero}</span>
+              ${codiceVisualizzatoHtml}
+            </div>
+          </td>
+          <td style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${item.descrizione || ''}">${item.descrizione || ''}</td>
+          <td style="text-align: center; vertical-align: middle;">${badgeTipoHtml}</td>
+          <td style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${item.nomeFornitore || ''}">${nomeFornitoreHtml}</td>
+          <td style="text-align: center; vertical-align: middle;">${badgeStatoCicloHtml}</td>
+          ${celleDatiCicloHtml}
+        `;
+
+        tbody.appendChild(tr);
+
+        if (hasMultiFase && isFasiOpen) {
+          item.fasiCiclo.forEach((fase, fIdx) => {
+            const trFase = document.createElement('tr');
+            trFase.className = 'row-fase-singola';
+            trFase.style.backgroundColor = '#f8fafc';
+
+            const faseSelezionabile = Object.assign({}, item, fase, {
+              rowIndex: fase.rowIndex,
+              _docId: fase._docId,
+              _rigaIdx: fase._rigaIdx
+            });
+
+            trFase.style.cursor = 'pointer';
+            trFase.onclick = (e) => { e.stopPropagation(); selezionaRiga(faseSelezionabile, e); };
+            trFase.ondblclick = (e) => { e.stopPropagation(); selezionaRiga(faseSelezionabile, e); apriModalModifica(); };
+
+            const numFase = String((fIdx + 1) * 10).padStart(4, '0');
+            const paddingFase = paddingLeft + 22;
+
+            const fSiglaUdm = SIGLE_UDM[fase.udmTempo || item.udmTempo] || 'pz/h';
+            const fBadgeUdmHtml = `<span style="font-size: 0.62rem; color: #64748b; font-weight: 400; margin-left: 2px;">${fSiglaUdm}</span>`;
+
+            const fManCiclo = (fase.c_tmpMan !== '' && fase.c_tmpMan !== undefined) ? `${fase.c_tmpMan} ${fBadgeUdmHtml}` : '-';
+            const fMacCiclo = (fase.c_tmpMac !== '' && fase.c_tmpMac !== undefined) ? `${fase.c_tmpMac} ${fBadgeUdmHtml}` : '-';
+            const fAttrCiclo = (fase.c_tmpAttr !== '' && fase.c_tmpAttr !== undefined) ? fase.c_tmpAttr : '-';
+
+            const fManReale = (fase.r_tmpMan !== '' && fase.r_tmpMan !== undefined) ? `${fase.r_tmpMan} ${fBadgeUdmHtml}` : '-';
+            const fMacReale = (fase.r_tmpMac !== '' && fase.r_tmpMac !== undefined) ? `${fase.r_tmpMac} ${fBadgeUdmHtml}` : '-';
+            const fAttrReale = (fase.r_tmpAttr !== '' && fase.r_tmpAttr !== undefined) ? fase.r_tmpAttr : '-';
+
+            trFase.innerHTML = `
+              <td></td>
+              <td style="padding-left: ${paddingFase}px; white-space: nowrap;">
+                <span style="color: var(--egla-blue-sec); font-weight: 700; font-size: 0.72rem; margin-right: 4px;">↳ Fase ${numFase}</span>
+              </td>
+              <td style="font-size: 0.75rem; color: #475569; font-style: italic;">
+                ${fase.descrizione || 'Lavorazione ' + numFase}
+              </td>
+              <td style="text-align: center; color: #94a3b8; font-size: 0.72rem;">-</td>
+              <td style="text-align: center; color: #94a3b8; font-size: 0.72rem;">-</td>
+              <td style="text-align: center;">
+                <span style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 1px 4px; border-radius: 3px;">F</span>
+              </td>
+              <td style="text-align: center; font-weight: 700; color: #0369a1;">${fase.reparto || '-'}</td>
+              <td class="col-ciclo" style="text-align: center; font-weight: 600;">${fase.c_cdl || '-'}</td>
+              <td class="col-ciclo" style="text-align: center;">${fManCiclo}</td>
+              <td class="col-ciclo" style="text-align: center; font-weight: 600;">${fMacCiclo}</td>
+              <td class="col-ciclo" style="text-align: center; font-weight: 600;">${fAttrCiclo}</td>
+              <td class="col-reale" style="text-align: center; font-weight: 600;">${fase.r_cdl || '-'}</td>
+              <td class="col-reale" style="text-align: center; vertical-align: middle;">
+                <div>${fManReale}</div>
+                ${calcolaBadgeScostamento(fase.c_tmpMan, fase.r_tmpMan)}
+                ${calcolaBadgeUltimaProduzione(fase.r_tmpMan, fase.u_tmpMan, fase)}
+              </td>
+              <td class="col-reale" style="text-align: center; font-weight: 600; vertical-align: middle;">
+                <div>${fMacReale}</div>
+                ${calcolaBadgeScostamento(fase.c_tmpMac, fase.r_tmpMac)}
+                ${calcolaBadgeUltimaProduzione(fase.r_tmpMac, fase.u_tmpMac, fase)}
+              </td>
+              <td class="col-reale" style="text-align: center; font-weight: 600; vertical-align: middle;">${fAttrReale}</td>
+            `;
+
+            tbody.appendChild(trFase);
+          });
+        }
+      });
+    }
+
+    function selezionaRiga(item, e) {
+      rigaSelezionataIndex = item.rowIndex;
+
+      document.querySelectorAll('#tbodyElenco tr').forEach(r => r.classList.remove('active'));
+      if (e && e.currentTarget) e.currentTarget.classList.add('active');
+
+      if (ruoloUtente === 'admin') {
+        ['btnAggiungiFiglio', 'btnAggiungiFase', 'btnAggiungiAlternativa', 'btnModificaRiga'].forEach(id => {
+          const b = document.getElementById(id);
+          if (b) b.disabled = false;
+        });
+      }
+
+      const lblTitolo = document.getElementById('m_mod_titolo');
+      if (lblTitolo) lblTitolo.innerText = `✏️ Modifica ${item.codice || ''}`;
+
+      document.getElementById('f_rowIndex').value = item.rowIndex ?? '';
+      document.getElementById('f_idGruppo').value = item.idGruppo ?? '';
+      document.getElementById('f_nodoSuperiore').value = item.nodoSuperiore ?? '';
+      document.getElementById('f_codice').value = item.codice ?? '';
+      document.getElementById('f_descrizione').value = item.descrizione ?? '';
+      document.getElementById('f_reparto').value = item.reparto ?? '';
+      document.getElementById('f_attrezzature').value = item.attrezzature ?? '';
+      document.getElementById('f_note_componente').value = item.noteComponente ?? '';
+      document.getElementById('f_tipo_fornitura').value = item.tipoFornitura ?? '';
+
+      const elForn = document.getElementById('f_nome_fornitore');
+      if (elForn) {
+        const nomeForn = String(item.nomeFornitore || '').trim();
+        const opzioneEsistente = Array.from(elForn.options).find(opt => opt.value.trim().toUpperCase() === nomeForn.toUpperCase());
+        if (nomeForn && !opzioneEsistente) {
+          const opt = document.createElement('option');
+          opt.value = nomeForn;
+          opt.textContent = nomeForn;
+          elForn.appendChild(opt);
+          elForn.value = nomeForn;
+        } else if (opzioneEsistente) {
+          elForn.value = opzioneEsistente.value;
+        } else {
+          elForn.value = '';
+        }
+      }
+
+      document.getElementById('f_note_fornitura').value = item.noteFornitura ?? '';
+      document.getElementById('f_udm_tempo').value = item.udmTempo || 'Unità per 1 ora';
+      gestisciCampiEsterni(item.tipoFornitura ?? '');
+
+      const numVal = (v) => (v !== null && v !== undefined && v !== '') ? String(v).replace(',', '.') : '';
+
+      document.getElementById('f_c_cdl').value = item.c_cdl ?? '';
+      document.getElementById('f_c_tmpMan').value = numVal(item.c_tmpMan);
+      document.getElementById('f_c_tmpMac').value = numVal(item.c_tmpMac);
+      document.getElementById('f_c_tmpAttr').value = numVal(item.c_tmpAttr);
+      document.getElementById('f_c_numAttr').value = numVal(item.c_numAttr);
+      document.getElementById('f_c_numOper').value = numVal(item.c_numOper);
+
+      document.getElementById('f_r_cdl').value = item.r_cdl ?? '';
+      document.getElementById('f_r_tmpMan').value = numVal(item.r_tmpMan);
+      document.getElementById('f_r_tmpMac').value = numVal(item.r_tmpMac);
+      document.getElementById('f_r_tmpAttr').value = numVal(item.r_tmpAttr);
+      document.getElementById('f_r_numAttr').value = numVal(item.r_numAttr);
+      document.getElementById('f_r_numOper').value = numVal(item.r_numOper);
+
+      document.getElementById('f_u_data').value = item.u_data ?? '';
+      document.getElementById('f_u_lotto').value = item.u_lotto ?? '';
+      document.getElementById('f_u_cdl').value = item.u_cdl ?? '';
+      document.getElementById('f_u_tmpMan').value = numVal(item.u_tmpMan);
+      document.getElementById('f_u_tmpMac').value = numVal(item.u_tmpMac);
+      document.getElementById('f_u_tmpAttr').value = numVal(item.u_tmpAttr);
+    }
+
+    function trovaItemPerRowIndex(rIdx) {
+      let item = databaseDati.find(d => d.rowIndex === rIdx);
+      if (!item) {
+        for (const d of databaseDati) {
+          if (d.fasiCiclo && d.fasiCiclo.length > 0) {
+            const fTrovata = d.fasiCiclo.find(f => f.rowIndex === rIdx);
+            if (fTrovata) {
+              item = Object.assign({}, d, fTrovata);
+              break;
+            }
+          }
+        }
+      }
+      return item;
+    }
+
+    function includiUltimaNellaMedia() {
+      const uCdl = (document.getElementById('f_u_cdl').value || '').trim();
+      const uMan = parseFloat(document.getElementById('f_u_tmpMan').value);
+      const uMac = parseFloat(document.getElementById('f_u_tmpMac').value);
+      const uAttr = parseFloat(document.getElementById('f_u_tmpAttr').value);
+
+      if (isNaN(uMan) && isNaN(uMac) && isNaN(uAttr)) {
+        alert('Inserisci almeno un valore nella sezione Ultima Produzione prima di aggiornare la media.');
+        return;
+      }
+
+      const aggiornaCampoMedia = (idMedia, valUltima) => {
+        if (isNaN(valUltima)) return;
+        const elMedia = document.getElementById(idMedia);
+        const valAttuale = parseFloat(elMedia.value);
+        elMedia.value = (isNaN(valAttuale) || valAttuale === 0)
+          ? Math.round(valUltima * 100) / 100
+          : Math.round(((valAttuale + valUltima) / 2) * 100) / 100;
+      };
+
+      aggiornaCampoMedia('f_r_tmpMan', uMan);
+      aggiornaCampoMedia('f_r_tmpMac', uMac);
+      aggiornaCampoMedia('f_r_tmpAttr', uAttr);
+
+      if (uCdl && !document.getElementById('f_r_cdl').value.trim()) {
+        document.getElementById('f_r_cdl').value = uCdl;
+      }
+
+      alert('Media Reale aggiornata! Clicca su "💾 Salva Modifiche" per confermare.');
+    }
+
+    function apriModalModifica() {
+      if (rigaSelezionataIndex === null) {
+        alert('Seleziona prima una riga dalla tabella.');
+        return;
+      }
+      const item = trovaItemPerRowIndex(rigaSelezionataIndex);
+      if (item) {
+        const isReadOnlyDiv = (item.tipoFornitura === 'Divisione Consociata' || item.reparto === 'DIV');
+        const campiTecniciIds = [
+          'f_c_cdl', 'f_c_tmpMan', 'f_c_tmpMac', 'f_c_tmpAttr', 'f_c_numAttr', 'f_c_numOper',
+          'f_r_cdl', 'f_r_tmpMan', 'f_r_tmpMac', 'f_r_tmpAttr', 'f_r_numAttr', 'f_r_numOper',
+          'f_u_data', 'f_u_lotto', 'f_u_cdl', 'f_u_tmpMan', 'f_u_tmpMac', 'f_u_tmpAttr', 'f_udm_tempo'
+        ];
+        campiTecniciIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.disabled = isReadOnlyDiv;
+            el.style.backgroundColor = isReadOnlyDiv ? '#f1f5f9' : '';
+            el.style.cursor = isReadOnlyDiv ? 'not-allowed' : '';
+          }
+        });
+      }
+      const modal = document.getElementById('modalModifica');
+      if (modal) { modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+    }
+
+    function apriModalAggiungiFase() {
+      if (rigaSelezionataIndex === null) {
+        alert('Seleziona prima un codice dalla tabella a cui aggiungere la fase.');
+        return;
+      }
+      const item = trovaItemPerRowIndex(rigaSelezionataIndex);
+      if (!item) return;
+
+      if (item.tipoFornitura === 'Divisione Consociata' || item.reparto === 'DIV') {
+        alert(`Questo codice è gestito dal plant ${item.nomeFornitore || 'consociato'}. Aggiungi la fase nella scheda di quella divisione.`);
+        return;
+      }
+
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+      const titoloH3 = document.querySelector('#modalNuovoFiglio .modal-header h3');
+      if (titoloH3) titoloH3.textContent = `⚙️ Aggiungi Fase a: ${item.codiceBase || item.codice}`;
+
+      setVal('m_figlio_idGruppo', item.idGruppo);
+      setVal('m_figlio_codVendita', item.codVendita || item.codice);
+      document.getElementById('lblModalPadreCodice').textContent = `${item.codiceBase || item.codice} (Nuova fase del ciclo)`;
+
+      setVal('m_figlio_codice', item.codiceBase || item.codice);
+      setVal('m_figlio_descrizione', item.descrizione || '');
+      setVal('m_figlio_attrezzature', item.attrezzature || '');
+      setVal('m_figlio_note_componente', item.noteComponente || '');
+      setVal('m_figlio_udm_tempo', item.udmTempo || 'Unità per 1 ora');
+
+      const tipoForn = (item.tipoFornitura === 'Interno (Produzione)') ? '' : (item.tipoFornitura || '');
+      setVal('sotto_tipoApprovvigionamento', tipoForn);
+      gestisciCampiEsterniSotto(tipoForn);
+      setVal('sotto_nomeFornitore', item.nomeFornitore || '');
+      setVal('sotto_noteFornitura', item.noteFornitura || '');
+
+      ['m_figlio_reparto', 'm_figlio_c_cdl', 'm_figlio_c_tmpMan', 'm_figlio_c_tmpMac', 'm_figlio_c_tmpAttr',
+       'm_figlio_c_numAttr', 'm_figlio_c_numOper', 'm_figlio_r_cdl', 'm_figlio_r_tmpMan', 'm_figlio_r_tmpMac',
+       'm_figlio_r_tmpAttr', 'm_figlio_r_numAttr', 'm_figlio_r_numOper'].forEach(id => setVal(id, ''));
+
+      const modal = document.getElementById('modalNuovoFiglio');
+      if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('m_figlio_reparto')?.focus(), 60);
+      }
+    }
+
+    function validaCDL(codice) {
+      if (!codice || listaCentriDiLavoro.length === 0) return true;
+      return listaCentriDiLavoro.some(item => String(item.codice).toUpperCase() === codice.toUpperCase());
+    }
+
+    const toNumOrZero = (v) => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? 0 : Number(v);
+
+    // SALVATAGGIO MODIFICHE SU FIRESTORE
+    async function salvaDati() {
+      const rowIndex = parseInt(document.getElementById('f_rowIndex').value, 10);
+      const item = trovaItemPerRowIndex(rowIndex);
+      if (!item) return;
+
+      const btnSalva = document.getElementById('btnSalvaModal');
+      const cdlCiclo = document.getElementById('f_c_cdl').value.trim().toUpperCase();
+      const cdlReale = document.getElementById('f_r_cdl').value.trim().toUpperCase();
+      const cdlUltima = document.getElementById('f_u_cdl').value.trim().toUpperCase();
+      const rep = document.getElementById('f_reparto').value.trim();
+
+      if (rep !== 'EXT' && rep !== 'DIV') {
+        if (!validaCDL(cdlCiclo)) { alert(`Errore: Il CDL Da Ciclo "${cdlCiclo}" non esiste nei Centri di Lavoro.`); return; }
+        if (!validaCDL(cdlReale)) { alert(`Errore: Il CDL Reale "${cdlReale}" non esiste nei Centri di Lavoro.`); return; }
+        if (cdlUltima && !validaCDL(cdlUltima)) { alert(`Errore: Il CDL Ultima Produzione "${cdlUltima}" non esiste nei Centri di Lavoro.`); return; }
+      }
+
+      if (btnSalva) { btnSalva.innerText = '⏳ Salvataggio...'; btnSalva.disabled = true; }
+
+      try {
+        const prefix = MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES';
+        const docRef = doc(db, "cicli", item._docId);
+        const docSnap = await getDoc(docRef);
+        if (!docSnap.exists()) throw new Error("Documento non trovato su Firestore.");
+
+        const docData = docSnap.data();
+        if (!Array.isArray(docData.righe) || !docData.righe[item._rigaIdx]) {
+          throw new Error("Riga non trovata nel documento.");
+        }
+
+        const rigaAggiornata = Object.assign({}, docData.righe[item._rigaIdx], {
+          descrizione: document.getElementById('f_descrizione').value.trim(),
+          reparto: rep,
+          attrezzature: document.getElementById('f_attrezzature').value.trim(),
+          note: document.getElementById('f_note_componente').value.trim(),
+          udmTempo: document.getElementById('f_udm_tempo').value || 'Unità per 1 ora',
+          fornitura: {
+            tipo: document.getElementById('f_tipo_fornitura').value,
+            nomeFornitore: document.getElementById('f_nome_fornitore').value.trim(),
+            noteFornitura: document.getElementById('f_note_fornitura').value.trim()
+          },
+          daCiclo: {
+            cdl: cdlCiclo,
+            tmpMan: toNumOrZero(document.getElementById('f_c_tmpMan').value),
+            tmpMac: toNumOrZero(document.getElementById('f_c_tmpMac').value),
+            tmpAttr: toNumOrZero(document.getElementById('f_c_tmpAttr').value),
+            nAttrez: toNumOrZero(document.getElementById('f_c_numAttr').value),
+            nOperat: toNumOrZero(document.getElementById('f_c_numOper').value)
+          },
+          reali: {
+            cdl: cdlReale,
+            tmpMan: toNumOrZero(document.getElementById('f_r_tmpMan').value),
+            tmpMac: toNumOrZero(document.getElementById('f_r_tmpMac').value),
+            tmpAttr: toNumOrZero(document.getElementById('f_r_tmpAttr').value),
+            nAttrez: toNumOrZero(document.getElementById('f_r_numAttr').value),
+            nOperat: toNumOrZero(document.getElementById('f_r_numOper').value)
+          },
+          ultimaProduzione: {
+            data: document.getElementById('f_u_data').value,
+            lotto: document.getElementById('f_u_lotto').value.trim(),
+            cdl: cdlUltima,
+            tmpMan: toNumOrZero(document.getElementById('f_u_tmpMan').value),
+            tmpMac: toNumOrZero(document.getElementById('f_u_tmpMac').value),
+            tmpAttr: toNumOrZero(document.getElementById('f_u_tmpAttr').value)
+          }
+        });
+
+        docData.righe[item._rigaIdx] = rigaAggiornata;
+        if (item.codice === docData.codicePrincipale) {
+          docData.descrizione = rigaAggiornata.descrizione;
+        }
+
+        await setDoc(docRef, docData);
+        await registraEventoStorico(
+          "MODIFICA",
+          item.idGruppo,
+          item.codice,
+          `[${prefix}] Aggiornati parametri. Ciclo: [CDL:${cdlCiclo}, Mac:${rigaAggiornata.daCiclo.tmpMac}, Attr:${rigaAggiornata.daCiclo.tmpAttr}] | Reale: [CDL:${cdlReale}, Mac:${rigaAggiornata.reali.tmpMac}, Attr:${rigaAggiornata.reali.tmpAttr}]`
+        );
+
+        chiudiModal('modalModifica');
+        await caricaDatiDatabase();
+      } catch (err) {
+        alert('Errore salvataggio: ' + err.message);
+      } finally {
+        if (btnSalva) { btnSalva.innerText = '💾 Salva Modifiche'; btnSalva.disabled = false; }
+      }
+    }
+
+    function chiudiModal(idModal) {
+      const modal = document.getElementById(idModal);
+      if (modal) modal.style.display = 'none';
+      document.body.style.overflow = 'auto';
+    }
+
+    // NUOVO CODICE PRINCIPALE
+    function apriModalNuovoAlbero() {
+      ['m_alb_codice', 'm_alb_descrizione', 'm_alb_reparto', 'm_alb_attrezzature', 'm_alb_note_componente',
+       'radice_nomeFornitore', 'radice_noteFornitura', 'm_alb_c_cdl', 'm_alb_c_tmpMan', 'm_alb_c_tmpMac',
+       'm_alb_c_tmpAttr', 'm_alb_c_numAttr', 'm_alb_c_numOper', 'm_alb_r_cdl', 'm_alb_r_tmpMan',
+       'm_alb_r_tmpMac', 'm_alb_r_tmpAttr', 'm_alb_r_numAttr', 'm_alb_r_numOper'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.getElementById('radice_tipoApprovvigionamento').value = '';
+      document.getElementById('m_alb_udm_tempo').value = 'Unità per 1 ora';
+
+      const modal = document.getElementById('modalNuovoAlbero');
+      if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('m_alb_codice')?.focus(), 50);
+      }
+      gestisciCampiEsterniRadice('');
+    }
+
+    async function confermaSalvaNuovoAlbero() {
+      const cod = document.getElementById('m_alb_codice').value.trim().toUpperCase();
+      if (!cod) { alert('Inserisci il Codice Principale.'); return; }
+
+      const rep = document.getElementById('m_alb_reparto').value.trim();
+      const cdlCiclo = document.getElementById('m_alb_c_cdl').value.trim().toUpperCase();
+      const cdlReale = document.getElementById('m_alb_r_cdl').value.trim().toUpperCase();
+
+      if (rep !== 'EXT' && rep !== 'DIV') {
+        if (!validaCDL(cdlCiclo)) { alert(`Errore: Il CDL Da Ciclo "${cdlCiclo}" non esiste nei Centri di Lavoro.`); return; }
+        if (!validaCDL(cdlReale)) { alert(`Errore: Il CDL Reale "${cdlReale}" non esiste nei Centri di Lavoro.`); return; }
+      }
+
+      chiudiModal('modalNuovoAlbero');
+      const lbl = document.getElementById('lblConteggio');
+      if (lbl) lbl.innerText = 'Creazione nuovo codice in corso...';
+
+      try {
+        const prefix = MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES';
+        const maxN = databaseDati.reduce((acc, d) => Math.max(acc, Number(d.idGruppo) || 0), 0);
+        const nuovoN = maxN + 1;
+        const descr = document.getElementById('m_alb_descrizione').value.trim();
+
+        const nuovoDoc = {
+          codicePrincipale: cod,
+          divisioneOrigine: prefix,
+          descrizione: descr,
+          um: "NR",
+          pzTot: 0,
+          fatturatoTot: 0,
+          divisione: prefix === 'ES' ? '3' : '',
+          nuovoTipo: "",
+          descrizioneNuovo: descr,
+          righe: [{
+            n: nuovoN,
+            codProduzione: "",
+            descrizione: descr,
+            attrezzature: document.getElementById('m_alb_attrezzature').value.trim(),
+            reparto: rep,
+            modifica: "",
+            udmTempo: document.getElementById('m_alb_udm_tempo').value || 'Unità per 1 ora',
+            daCiclo: {
+              cdl: cdlCiclo,
+              tmpMan: toNumOrZero(document.getElementById('m_alb_c_tmpMan').value),
+              tmpMac: toNumOrZero(document.getElementById('m_alb_c_tmpMac').value),
+              tmpAttr: toNumOrZero(document.getElementById('m_alb_c_tmpAttr').value),
+              nAttrez: toNumOrZero(document.getElementById('m_alb_c_numAttr').value),
+              nOperat: toNumOrZero(document.getElementById('m_alb_c_numOper').value)
+            },
+            reali: {
+              cdl: cdlReale,
+              tmpMan: toNumOrZero(document.getElementById('m_alb_r_tmpMan').value),
+              tmpMac: toNumOrZero(document.getElementById('m_alb_r_tmpMac').value),
+              tmpAttr: toNumOrZero(document.getElementById('m_alb_r_tmpAttr').value),
+              nAttrez: toNumOrZero(document.getElementById('m_alb_r_numAttr').value),
+              nOperat: toNumOrZero(document.getElementById('m_alb_r_numOper').value)
+            },
+            fornitura: {
+              tipo: document.getElementById('radice_tipoApprovvigionamento').value,
+              nomeFornitore: document.getElementById('radice_nomeFornitore').value.trim(),
+              noteFornitura: document.getElementById('radice_noteFornitura').value.trim()
+            },
+            note: document.getElementById('m_alb_note_componente').value.trim()
+          }]
+        };
+
+        await setDoc(doc(db, "cicli", `${prefix}_${cod}`), nuovoDoc);
+        await registraEventoStorico("NUOVO_PADRE", nuovoN, cod, `[${prefix}] Creato nuovo codice padre con descrizione: "${descr}"`);
+        await caricaDatiDatabase();
+      } catch (err) {
+        alert('Errore nella creazione: ' + err.message);
+        await caricaDatiDatabase();
+      }
+    }
+
+    // NUOVO SOTTO-COMPONENTE / NUOVA FASE
+    function apriModalSottoComponente() {
+      const item = trovaItemPerRowIndex(rigaSelezionataIndex);
+      if (!item) { alert('Seleziona prima una riga a cui associare la sotto-fase.'); return; }
+
+      const titoloH3 = document.querySelector('#modalNuovoFiglio .modal-header h3');
+      if (titoloH3) titoloH3.textContent = '➕ Nuovo Sotto-Componente';
+
+      document.getElementById('m_figlio_idGruppo').value = item.idGruppo;
+      document.getElementById('m_figlio_codVendita').value = item.codVendita;
+      document.getElementById('lblModalPadreCodice').textContent = item.codiceBase || item.codice;
+
+      document.getElementById('m_figlio_codice').value = '';
+      document.getElementById('m_figlio_reparto').value = item.reparto || '';
+      document.getElementById('m_figlio_descrizione').value = '';
+      document.getElementById('m_figlio_attrezzature').value = '';
+      document.getElementById('m_figlio_note_componente').value = '';
+      document.getElementById('sotto_tipoApprovvigionamento').value = '';
+      document.getElementById('sotto_nomeFornitore').value = '';
+      document.getElementById('sotto_noteFornitura').value = '';
+      document.getElementById('m_figlio_udm_tempo').value = item.udmTempo || 'Unità per 1 ora';
+
+      ['m_figlio_c_cdl', 'm_figlio_c_tmpMan', 'm_figlio_c_tmpMac', 'm_figlio_c_tmpAttr', 'm_figlio_c_numAttr', 'm_figlio_c_numOper',
+       'm_figlio_r_cdl', 'm_figlio_r_tmpMan', 'm_figlio_r_tmpMac', 'm_figlio_r_tmpAttr', 'm_figlio_r_numAttr', 'm_figlio_r_numOper'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+
+      const m = document.getElementById('modalNuovoFiglio');
+      if (m) { m.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+      setTimeout(() => document.getElementById('m_figlio_codice')?.focus(), 50);
+      gestisciCampiEsterniSotto('');
+    }
+
+    async function confermaSalvaFiglio() {
+      const item = trovaItemPerRowIndex(rigaSelezionataIndex);
+      if (!item) return;
+
+      const codice = document.getElementById('m_figlio_codice').value.trim().toUpperCase();
+      if (!codice) { alert('Inserisci il codice del componente.'); return; }
+
+      const cdlCiclo = document.getElementById('m_figlio_c_cdl').value.trim().toUpperCase();
+      const cdlReale = document.getElementById('m_figlio_r_cdl').value.trim().toUpperCase();
+      const rep = document.getElementById('m_figlio_reparto').value.trim();
+
+      if (rep !== 'EXT' && rep !== 'DIV') {
+        if (!validaCDL(cdlCiclo)) { alert(`Errore: Il CDL Da Ciclo "${cdlCiclo}" non esiste nei Centri di Lavoro.`); return; }
+        if (!validaCDL(cdlReale)) { alert(`Errore: Il CDL Reale "${cdlReale}" non esiste nei Centri di Lavoro.`); return; }
+      }
+
+      chiudiModal('modalNuovoFiglio');
+
+      try {
+        const prefix = MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES';
+        const parentCode = item.codiceBase || item.codice;
+        const parentDocId = `${prefix}_${parentCode}`;
+        const isAggiuntaFase = (codice === parentCode);
+
+        const parentRef = doc(db, "cicli", parentDocId);
+        const parentSnap = await getDoc(parentRef);
+        let parentDoc = parentSnap.exists() ? parentSnap.data() : {
+          codicePrincipale: parentCode,
+          divisioneOrigine: prefix,
+          descrizione: item.descrizione || '',
+          um: "NR",
+          pzTot: 0,
+          fatturatoTot: 0,
+          divisione: prefix === 'ES' ? '3' : '',
+          nuovoTipo: "",
+          descrizioneNuovo: item.descrizione || '',
+          righe: []
+        };
+
+        if (!Array.isArray(parentDoc.righe)) parentDoc.righe = [];
+
+        const nuovaRiga = {
+          n: item.idGruppo,
+          codProduzione: isAggiuntaFase ? parentCode : codice,
+          descrizione: document.getElementById('m_figlio_descrizione').value.trim(),
+          attrezzature: document.getElementById('m_figlio_attrezzature').value.trim(),
+          reparto: rep,
+          modifica: "",
+          udmTempo: document.getElementById('m_figlio_udm_tempo').value || 'Unità per 1 ora',
+          daCiclo: {
+            cdl: cdlCiclo,
+            tmpMan: toNumOrZero(document.getElementById('m_figlio_c_tmpMan').value),
+            tmpMac: toNumOrZero(document.getElementById('m_figlio_c_tmpMac').value),
+            tmpAttr: toNumOrZero(document.getElementById('m_figlio_c_tmpAttr').value),
+            nAttrez: toNumOrZero(document.getElementById('m_figlio_c_numAttr').value),
+            nOperat: toNumOrZero(document.getElementById('m_figlio_c_numOper').value)
+          },
+          reali: {
+            cdl: cdlReale,
+            tmpMan: toNumOrZero(document.getElementById('m_figlio_r_tmpMan').value),
+            tmpMac: toNumOrZero(document.getElementById('m_figlio_r_tmpMac').value),
+            tmpAttr: toNumOrZero(document.getElementById('m_figlio_r_tmpAttr').value),
+            nAttrez: toNumOrZero(document.getElementById('m_figlio_r_numAttr').value),
+            nOperat: toNumOrZero(document.getElementById('m_figlio_r_numOper').value)
+          },
+          fornitura: {
+            tipo: document.getElementById('sotto_tipoApprovvigionamento').value,
+            nomeFornitore: document.getElementById('sotto_nomeFornitore').value.trim(),
+            noteFornitura: document.getElementById('sotto_noteFornitura').value.trim()
+          },
+          note: document.getElementById('m_figlio_note_componente').value.trim()
+        };
+
+        parentDoc.righe.push(nuovaRiga);
+        await setDoc(parentRef, parentDoc);
+
+        if (isAggiuntaFase) fasiAperte.add(parentCode);
+        gruppiChiusi.delete(String(item.idGruppo));
+
+        await registraEventoStorico(
+          "AGGIUNTO_COMPONENTE",
+          item.idGruppo,
+          codice,
+          isAggiuntaFase ? `[${prefix}] Aggiunta nuova fase operativa a ${parentCode}` : `[${prefix}] Aggiunto sotto-componente ${codice} sotto ${parentCode}`
+        );
+        await caricaDatiDatabase();
+      } catch (err) {
+        alert("Errore inserimento: " + err.message);
+      }
+    }
+
+    // NUOVA ALTERNATIVA
+    function apriModalAlternativa() {
+      const item = trovaItemPerRowIndex(rigaSelezionataIndex);
+      if (!item) { alert('Seleziona prima la fase a cui associare una variante alternativa.'); return; }
+
+      const codRiferimento = item.codiceBase || item.codice;
+      document.getElementById('lblModalAltPadreCodice').textContent = codRiferimento;
+      document.getElementById('m_alt_rowIndex').value = item.rowIndex;
+      document.getElementById('m_alt_idGruppo').value = item.idGruppo;
+      document.getElementById('m_alt_codVendita').value = item.codVendita || '';
+      document.getElementById('m_alt_nodoSuperiore').value = item.nodoSuperiore || '';
+      document.getElementById('m_alt_codiceBase').value = codRiferimento;
+
+      document.getElementById('m_alt_descrizione').value = item.descrizione || '';
+      document.getElementById('m_alt_reparto').value = item.reparto || '';
+      document.getElementById('m_alt_attrezzature').value = item.attrezzature || '';
+      document.getElementById('m_alt_note_componente').value = '';
+      document.getElementById('m_alt_tipoApprovvigionamento').value = item.tipoFornitura || '';
+      document.getElementById('m_alt_nomeFornitore').value = item.nomeFornitore || '';
+      document.getElementById('m_alt_noteFornitura').value = item.noteFornitura || '';
+      document.getElementById('m_alt_udm_tempo').value = item.udmTempo || 'Unità per 1 ora';
+
+      ['m_alt_c_cdl', 'm_alt_c_tmpMan', 'm_alt_c_tmpMac', 'm_alt_c_tmpAttr', 'm_alt_c_numAttr', 'm_alt_c_numOper',
+       'm_alt_r_cdl', 'm_alt_r_tmpMan', 'm_alt_r_tmpMac', 'm_alt_r_tmpAttr', 'm_alt_r_numAttr', 'm_alt_r_numOper'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+
+      const m = document.getElementById('modalNuovaAlternativa');
+      if (m) { m.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+      setTimeout(() => document.getElementById('m_alt_c_cdl')?.focus(), 50);
+      gestisciCampiEsterniAlt(document.getElementById('m_alt_tipoApprovvigionamento').value);
+    }
+
+    async function confermaSalvaAlternativa() {
+      const codBase = document.getElementById('m_alt_codiceBase').value.trim();
+      const rowIndex = parseInt(document.getElementById('m_alt_rowIndex').value, 10);
+      const item = trovaItemPerRowIndex(rowIndex);
+      if (!item) return;
+
+      const cdlCiclo = document.getElementById('m_alt_c_cdl').value.trim().toUpperCase();
+      const cdlReale = document.getElementById('m_alt_r_cdl').value.trim().toUpperCase();
+      const rep = document.getElementById('m_alt_reparto').value.trim();
+
+      if (rep !== 'EXT' && rep !== 'DIV') {
+        if (!validaCDL(cdlCiclo)) { alert(`Errore: Il CDL Da Ciclo "${cdlCiclo}" non esiste nei Centri di Lavoro.`); return; }
+        if (!validaCDL(cdlReale)) { alert(`Errore: Il CDL Reale "${cdlReale}" non esiste nei Centri di Lavoro.`); return; }
+      }
+
+      const btnSalva = document.getElementById('btnSalvaAltModal');
+      if (btnSalva) { btnSalva.innerText = '⏳ Salvataggio...'; btnSalva.disabled = true; }
+
+      try {
+        const prefix = MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES';
+        const docRef = doc(db, "cicli", item._docId);
+        const docSnap = await getDoc(docRef);
+        if (!docSnap.exists()) throw new Error("Documento non trovato.");
+        const docData = docSnap.data();
+
+        const existingAlts = databaseDati.filter(d => d.idGruppo === item.idGruppo && d.isAlternativa && d.codiceBase === codBase);
+        const nextNum = existingAlts.length + 1;
+        const nuovoCodAlt = `${codBase}#A${nextNum}`;
+
+        const nuovaRigaAlt = {
+          n: item.idGruppo,
+          codProduzione: nuovoCodAlt,
+          descrizione: document.getElementById('m_alt_descrizione').value.trim(),
+          attrezzature: document.getElementById('m_alt_attrezzature').value.trim(),
+          reparto: rep,
+          modifica: "",
+          udmTempo: document.getElementById('m_alt_udm_tempo').value || 'Unità per 1 ora',
+          daCiclo: {
+            cdl: cdlCiclo,
+            tmpMan: toNumOrZero(document.getElementById('m_alt_c_tmpMan').value),
+            tmpMac: toNumOrZero(document.getElementById('m_alt_c_tmpMac').value),
+            tmpAttr: toNumOrZero(document.getElementById('m_alt_c_tmpAttr').value),
+            nAttrez: toNumOrZero(document.getElementById('m_alt_c_numAttr').value),
+            nOperat: toNumOrZero(document.getElementById('m_alt_c_numOper').value)
+          },
+          reali: {
+            cdl: cdlReale,
+            tmpMan: toNumOrZero(document.getElementById('m_alt_r_tmpMan').value),
+            tmpMac: toNumOrZero(document.getElementById('m_alt_r_tmpMac').value),
+            tmpAttr: toNumOrZero(document.getElementById('m_alt_r_tmpAttr').value),
+            nAttrez: toNumOrZero(document.getElementById('m_alt_r_numAttr').value),
+            nOperat: toNumOrZero(document.getElementById('m_alt_r_numOper').value)
+          },
+          fornitura: {
+            tipo: document.getElementById('m_alt_tipoApprovvigionamento').value,
+            nomeFornitore: document.getElementById('m_alt_nomeFornitore').value.trim(),
+            noteFornitura: document.getElementById('m_alt_noteFornitura').value.trim()
+          },
+          note: document.getElementById('m_alt_note_componente').value.trim()
+        };
+
+        docData.righe.splice(item._rigaIdx + 1, 0, nuovaRigaAlt);
+        await setDoc(docRef, docData);
+
+        await registraEventoStorico("NUOVA_ALTERNATIVA", item.idGruppo, nuovoCodAlt, `[${prefix}] Inserita variante alternativa ${nuovoCodAlt}`);
+        chiudiModal('modalNuovaAlternativa');
+        alternativeAperte.add(String(codBase).trim());
+        await caricaDatiDatabase();
+      } catch (err) {
+        alert("Errore inserimento alternativa: " + err.message);
+      } finally {
+        if (btnSalva) { btnSalva.innerText = '💾 Salva Alternativa'; btnSalva.disabled = false; }
+      }
+    }
+
+    // SPOSTA NODO
+    function apriModalSposta() {
+      const item = trovaItemPerRowIndex(rigaSelezionataIndex);
+      if (!item) return;
+
+      const select = document.getElementById('selNuovoGenitore');
+      select.innerHTML = '<option value="">📦 Radice Principale</option>';
+
+      const nodiGruppo = databaseDati.filter(d => d.idGruppo === item.idGruppo && d.rowIndex !== item.rowIndex && !d.isAlternativa);
+      nodiGruppo.forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n.codice;
+        opt.text = `${'--'.repeat(n.livello || 0)} ⚙️ ${n.codice} (${n.descrizione || 'senza desc.'})`;
+        if (n.codice === item.nodoSuperiore) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      chiudiModal('modalModifica');
+      const m = document.getElementById('modalSpostaNodo');
+      if (m) { m.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+    }
+
+    async function confermaSpostaNodo() {
+      const item = trovaItemPerRowIndex(rigaSelezionataIndex);
+      if (!item) return;
+      const nuovoNodo = document.getElementById('selNuovoGenitore').value;
+      chiudiModal('modalSpostaNodo');
+
+      try {
+        const prefix = MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES';
+        const oldRef = doc(db, "cicli", item._docId);
+        const oldSnap = await getDoc(oldRef);
+        if (!oldSnap.exists()) return;
+        const oldDoc = oldSnap.data();
+
+        const [rigaSpostata] = oldDoc.righe.splice(item._rigaIdx, 1);
+        if (oldDoc.righe.length === 0) await deleteDoc(oldRef);
+        else await setDoc(oldRef, oldDoc);
+
+        const targetCode = nuovoNodo || item.codiceBase;
+        const targetDocId = `${prefix}_${targetCode}`;
+        const targetRef = doc(db, "cicli", targetDocId);
+        const targetSnap = await getDoc(targetRef);
+
+        rigaSpostata.codProduzione = nuovoNodo ? item.codice : "";
+
+        let targetDoc = targetSnap.exists() ? targetSnap.data() : {
+          codicePrincipale: targetCode,
+          divisioneOrigine: prefix,
+          descrizione: item.descrizione || '',
+          um: "NR",
+          pzTot: 0,
+          fatturatoTot: 0,
+          divisione: prefix === 'ES' ? '3' : '',
+          nuovoTipo: "",
+          descrizioneNuovo: item.descrizione || '',
+          righe: []
+        };
+        if (!Array.isArray(targetDoc.righe)) targetDoc.righe = [];
+        targetDoc.righe.push(rigaSpostata);
+
+        await setDoc(targetRef, targetDoc);
+        await registraEventoStorico("SPOSTAMENTO", item.idGruppo, item.codice, `[${prefix}] Spostato ${item.codice} sotto ${nuovoNodo || 'Radice'}`);
+        await caricaDatiDatabase();
+      } catch (err) {
+        alert("Errore spostamento: " + err.message);
+      }
+    }
+
+    // ELIMINA RIGA
+    async function eliminaRigaSelezionata() {
+      const rowIndex = parseInt(document.getElementById('f_rowIndex').value, 10);
+      const item = trovaItemPerRowIndex(rowIndex);
+      if (!item) return;
+
+      if (!confirm(`Sei sicuro di voler eliminare il record "${item.codice}"?`)) return;
+      chiudiModal('modalModifica');
+
+      try {
+        const prefix = MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES';
+        const docRef = doc(db, "cicli", item._docId);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          const docData = docSnap.data();
+          if (Array.isArray(docData.righe)) {
+            docData.righe.splice(item._rigaIdx, 1);
+            if (docData.righe.length === 0) {
+              await deleteDoc(docRef);
+            } else {
+              await setDoc(docRef, docData);
+            }
+          }
+        }
+
+        await registraEventoStorico("ELIMINAZIONE", item.idGruppo, item.codice, `[${prefix}] Eliminato record ${item.codice}`);
+
+        rigaSelezionataIndex = null;
+        ['btnAggiungiFiglio', 'btnAggiungiFase', 'btnAggiungiAlternativa', 'btnModificaRiga'].forEach(id => {
+          const b = document.getElementById(id);
+          if (b) b.disabled = true;
+        });
+        await caricaDatiDatabase();
+      } catch (err) {
+        alert("Errore eliminazione: " + err.message);
+      }
+    }
+
+    function toggleSelezionaTutti(stato) {
+      document.querySelectorAll('.chk-stampa').forEach(chk => {
+        const tr = chk.closest('tr');
+        if (tr && tr.style.display !== 'none') chk.checked = stato;
+      });
+    }
+
+    // ESPORTA PDF (Generazione immediata stampa / Salva come PDF)
+    function esportaPdfAlberoCorrente() {
+      const chks = Array.from(document.querySelectorAll('.chk-stampa:checked'));
+      if (chks.length === 0) {
+        alert('Seleziona almeno una casella prima di cliccare su Esporta PDF.');
+        return;
+      }
+
+      const selezionatiMap = new Map();
+      chks.forEach(chk => {
+        const rIdx = parseInt(chk.getAttribute('data-rowindex'), 10);
+        const idGruppo = chk.getAttribute('data-idgruppo');
+        const rowData = databaseDati.find(d => d.rowIndex === rIdx);
+        if (!rowData) return;
+
+        if (rowData.livello === 0 && isGruppoCompresso(idGruppo)) {
+          databaseDati.filter(d => String(d.idGruppo) === String(idGruppo)).forEach(item => selezionatiMap.set(item.rowIndex, item));
+        } else {
+          selezionatiMap.set(rowData.rowIndex, rowData);
+        }
+      });
+
+      const righe = Array.from(selezionatiMap.values());
+      const win = window.open('', '_blank');
+      const righeHtml = righe.map(r => `
+        <tr>
+          <td style="padding-left:${(r.livello || 0) * 14 + 6}px; font-family:monospace; font-weight:${r.livello === 0 ? '700' : '400'};">${r.codice}</td>
+          <td>${r.descrizione || ''}</td>
+          <td style="text-align:center;">${r.reparto || '-'}</td>
+          <td style="text-align:center;">${r.c_cdl || '-'}</td>
+          <td style="text-align:center;">${r.c_tmpMan || '-'}</td>
+          <td style="text-align:center;">${r.c_tmpMac || '-'}</td>
+          <td style="text-align:center;">${r.c_tmpAttr || '-'}</td>
+          <td style="text-align:center;">${r.r_cdl || '-'}</td>
+          <td style="text-align:center;">${r.r_tmpMan || '-'}</td>
+          <td style="text-align:center;">${r.r_tmpMac || '-'}</td>
+        </tr>
+      `).join('');
+
+      const closeScriptTag = '<' + '/script>';
+      win.document.write(`
+        <html><head><title>Cicli Produzione - ${divisioneAttiva}</title>
+        <style>
+          body { font-family: Arial, sans-serif; font-size: 11px; color: #1e293b; }
+          h2 { color: #007878; margin-bottom: 4px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+          th, td { border: 1px solid #cbd5e1; padding: 5px; }
+          th { background: #007878; color: white; }
+        </style></head><body>
+        <h2>EGLA Group — Scheda Cicli di Lavorazione (${divisioneAttiva})</h2>
+        <div>Data stampa: ${new Date().toLocaleDateString('it-IT')}</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Codice</th><th>Descrizione</th><th>Rep.</th>
+              <th>CDL Ciclo</th><th>Man. C</th><th>Mac. C</th><th>Attr. C</th>
+              <th>CDL Reale</th><th>Man. R</th><th>Mac. R</th>
+            </tr>
+          </thead>
+          <tbody>${righeHtml}</tbody>
+        </table>
+        <script>window.onload = () => { window.print(); };${closeScriptTag}
+        </body></html>
+      `);
+      win.document.close();
+    }
+
+    // STORICO MODIFICHE DA FIRESTORE
+    async function caricaStorico() {
+      const lbl = document.getElementById('lblConteggioStorico');
+      if (lbl) lbl.innerText = 'Caricamento storico in corso...';
+
+      try {
+        const snap = await getDocs(collection(db, "storico_cicli"));
+        const arr = [];
+        snap.forEach(s => arr.push(s.data()));
+        arr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        databaseStorico = arr;
+        filtraStorico();
+      } catch (err) {
+        alert('Errore storico: ' + err.message);
+      }
+    }
+
+    function filtraStorico() {
+      const q = (document.getElementById('txtRicercaStorico').value || '').toLowerCase().trim();
+      const filtrati = databaseStorico.filter(item =>
+        String(item.dataOra || '').toLowerCase().includes(q) ||
+        String(item.utente || '').toLowerCase().includes(q) ||
+        String(item.azione || '').toLowerCase().includes(q) ||
+        String(item.codice || '').toLowerCase().includes(q) ||
+        String(item.dettaglio || '').toLowerCase().includes(q)
+      );
+
+      renderTabellaStorico(filtrati);
+      const lbl = document.getElementById('lblConteggioStorico');
+      if (lbl) lbl.innerText = `${filtrati.length} eventi visualizzati (su ${databaseStorico.length})`;
+    }
+
+    function renderTabellaStorico(lista) {
+      const tbody = document.getElementById('tbodyStorico');
+      tbody.innerHTML = '';
+
+      if (lista.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 20px; color: #64748b;">Nessun evento registrato</td></tr>`;
+        return;
+      }
+
+      lista.forEach(item => {
+        const tr = document.createElement('tr');
+        const az = String(item.azione || '');
+        let badgeAzione = `<span class="badge-azione badge-modifica" style="font-size: 0.65rem; padding: 2px 6px; font-weight: 700;">${az}</span>`;
+        if (az.includes('NUOVO')) badgeAzione = `<span class="badge-azione badge-padre-new" style="font-size: 0.65rem; padding: 2px 6px; font-weight: 700;">➕ CREAZIONE</span>`;
+        if (az.includes('AGGIUNTO')) badgeAzione = `<span class="badge-azione badge-figlio-new" style="font-size: 0.65rem; padding: 2px 6px; font-weight: 700;">➕ COMPONENTE</span>`;
+        if (az.includes('ALTERNATIVA')) badgeAzione = `<span class="badge-azione" style="font-size: 0.65rem; padding: 2px 6px; font-weight: 700; background: #e0e7ff; color: var(--egla-blue-dark);">🔀 ALTERNATIVA</span>`;
+        if (az.includes('SPOSTAMENTO')) badgeAzione = `<span class="badge-azione badge-conversione" style="font-size: 0.65rem; padding: 2px 6px; font-weight: 700;">🔀 SPOSTATO</span>`;
+        if (az.includes('ELIMINAZIONE')) badgeAzione = `<span class="badge-azione badge-eliminazione" style="font-size: 0.65rem; padding: 2px 6px; font-weight: 700;">🗑️ ELIMINA</span>`;
+
+        tr.innerHTML = `
+          <td style="white-space: nowrap; font-size: 0.76rem; color: #475569;">${item.dataOra || '-'}</td>
+          <td style="font-size: 0.76rem; font-weight: 500;">${item.utente || '-'}</td>
+          <td style="text-align: center;">${badgeAzione}</td>
+          <td class="code-mono" style="font-size: 0.76rem;">${item.codice || '-'}</td>
+          <td style="font-size: 0.76rem; color: #334155;">${item.dettaglio || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // CENTRI DI LAVORO & FORNITORI DA FIRESTORE
+    async function popolaSelectCDL() {
+      try {
+        const snap = await getDocs(collection(db, "centri_lavoro"));
+        listaCentriDiLavoro = [];
+        snap.forEach(s => listaCentriDiLavoro.push(s.data()));
+        listaCentriDiLavoro.sort((a, b) => String(a.codice).localeCompare(String(b.codice)));
+
+        const datalist = document.getElementById('dl_cdl');
+        if (!datalist) return;
+        datalist.innerHTML = listaCentriDiLavoro.map(cdl => {
+          const info = cdl.tonnellaggio ? `${cdl.descrizione} (${cdl.tonnellaggio}t)` : cdl.descrizione;
+          return `<option value="${cdl.codice}">${cdl.reparto} - ${info}</option>`;
+        }).join('');
+      } catch (e) {
+        console.warn("Errore caricamento CDL:", e);
+      }
+    }
+
+    function popolaSelectReparti() {
+      let sorgente = LISTA_REPARTI_ES;
+      if (divisioneAttiva === 'EUROTRANCIATURA') sorgente = LISTA_REPARTI_ET;
+      else if (divisioneAttiva === 'ALCAST') sorgente = LISTA_REPARTI_AL;
+
+      ['f_reparto', 'm_alb_reparto', 'm_figlio_reparto', 'm_alt_reparto'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const currentVal = sel.value;
+        sel.innerHTML = '<option value="">-- Seleziona Reparto --</option>' +
+          sorgente.map(rep => `<option value="${rep.sigla}">${rep.label}</option>`).join('');
+        if (currentVal && sorgente.some(r => r.sigla === currentVal)) sel.value = currentVal;
+      });
+    }
+
+    async function caricaElencoFornitori(targetSelectId, valoreDaSelezionare) {
+      try {
+        const snap = await getDocs(collection(db, "fornitori"));
+        listaFornitori = [];
+        snap.forEach(s => {
+          const d = s.data();
+          if (d && d.nome) listaFornitori.push(d.nome);
+        });
+
+        ["Euroslot", "Eurotranciatura", "Alcast"].forEach(p => {
+          if (!listaFornitori.some(f => f.toUpperCase() === p.toUpperCase())) listaFornitori.push(p);
+        });
+        listaFornitori.sort((a, b) => a.localeCompare(b));
+
+        ['f_nome_fornitore', 'radice_nomeFornitore', 'sotto_nomeFornitore', 'm_alt_nomeFornitore'].forEach(id => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const currentVal = sel.value;
+          sel.innerHTML = '<option value="">-- Seleziona Fornitore / Plant --</option>' +
+            listaFornitori.map(f => `<option value="${f}">${f}</option>`).join('');
+
+          if (id === targetSelectId && valoreDaSelezionare) sel.value = valoreDaSelezionare;
+          else if (currentVal && listaFornitori.includes(currentVal)) sel.value = currentVal;
+        });
+      } catch (e) {
+        console.warn("Errore caricamento fornitori:", e);
+      }
+    }
+
+    async function promptNuovoFornitore(targetSelectId) {
+      const nome = prompt("Inserisci il nome del nuovo Fornitore / Terzista:");
+      if (!nome || !nome.trim()) return;
+      const cleanName = nome.trim();
+
+      try {
+        await setDoc(doc(db, "fornitori", cleanName.replace(/\//g, "-")), {
+          nome: cleanName,
+          attivo: true
+        });
+        await caricaElencoFornitori(targetSelectId, cleanName);
+      } catch (err) {
+        alert("Errore inserimento fornitore: " + err.message);
+      }
+    }
+
+    // GESTIONE CAMPI ESTERNI
+    function gestisciCampiEsterniGenerico(tipo, repId, campiIds, fornId, noteId) {
+      const isEsterno = (tipo === 'Fornitore' || tipo === 'Terzista' || tipo === 'Divisione Consociata');
+      const repEl = document.getElementById(repId);
+      if (repEl) {
+        if (tipo === 'Divisione Consociata') repEl.value = 'DIV';
+        else if (tipo === 'Fornitore' || tipo === 'Terzista') repEl.value = 'EXT';
+        else if (repEl.value === 'EXT' || repEl.value === 'DIV') repEl.value = '';
+      }
+      campiIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = isEsterno;
+          el.style.backgroundColor = isEsterno ? '#f1f5f9' : '';
+          if (isEsterno) el.value = '';
+        }
+      });
+      const elForn = document.getElementById(fornId);
+      const elNote = document.getElementById(noteId);
+      if (elForn) elForn.disabled = !isEsterno;
+      if (elNote) elNote.disabled = !isEsterno;
+    }
+
+    function gestisciCampiEsterni(tipo) {
+      gestisciCampiEsterniGenerico(tipo, 'f_reparto', [
+        'f_c_cdl', 'f_c_tmpMan', 'f_c_tmpMac', 'f_c_tmpAttr', 'f_c_numAttr', 'f_c_numOper',
+        'f_r_cdl', 'f_r_tmpMan', 'f_r_tmpMac', 'f_r_tmpAttr', 'f_r_numAttr', 'f_r_numOper',
+        'f_u_data', 'f_u_lotto', 'f_u_cdl', 'f_u_tmpMan', 'f_u_tmpMac', 'f_u_tmpAttr'
+      ], 'f_nome_fornitore', 'f_note_fornitura');
+    }
+
+    function gestisciCampiEsterniRadice(tipo) {
+      gestisciCampiEsterniGenerico(tipo, 'm_alb_reparto', [
+        'm_alb_c_cdl', 'm_alb_c_tmpMan', 'm_alb_c_tmpMac', 'm_alb_c_tmpAttr', 'm_alb_c_numAttr', 'm_alb_c_numOper',
+        'm_alb_r_cdl', 'm_alb_r_tmpMan', 'm_alb_r_tmpMac', 'm_alb_r_tmpAttr', 'm_alb_r_numAttr', 'm_alb_r_numOper'
+      ], 'radice_nomeFornitore', 'radice_noteFornitura');
+    }
+
+    function gestisciCampiEsterniSotto(tipo) {
+      gestisciCampiEsterniGenerico(tipo, 'm_figlio_reparto', [
+        'm_figlio_c_cdl', 'm_figlio_c_tmpMan', 'm_figlio_c_tmpMac', 'm_figlio_c_tmpAttr', 'm_figlio_c_numAttr', 'm_figlio_c_numOper',
+        'm_figlio_r_cdl', 'm_figlio_r_tmpMan', 'm_figlio_r_tmpMac', 'm_figlio_r_tmpAttr', 'm_figlio_r_numAttr', 'm_figlio_r_numOper'
+      ], 'sotto_nomeFornitore', 'sotto_noteFornitura');
+    }
+
+    function gestisciCampiEsterniAlt(tipo) {
+      gestisciCampiEsterniGenerico(tipo, 'm_alt_reparto', [
+        'm_alt_c_cdl', 'm_alt_c_tmpMan', 'm_alt_c_tmpMac', 'm_alt_c_tmpAttr', 'm_alt_c_numAttr', 'm_alt_c_numOper',
+        'm_alt_r_cdl', 'm_alt_r_tmpMan', 'm_alt_r_tmpMac', 'm_alt_r_tmpAttr', 'm_alt_r_numAttr', 'm_alt_r_numOper'
+      ], 'm_alt_nomeFornitore', 'm_alt_noteFornitura');
+    }
+
+    // MODALE DETTAGLIO
+    function apriModalVisualizza(item) {
+      if (!item) return;
+      let titolo = `⚙️ ${item.codice}`;
+      if (item.livello === 0) titolo = `📦 ${item.codice} (Codice Principale)`;
+      else if (item.isAlternativa) titolo = `🔀 [${item.tagAlternativa}] Variante di ${item.codiceBase}`;
+
+      document.getElementById('v_titolo').innerText = titolo;
+      document.getElementById('v_codice').innerText = item.codice || '-';
+      document.getElementById('v_reparto').innerText = item.reparto || '-';
+      document.getElementById('v_descrizione').innerText = item.descrizione || '-';
+      document.getElementById('v_attrezzature').innerText = item.attrezzature || '-';
+      document.getElementById('v_note_componente').innerText = item.noteComponente || '-';
+      document.getElementById('v_tipo_fornitura').innerText = item.tipoFornitura || 'Interno (Produzione)';
+      document.getElementById('v_nome_fornitore').innerText = item.nomeFornitore || '-';
+      document.getElementById('v_note_fornitura').innerText = item.noteFornitura || '-';
+      document.getElementById('v_udm_badge').innerText = item.udmTempo || 'Unità per 1 ora';
+
+      const infoBar = document.getElementById('v_ultima_info_bar');
+      if (item.u_data || item.u_lotto) {
+        const pezzi = [];
+        if (item.u_data) pezzi.push(`<strong>Data ultima rilevazione:</strong> ${item.u_data}`);
+        if (item.u_lotto) pezzi.push(`<strong>N° ODP:</strong> ${item.u_lotto}`);
+        infoBar.innerHTML = '🆕 ' + pezzi.join(' &nbsp;|&nbsp; ');
+        infoBar.style.display = 'block';
+      } else {
+        infoBar.style.display = 'none';
+      }
+
+      const valOrDash = (v) => (v !== '' && v !== undefined && v !== null) ? v : '-';
+      document.getElementById('v_c_cdl').innerText = item.c_cdl || '-';
+      document.getElementById('v_c_tmpMan').innerText = valOrDash(item.c_tmpMan);
+      document.getElementById('v_c_tmpMac').innerText = valOrDash(item.c_tmpMac);
+      document.getElementById('v_c_tmpAttr').innerText = valOrDash(item.c_tmpAttr);
+      document.getElementById('v_c_numAttr').innerText = valOrDash(item.c_numAttr);
+      document.getElementById('v_c_numOper').innerText = valOrDash(item.c_numOper);
+
+      document.getElementById('v_r_cdl').innerText = item.r_cdl || '-';
+      document.getElementById('v_r_tmpMan').innerText = valOrDash(item.r_tmpMan);
+      document.getElementById('v_r_tmpMac').innerText = valOrDash(item.r_tmpMac);
+      document.getElementById('v_r_tmpAttr').innerText = valOrDash(item.r_tmpAttr);
+      document.getElementById('v_r_numAttr').innerText = valOrDash(item.r_numAttr);
+      document.getElementById('v_r_numOper').innerText = valOrDash(item.r_numOper);
+
+      document.getElementById('v_u_cdl').innerText = item.u_cdl || '-';
+      document.getElementById('v_u_tmpMan').innerText = valOrDash(item.u_tmpMan);
+      document.getElementById('v_u_tmpMac').innerText = valOrDash(item.u_tmpMac);
+      document.getElementById('v_u_tmpAttr').innerText = valOrDash(item.u_tmpAttr);
+
+      const modal = document.getElementById('modalVisualizza');
+      if (modal) { modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+    }
+
+    function chiudiTuttiIModal() {
+      document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+      document.body.style.overflow = 'auto';
+    }
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') chiudiTuttiIModal(); });
+
+    function toggleFasiCiclo(codice, event) {
+      if (event) event.stopPropagation();
+      const k = String(codice).trim();
+      if (fasiAperte.has(k)) fasiAperte.delete(k);
+      else fasiAperte.add(k);
+      filtraDati();
+    }
+
+    function cambiaDivisione(divisione) {
+      if (divisioneAttiva === divisione) return;
+      divisioneAttiva = divisione;
+
+      ['btnPlantEuroslot', 'btnPlantEurotranciatura', 'btnPlantAlcast'].forEach(id => {
+        document.getElementById(id)?.classList.remove('active');
+      });
+      if (divisione === 'EUROSLOT') document.getElementById('btnPlantEuroslot')?.classList.add('active');
+      else if (divisione === 'EUROTRANCIATURA') document.getElementById('btnPlantEurotranciatura')?.classList.add('active');
+      else if (divisione === 'ALCAST') document.getElementById('btnPlantAlcast')?.classList.add('active');
+
+      rigaSelezionataIndex = null;
+      gruppiChiusi.clear();
+      alternativeAperte.clear();
+      fasiAperte.clear();
+      isPrimoCaricamento = true;
+
+      ['btnAggiungiFiglio', 'btnAggiungiFase', 'btnAggiungiAlternativa', 'btnModificaRiga'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.disabled = true;
+      });
+
+      popolaSelectReparti();
+      document.getElementById('tbodyElenco').innerHTML = `<tr><td colspan="15" style="text-align: center; padding: 24px; color: #5f6368;">Caricamento dati ${divisione} in corso...</td></tr>`;
+      caricaDatiDatabase();
+    }
+
+    // CALCOLATORE UDM
+    function apriCalcolatoreUdM() {
+      const modal = document.getElementById('modalCalcolatoreUdM');
+      if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('calc_pzh')?.focus(), 50);
+      }
+    }
+
+    function calcolaDaPzOra() {
+      const pzOra = parseFloat(document.getElementById('calc_pzh').value);
+      if (!pzOra || pzOra <= 0) {
+        document.getElementById('calc_mh').value = '';
+        aggiornaEquivalenzeCalc(null);
+        return;
+      }
+      document.getElementById('calc_mh').value = Math.round((pzOra / 1000) * 100) / 100;
+      aggiornaEquivalenzeCalc(pzOra);
+    }
+
+    function calcolaDaMillesimiOra() {
+      const mh = parseFloat(document.getElementById('calc_mh').value);
+      if (!mh || mh <= 0) {
+        document.getElementById('calc_pzh').value = '';
+        aggiornaEquivalenzeCalc(null);
+        return;
+      }
+      const pzOra = mh * 1000;
+      document.getElementById('calc_pzh').value = Math.round(pzOra);
+      aggiornaEquivalenzeCalc(pzOra);
+    }
+
+    function aggiornaEquivalenzeCalc(pzOra) {
+      if (!pzOra || pzOra <= 0) {
+        ['calc_res_sec', 'calc_res_mmin', 'calc_res_ch', 'calc_res_min'].forEach(id => document.getElementById(id).innerText = '-');
+        return;
+      }
+      document.getElementById('calc_res_sec').innerText = (Math.round((3600 / pzOra) * 1000) / 1000) + ' s/pz';
+      document.getElementById('calc_res_mmin').innerText = (Math.round((pzOra / 60) * 10) / 10) + ' pz/min';
+      document.getElementById('calc_res_ch').innerText = (Math.round((pzOra / 100) * 10) / 10) + ' ch';
+      document.getElementById('calc_res_min').innerText = (Math.round((60 / pzOra) * 10000) / 10000) + ' min/pz';
+    }
+
+    function copiaValoreCalc(idInput) {
+      const el = document.getElementById(idInput);
+      if (!el || !el.value) return;
+      navigator.clipboard.writeText(el.value).then(() => alert(`Valore "${el.value}" copiato negli appunti!`));
+    }
+
+    // CLONAZIONE IN ALTRO CODICE PRINCIPALE
+    function apriModalClonaInPadreDaModale() {
+      if (rigaSelezionataIndex === null) return;
+      chiudiModal('modalModifica');
+      avviaModalClonazione([rigaSelezionataIndex]);
+    }
+
+    function apriModalClonaInPadre() {
+      const chks = Array.from(document.querySelectorAll('.chk-stampa:checked'));
+      if (chks.length > 0) {
+        avviaModalClonazione(chks.map(c => parseInt(c.getAttribute('data-rowindex'), 10)));
+      } else if (rigaSelezionataIndex !== null) {
+        avviaModalClonazione([rigaSelezionataIndex]);
+      } else {
+        alert("Seleziona almeno una casella di controllo oppure clicca sulla riga che vuoi copiare.");
+      }
+    }
+
+    function avviaModalClonazione(indiciRighe) {
+      righeDaClonareAttive = indiciRighe;
+      listaRadiciDisponibili = databaseDati.filter(d => d.livello === 0);
+      if (listaRadiciDisponibili.length === 0) { alert("Nessun codice principale trovato nel database."); return; }
+
+      const txtCerca = document.getElementById('txtCercaPadreDestinazione');
+      if (txtCerca) txtCerca.value = '';
+      popolaOpzioniPadre(listaRadiciDisponibili);
+
+      const lbl = document.getElementById('lblDettaglioClona');
+      if (righeDaClonareAttive.length === 1) {
+        const item = trovaItemPerRowIndex(righeDaClonareAttive[0]);
+        lbl.textContent = item ? `1 componente (${item.codice})` : '1 componente';
+      } else {
+        lbl.textContent = `${righeDaClonareAttive.length} componenti selezionati`;
+      }
+
+      const m = document.getElementById('modalClonaPadre');
+      if (m) { m.style.display = 'flex'; document.body.style.overflow = 'hidden'; setTimeout(() => txtCerca?.focus(), 60); }
+    }
+
+    function popolaOpzioniPadre(elenco) {
+      const select = document.getElementById('selDestinazionePadre');
+      if (!select) return;
+      select.innerHTML = '';
+      elenco.forEach((r, idx) => {
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify({ idGruppo: r.idGruppo, codice: r.codice });
+        opt.textContent = `📦 ${r.codice} — ${r.descrizione || 'Senza descrizione'}`;
+        if (idx === 0) opt.selected = true;
+        select.appendChild(opt);
+      });
+      const lblInfo = document.getElementById('lblInfoFiltroPadre');
+      if (lblInfo) lblInfo.textContent = `${elenco.length} codici trovati.`;
+    }
+
+    function filtraDestinazioniPadre() {
+      const query = (document.getElementById('txtCercaPadreDestinazione').value || '').trim().toLowerCase();
+      if (!query) { popolaOpzioniPadre(listaRadiciDisponibili); return; }
+      const filtrati = listaRadiciDisponibili.filter(r =>
+        String(r.codice || '').toLowerCase().includes(query) || String(r.descrizione || '').toLowerCase().includes(query)
+      );
+      popolaOpzioniPadre(filtrati);
+    }
+
+    async function confermaClonaInPadre() {
+      if (!righeDaClonareAttive || righeDaClonareAttive.length === 0) return;
+      const selVal = document.getElementById('selDestinazionePadre').value;
+      if (!selVal) return;
+
+      const targetInfo = JSON.parse(selVal);
+      const btnConferma = document.getElementById('btnConfermaClona');
+      if (btnConferma) { btnConferma.innerText = "⏳ Copia in corso..."; btnConferma.disabled = true; }
+
+      try {
+        const prefix = MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES';
+        const targetDocId = `${prefix}_${targetInfo.codice}`;
+        const targetRef = doc(db, "cicli", targetDocId);
+        const targetSnap = await getDoc(targetRef);
+        if (!targetSnap.exists()) throw new Error("Codice di destinazione non trovato.");
+        const targetDoc = targetSnap.data();
+        if (!Array.isArray(targetDoc.righe)) targetDoc.righe = [];
+
+        for (const rIdx of righeDaClonareAttive) {
+          const item = trovaItemPerRowIndex(rIdx);
+          if (!item) continue;
+          const srcSnap = await getDoc(doc(db, "cicli", item._docId));
+          if (!srcSnap.exists()) continue;
+          const srcDoc = srcSnap.data();
+          if (!srcDoc.righe || !srcDoc.righe[item._rigaIdx]) continue;
+
+          const copiaRiga = JSON.parse(JSON.stringify(srcDoc.righe[item._rigaIdx]));
+          copiaRiga.n = targetInfo.idGruppo;
+          if (!copiaRiga.codProduzione) copiaRiga.codProduzione = item.codice;
+          targetDoc.righe.push(copiaRiga);
+        }
+
+        await setDoc(targetRef, targetDoc);
+        await registraEventoStorico("CLONAZIONE", targetInfo.idGruppo, targetInfo.codice, `[${prefix}] Copiati ${righeDaClonareAttive.length} componenti in ${targetInfo.codice}`);
+
+        chiudiModal('modalClonaPadre');
+        document.querySelectorAll('.chk-stampa').forEach(c => c.checked = false);
+        const chkAll = document.getElementById('chkSelectAll');
+        if (chkAll) chkAll.checked = false;
+
+        gruppiChiusi.delete(String(targetInfo.idGruppo));
+        await caricaDatiDatabase();
+      } catch (err) {
+        alert("Errore durante la copia: " + err.message);
+      } finally {
+        if (btnConferma) { btnConferma.innerText = "Conferma Copia"; btnConferma.disabled = false; }
+      }
+    }
+
+    // Esposizione funzioni su window per gli handler HTML
+    Object.assign(window, {
+      cambiaDivisione, cambiaVista, filtraDati, espandiTuttiGruppi, comprimiTuttiGruppi,
+      apriModalNuovoAlbero, apriModalSottoComponente, apriModalAlternativa, apriModalAggiungiFase,
+      apriModalModifica, apriCalcolatoreUdM, apriModalClonaInPadre, esportaPdfAlberoCorrente,
+      toggleSelezionaTutti, caricaStorico, filtraStorico, chiudiModal,
+      gestisciCampiEsterni, gestisciCampiEsterniRadice, gestisciCampiEsterniSotto, gestisciCampiEsterniAlt,
+      promptNuovoFornitore, includiUltimaNellaMedia, eliminaRigaSelezionata, apriModalSposta,
+      apriModalClonaInPadreDaModale, salvaDati, confermaSalvaNuovoAlbero, confermaSalvaFiglio,
+      confermaSalvaAlternativa, confermaSpostaNodo, calcolaDaPzOra, calcolaDaMillesimiOra,
+      copiaValoreCalc, filtraDestinazioniPadre, confermaClonaInPadre,
+      toggleGruppo, toggleAlternativeCodice, toggleFasiCiclo
+    });
+  </script>
+</body>
+</html>
