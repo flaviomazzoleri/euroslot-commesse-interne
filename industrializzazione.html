@@ -280,6 +280,11 @@
     }
     table.tbl td { padding: 8px 10px; border: 1px solid #e2e8f0; }
 
+    .bom-box { border: 2px solid var(--primary); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+    .bom-head { background: var(--primary); color: #fff; padding: 10px 14px; font-weight: 800; font-size: 0.84rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .bom-box-alt { border-color: #b45309; }
+    .bom-head-alt { background: #b45309; }
+
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -303,7 +308,7 @@
       display: flex;
       flex-direction: column;
     }
-    .modal-box-lg { max-width: 840px; }
+    .modal-box-lg { max-width: 860px; }
     .modal-box-md { max-width: 680px; }
 
     .modal-head {
@@ -396,7 +401,7 @@
           <div id="step1" class="step-panel">
             <div id="bannerRichiestaProgetto" class="banner-empty">
               <h2>Nessun progetto attivo</h2>
-              <p>Per iniziare a configurare i componenti e sbloccare le funzioni dell'applicativo, devi prima creare o aprire la cartella del progetto.</p>
+              <p>Per iniziare a configurare i componenti e sbloccare le funzioni dell'applicativo, devi prima creare o aprire il progetto.</p>
               <button type="button" onclick="apriModaleProgetto()" class="btn btn-primary" style="padding:12px 24px;font-size:0.95rem;">
                 + Inizia Nuovo Progetto
               </button>
@@ -404,7 +409,7 @@
 
             <div id="headerProgettoAttivo" class="project-header-bar hidden">
               <div>
-                <div class="project-tag">Progetto Attivo (Cartella / Firestore)</div>
+                <div class="project-tag">Progetto Attivo (Firestore)</div>
                 <div id="displayProgettoNome" class="project-main-title">---</div>
               </div>
               <div class="project-right-meta">
@@ -673,7 +678,7 @@
           <div id="step3" class="step-panel hidden">
             <div style="border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:16px;">
               <h2 class="section-heading" style="font-size:1.05rem;">Step 3: Distinta Base (BOM)</h2>
-              <p class="section-sub">Associa le materie prime e i semilavorati ai componenti di progetto</p>
+              <p class="section-sub">Distinta base sdoppiata per varianti, altezze pacco, coprodotti, rese e scarti</p>
             </div>
             <div id="containerDistinte"></div>
             <div style="display:flex;justify-content:space-between;margin-top:18px;padding-top:12px;border-top:1px solid var(--border);">
@@ -810,7 +815,7 @@
       <div class="modal-foot">
         <button type="button" onclick="chiudiModaleProgetto()" class="btn btn-light">Annulla</button>
         <button type="button" onclick="creaProgettoEdrive()" class="btn btn-primary">
-          <span id="btnTextProgetto">Crea e Genera Cartella</span>
+          <span id="btnTextProgetto">Crea e Apri Progetto</span>
         </button>
       </div>
     </div>
@@ -848,7 +853,7 @@
       <div class="modal-head">
         <div>
           <h3>⚙ Configuratore Parametrico Codice</h3>
-          <p>Genera il codice a 15 cifre selezionando i parametri</p>
+          <p>Genera il codice a 15 cifre selezionando i parametri e calcolando il progressivo</p>
         </div>
         <button type="button" onclick="chiudiConfiguratore()" class="modal-x">&times;</button>
       </div>
@@ -892,7 +897,7 @@
           <div id="boxPasso" class="hidden">
             <label class="lbl" for="cfgPasso">Passo Tranciatura (mm)</label>
             <div style="display:flex;gap:6px;">
-              <input type="number" step="0.01" id="cfgPasso" class="inp mono" placeholder="es. 234.39" />
+              <input type="number" step="0.01" id="cfgPasso" class="inp mono" placeholder="es. 234.39" oninput="aggiornaCalcoloCodice()" />
               <button type="button" onclick="apriCalcolatoreSegmenti(event)" class="btn btn-emerald" style="padding:6px 10px;">🧮</button>
             </div>
           </div>
@@ -903,6 +908,13 @@
           <div id="boxLavorazione">
             <label id="lblLavorazione" class="lbl" for="cfgLavorazione">Impaccaggio / Lav. *</label>
             <select id="cfgLavorazione" class="inp" onchange="aggiornaCalcoloCodice()"><option value="0">-- Seleziona --</option></select>
+            <div id="boxSchemaAcc" class="hidden" style="margin-top:8px;">
+              <label class="lbl" for="cfgSchemaAcc" style="color:#b45309;">Schema Codifica *</label>
+              <select id="cfgSchemaAcc" class="inp inp-amber" onchange="document.getElementById('cfgProg').value='..'; aggiornaCalcoloCodice()">
+                <option value="NEW">Nuova (Pref + Q1 + Prog + A + Q2 + Mat)</option>
+                <option value="OLD">Vecchia (Pref + Q1 + Q2 + A + Prog + Mat)</option>
+              </select>
+            </div>
           </div>
           <div id="boxProg">
             <label id="lblProg" class="lbl" for="cfgProg">Progressivo *</label>
@@ -1101,6 +1113,42 @@
     let variantiFiltrate = [];
     let currentUser = null;
 
+    const DATI_CICLI = {
+      operazioni: [
+        "Tranciatura", "Punzonatura", "Saldatura", "Controllo Qualità",
+        "Impaccaggio", "Tornitura", "Lavorazione Manuale",
+        "Pressofusione", "Alberatura", "Smaterozzatura", "Brocciatura",
+        "Rilavorazione", "Piegatura", "Chiodatura", "Rivettatura"
+      ],
+      umTempi: [
+        { val: "0", label: "0 - Ore" },
+        { val: "1", label: "1 - Decimi di ora" },
+        { val: "2", label: "2 - Centesimi di ora" },
+        { val: "3", label: "3 - Millesimi di ora" },
+        { val: "4", label: "4 - Decimillesimi di ora" },
+        { val: "M", label: "M - Minuti" },
+        { val: "L", label: "L - Ore per un lotto" },
+        { val: "U", label: "U - Unità per 1 ora" }
+      ],
+      cdl: {
+        "Tranceria Euroslot": ["TE24 - Trancia 130 t", "TE25 - Trancia 100 t autobraccio", "TE33 - Trancia 500 t", "TE39 - Trancia MPC 400 t Mossini", "TE40 - Trancia MPC 500 t Mossini", "TE47 - Trancia IMV 630 t", "TE52 - Trancia ROVETTA 400 t", "TE56 - Trancia IMV 800 t", "TE57 - Trancia IMV 315 t", "TE66 - Trancia Mueller 200 t", "TE68 - Trancia Schuler 315 t", "TE69 - Trancia Mossini 200 t", "TELM - Lavorazione manuale"],
+        "Punzonatura Euroslot": ["PZ02 - 4t Manuale Schuler", "PZ03 - 6t Manuale Schuler", "PZ27 - 16t Semiautomatica MW", "PZ28 - 4t Automatica MW", "PZ29 - 4t Automatica MW", "PZ30 - 4t Automatica Tandem MW Rt", "PZ31 - 4t Automatica Tandem MW St", "PZ32 - 8t Semiautomatica MW", "PZ34 - 7t Manuale MW", "PZ35 - 7t Manuale Schuler", "PZ42 - 20t Automatica", "PZ43 - 20t Manuale Schuler", "PZ46 - 20t Manuale Galbiati", "PZ49 - 20t Manuale Galbiati", "PZ58 - 20t Manuale MW", "PZ60 - 8t Manuale Schuler", "PZ61 - 4t Manuale MW", "PZ62A - 8t Automatica Tandem Schuler", "PZ62B - 8t Automatica Tandem Schuler", "PZ63A - 4t Automatica Tandem MW", "PZ63B - 4t Automatica Tandem MW", "PZ65 - 8t Automatica Schuler", "PZLM - Lavorazione manuale"],
+        "Impaccaggio ES x ET": ["S11 - Saldatrice Tecnologie Applicate", "S12 - Saldatrice STILLMEC", "S23 - Saldatrice DEMA", "S26 - Saldatrice Nuova Statec", "S27 - Saldatrice Nuova Statec", "S28 - Saldatrice DEMA 2"],
+        "Impaccaggio Euroslot": ["CF01 - Confezionamento Manuale", "F001 - Forno LEM statico 2800-05", "F002 - Forno LEM statico 2300-07", "F004 - Forno VESTAS", "PI01 - Pressa 40 t", "PI02 - Pressa 100 t SICMI", "PI03 - Pressa 150 t SICMI", "PI04 - Pressa 160 Ton Graffatrice-Matra", "PI05 - Pressa 150 Ton SICMI Incolonnata", "SE01 - Saldatrice Orizzontale", "SE02 - Saldatrice ROBOT Fanuc", "SE03 - Saldatrice DEMA", "SM01 - Saldatura manuale BOX1", "SM02 - Saldatura manuale BOX2", "TN05 - Tornio URUS", "TN06 - Tornio Rivol", "TN07 - Tornio RJASAN", "TN08 - Tornio Wagner"],
+        "Controllo Qualità": ["CP01 - Stazione controllo pacchi", "OGP1 - OGP SVC15502703", "OPQ1 - ZEISS 110390"],
+        "Alberatura Alcast": ["L01 - Linea Guitti"],
+        "Pressofusione Alcast": ["IM01 - Impaccaggio Alcast", "PF01 - IP 400-X32 1202", "PF02 - IP 550-SC 2762", "PF03 - Buler BU 400 207", "PF04 - IP 550 911", "PF05 - IDRA 560 7055", "PF06 - MAICO TST-700", "PF07 - Far Presse F-550 - 233", "PF08 - Idra OL 420 PRP 6742", "PF09 - Weingartner GDK320 - 561", "PF10 - Idra 420 - 3284", "PF11 - Maico TST 450 - 698", "PF12 - Italpresse M300 - 910", "PF13 - Idra OL 560 PRP - 7087", "PF14 - Far Presse F600 EXPL600 - 0200", "PF17 - Italpresse IP 550 SC - 2762", "PF18 - Italpresse A1000 - 291", "PF19 - TCS Rotorone 500 - P0021M", "PF21 - TCS Rotorone 350 - 3753", "PF22 - TCS Rotorone 500 - 1", "PF23 - TCS Megal 1000 - 3704", "PF24 - TCS Rotorone 2000 - 11-08", "PF25 - Idra OL 560 - 7655", "PF26 - Far Presse F700 - 0113", "PF27 - Maico GKL 750 Hybrid 1516", "PF28 - MAICO 700 - HYBRID", "PF29 - MAICO 700 - HYBRID", "PF30 - MAICO 750 - HYBRID", "PF31 - IP 550", "PF32 - MAICO 750 - HYBRID", "SMA01 - Smaterozzatrice automatica 1", "SMA06 - Smaterozzatrice Vortice", "SMA07 - Smaterozzatrice 7", "SMA08 - Smaterozzatrice 8", "SMA09 - Smaterozzatrice 9", "SMA10 - Smaterozzatrice 10", "SMA11 - Smaterozzatrice 11", "SMA14 - Smaterozzatrice 14"],
+        "Rilavorazioni Alcast": ["BRO01 - Brocciatrice TCS", "BRO02 - Brocciatrice isola robot", "BRO03 - Brocciatrice manuale", "BRO04 - Brocciatrice automatica", "RL01 - Rilavorazioni post pressofusione"]
+      }
+    };
+
+    const SPESS_MAP = {
+      "0": 0.35, "1": 0.50, "2": 0.65, "3": 0.70, "4": 0.25, "5": 1.00, "6": 1.50, "7": 2.00,
+      "8": 2.50, "9": 3.00, "A": 4.00, "B": 5.00, "C": 6.00, "D": 25.00, "E": 8.00, "F": 9.00,
+      "G": 10.00, "H": 1.20, "I": 12.00, "L": 0.30, "N": 15.00, "U": 17.00, "V": 35.00, "K": 40.00,
+      "X": 0.20, "Y": 0.27, "R": 18.00
+    };
+
     window.showToast = function (msg) {
       const el = document.getElementById("toast");
       if (!el) return;
@@ -1115,6 +1163,81 @@
 
     window.cleanDocId = function (s) {
       return String(s || "").trim().toUpperCase().replace(/\//g, "_");
+    };
+
+    // Calcolo automatico progressivo prodotto dall'archivio
+    window.calcolaProgressivoLocale = function (codiceSimulato) {
+      const codUp = String(codiceSimulato || "").trim().toUpperCase();
+      if (!codUp) return "00";
+      const iniziale = codUp.charAt(0);
+      const ottavoDigit = codUp.length >= 9 ? codUp.charAt(8) : "";
+      const isRotoreODisco = ["R", "G", "D", "E", "P", "H"].includes(iniziale);
+      const eccezioniClonaProg = ["R"];
+      const deveClonareProg = isRotoreODisco && eccezioniClonaProg.includes(ottavoDigit);
+
+      let chiave = codUp.substring(0, 8);
+      let idxProg = 9;
+      let minLen = 13;
+      let isNastro = false;
+      let isFoglio = false;
+      let cifreProg = 2;
+
+      if (iniziale === "N" || iniziale === "L") {
+        chiave = codUp.substring(0, 5);
+        idxProg = 5;
+        minLen = 10;
+        isNastro = true;
+        cifreProg = 1;
+      } else if (iniziale === "M") {
+        chiave = codUp.substring(0, 5);
+        idxProg = 6;
+        minLen = 12;
+        isFoglio = true;
+      }
+
+      const allCodes = new Set(Object.keys(prodottiArchivioMap));
+      componentiProgetto.forEach((c) => { if (c.codice) allCodes.add(cleanDocId(c.codice)); });
+
+      const usati = [];
+      let maxFound = -1;
+      allCodes.forEach((cDb) => {
+        if (cDb.startsWith(chiave) && cDb.length >= minLen) {
+          const val = isNastro
+            ? parseInt(cDb.substring(idxProg, idxProg + 1), 10)
+            : parseInt(cDb.substring(idxProg, idxProg + 2), 10);
+          if (!isNaN(val)) {
+            usati.push(val);
+            if (val > maxFound) maxFound = val;
+          }
+        }
+      });
+
+      let nextVal = 0;
+      if (deveClonareProg && maxFound >= 0) {
+        nextVal = maxFound;
+      } else {
+        while (usati.includes(nextVal)) nextVal++;
+      }
+      return cifreProg === 1 ? String(nextVal) : String(nextVal).padStart(2, "0");
+    };
+
+    // Calcolo automatico progressivo attrezzatura H terzista
+    window.calcolaProgressivoHLocale = function (codiceSimulato) {
+      const chiave = String(codiceSimulato || "").substring(0, 7).toUpperCase();
+      const allAttr = new Set(Object.keys(attrezzatureProgetto));
+      componentiProgetto.forEach((c) => {
+        (c.tuttiStampi || []).forEach((s) => { if (s) allAttr.add(cleanDocId(s)); });
+      });
+      const usati = [];
+      allAttr.forEach((cod) => {
+        if (cod.startsWith(chiave) && cod.length >= 11) {
+          const v = parseInt(cod.substring(7, 11), 10);
+          if (!isNaN(v)) usati.push(v);
+        }
+      });
+      let nextV = 1;
+      while (usati.includes(nextV)) nextV++;
+      return String(nextV).padStart(4, "0");
     };
 
     window.cambiaStep = function (stepIndex) {
@@ -1463,6 +1586,7 @@
       document.getElementById("cfgH").value = "";
       document.getElementById("cfgProg").value = "..";
       document.getElementById("cfgCodMateriale").value = "____";
+      document.getElementById("boxSchemaAcc").classList.add("hidden");
       document.getElementById("anteprimaCodice").textContent = "_______________";
       document.getElementById("modalConfiguratore").classList.remove("hidden");
     };
@@ -1544,6 +1668,7 @@
       const macro = document.getElementById("cfgMacro").value;
       const tipo = document.getElementById("cfgTipo").value;
       const selLav = document.getElementById("cfgLavorazione");
+      const boxSchema = document.getElementById("boxSchemaAcc");
       selLav.innerHTML = '<option value="0">0 - Nessuna / Standard</option>';
 
       if (tipo === "A" || macro === "ACC") {
@@ -1551,8 +1676,10 @@
         [["B","Bussola"],["G","Graffa"],["T","Tirante"],["C","Chiodo"],["P","Ponticello"],["A","Barra"],["D","Distanziale"],["E","Perno"]].forEach(([v, txt]) => {
           selLav.innerHTML += `<option value="${v}">${v} - ${txt}</option>`;
         });
+        if (boxSchema) boxSchema.classList.remove("hidden");
         return;
       }
+      if (boxSchema) boxSchema.classList.add("hidden");
 
       let catLav = "";
       if (macro === "DIS") catLav = "Chiavette";
@@ -1564,7 +1691,28 @@
           selLav.innerHTML += `<option value="${l[1]}">${l[1]} - ${l[2]}</option>`;
         });
       }
+      filtraLavorazioniPerTipo();
     };
+
+    function filtraLavorazioniPerTipo() {
+      const macro = document.getElementById("cfgMacro").value;
+      const tipo = document.getElementById("cfgTipo").value;
+      const selLav = document.getElementById("cfgLavorazione");
+      if (!selLav || macro === "ACC" || tipo === "A") return;
+
+      for (let i = 0; i < selLav.options.length; i++) {
+        const val = selLav.options[i].value;
+        const isNum = !isNaN(val) && val.trim() !== "";
+        if (tipo === "Z" || tipo === "X") {
+          const ok = ["0", "_", "T", "X", "P", "D", "N"].includes(val) || isNum;
+          selLav.options[i].hidden = !ok;
+        } else if (macro === "DIS" || ["R", "G", "D", "E", "P", "H"].includes(tipo)) {
+          selLav.options[i].hidden = false;
+        } else {
+          selLav.options[i].hidden = (isNum && val !== "0");
+        }
+      }
+    }
 
     function padNum(val, len) {
       if (!val || String(val).trim() === "") return "_".repeat(len);
@@ -1575,19 +1723,27 @@
     window.aggiornaCalcoloCodice = function () {
       const macro = document.getElementById("cfgMacro").value;
       const tipo = document.getElementById("cfgTipo").value || "_";
+      const isNastro = (tipo === "N" || tipo === "L");
       const q1 = document.getElementById("cfgQuota1").value;
       const q2 = document.getElementById("cfgQuota2").value;
       const h = document.getElementById("cfgH").value;
       const lav = document.getElementById("cfgLavorazione").value || "_";
       const mat = document.getElementById("cfgCodMateriale").value || "____";
-      let prog = (document.getElementById("cfgProg").value || "").trim().toUpperCase();
-      if (!prog || prog === "." || prog === "..") prog = "00";
-      else if (prog.length === 1) prog = "0" + prog;
+
+      const progDefault = isNastro ? "_" : "__";
+      let progInput = (document.getElementById("cfgProg").value || "").trim().toUpperCase();
+      let prog = progDefault;
+      if (progInput && progInput !== "." && progInput !== "..") {
+        prog = isNastro ? progInput.slice(-1) : (progInput.length === 1 ? "0" + progInput : progInput.slice(-2));
+      }
 
       let cod = "_______________";
       if (tipo === "A" || macro === "ACC") {
         const pref = (tipo === "A" || tipo === "Z") ? tipo : "A";
-        cod = `${pref}${padNum(q1, 4)}${prog}A${padNum(q2, 3)}${mat}`;
+        const schema = document.getElementById("cfgSchemaAcc")?.value || "NEW";
+        cod = schema === "OLD"
+          ? `${pref}${padNum(q1, 4)}${padNum(q2, 3)}A${prog}${mat}`
+          : `${pref}${padNum(q1, 4)}${prog}A${padNum(q2, 3)}${mat}`;
       } else if (macro === "LAM" || macro === "DIS") {
         cod = `${tipo}${padNum(q1, 4)}${padNum(q2, 3)}${lav}${prog}${mat}`;
       } else if (macro === "PAC") {
@@ -1598,14 +1754,14 @@
       } else if (macro === "FOG") {
         cod = `${tipo}${padNum(q1, 4)}0${prog}${mat}`;
       }
-      document.getElementById("anteprimaCodice").textContent = cod;
-    };
 
-    const SPESS_MAP = {
-      "0": 0.35, "1": 0.50, "2": 0.65, "3": 0.70, "4": 0.25, "5": 1.00, "6": 1.50, "7": 2.00,
-      "8": 2.50, "9": 3.00, "A": 4.00, "B": 5.00, "C": 6.00, "D": 25.00, "E": 8.00, "F": 9.00,
-      "G": 10.00, "H": 1.20, "I": 12.00, "L": 0.30, "N": 15.00, "U": 17.00, "V": 35.00, "K": 40.00,
-      "X": 0.20, "Y": 0.27, "R": 18.00
+      document.getElementById("anteprimaCodice").textContent = cod;
+
+      const radiceSenzaProg = cod.replace(progDefault, "");
+      if (!radiceSenzaProg.includes("_") && prog === progDefault) {
+        const calcProg = calcolaProgressivoLocale(cod);
+        document.getElementById("cfgProg").value = calcProg;
+      }
     };
 
     window.popolaMatFam = function () {
@@ -1798,15 +1954,22 @@
       }
       document.getElementById("codiceProdotto").value = cod;
       const selTipo = document.getElementById("cfgTipo");
-      const nomeTipo = selTipo.options[selTipo.selectedIndex]?.text.split("[")[0].trim() || "Componente";
+      const nomeTipo = (selTipo.options[selTipo.selectedIndex]?.text.split("[")[0].trim() || "Componente")
+        .replace(/Lamierino/gi, "Lam.").replace(/Ferro\/Acciaio/gi, "").trim();
       const q1 = document.getElementById("cfgQuota1").value;
       const q2 = document.getElementById("cfgQuota2").value;
+      const lungh = document.getElementById("cfgLunghezza").value;
       const h = document.getElementById("cfgH").value;
       const cave = document.getElementById("inputCave").value.trim();
       const strCave = cave ? ` ${cave}C` : "";
       const macro = document.getElementById("cfgMacro").value;
+
       let descr = `${nomeTipo} Ø${q1 || "0"}${q2 ? "x" + q2 : ""}${strCave}`;
       if (macro === "PAC") descr = `${nomeTipo} Ø${q1 || "0"}${q2 ? "x" + q2 : ""} H${h || "0"}mm${strCave}`;
+      else if (macro === "DIS") descr = `Disco Ø${q1 || "0"}x${q2 || "0"} 0CH`;
+      else if (macro === "FOG") descr = `Foglio ${q1 || "0"}x${lungh || "0"}`;
+      else if (macro === "NAS") descr = `Nastro ${q1 || "0"}mm`;
+
       document.getElementById("descrizione").value = descr.trim();
       chiudiConfiguratore();
     };
@@ -1909,16 +2072,26 @@
         c.innerHTML = `
           <div><label class="lbl">Proprietà (Dig 1) *</label><select id="cfgProprietaStampo" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="C">C - Cliente</option><option value="E">E - Euroslot</option></select></div>
           <div><label class="lbl">Tipo Stampo (Dig 2) *</label><select id="cfgTipoStampo" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="D">D - Tranciatura disco</option><option value="B">B - Tranciatura blocco</option><option value="T">T - Tranciatura passo</option><option value="P">P - Punzonatura</option><option value="R">R - Ripresa</option><option value="S">S - Pressofusione</option><option value="M">M - Montanti</option><option value="K">K - Kit Punzonatura</option></select></div>
-          <div><label class="lbl">Dimensione / Rif. *</label><input type="text" id="stDimensione" class="inp mono" placeholder="es. 0140" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="lbl">Ø / Rif. (4 cifre) *</label><input type="text" id="stDimensione" class="inp mono" maxlength="4" placeholder="es. 0140" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="lbl">Cliente (1 lett) *</label><input type="text" id="stCliente" class="inp mono" maxlength="1" placeholder="es. A" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="lbl">Ripetizione / Prog. *</label><input type="text" id="stRipetizione" class="inp mono" maxlength="1" placeholder="es. 1" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="lbl">Tipo / Foro / Acc. *</label><select id="stTipoDisco" class="inp" onchange="calcolaAnteprimaStampo()"><option value="S00">S00 - Statore 0/0</option><option value="R00">R00 - Rotore 0/0</option><option value="W00">W00 - ST+RT 0/0</option><option value="Z00">Z00 - Blocco 0/0</option></select></div>
         `;
       } else {
         const optsForn = listaFornitoriDb.map((f) => `<option value="${f}">${f}</option>`).join("");
         c.innerHTML = `
-          <div><label class="lbl">Tipo (Dig 1) *</label><select id="cfgTipoAttrezzatura" class="inp" onchange="calcolaAnteprimaStampo()"><option value="H">H - Impaccaggio / Spine</option><option value="K">K - Kit</option></select></div>
+          <div><label class="lbl">Tipo (Dig 1) *</label><select id="cfgTipoAttrezzatura" class="inp" onchange="onTipoAttrezzaturaChange()"><option value="">- Scegli -</option><option value="H">H - Impaccaggio / Spine</option><option value="K">K - Kit</option></select></div>
+          <div><label class="lbl">Origine / Cat. *</label><select id="cfgCategoriaAttrezzatura" class="inp" onchange="calcolaAnteprimaStampo()"><option value="INT">Interno / Standard</option><option value="TERZISTA">Terzista (14 cifre)</option></select></div>
           <div><label class="lbl">Fornitore / Rif. *</label><select id="hFornitoreSelect" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Seleziona -</option>${optsForn}</select></div>
           <div><label class="lbl">Ø / Quota *</label><input type="text" id="hDiametro" class="inp mono" placeholder="es. 090" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="lbl">Tipo Prodotto *</label><select id="hTipoProdotto" class="inp" onchange="calcolaAnteprimaStampo()"><option value="ST">ST</option><option value="RT">RT</option><option value="TG">TG</option><option value="SG">SG</option></select></div>
+          <div><label class="lbl">Lavorazione *</label><select id="hTipoLavorazione" class="inp" onchange="calcolaAnteprimaStampo()"><option value="S">S - Saldato</option><option value="B">B - Backlack</option><option value="N">N - Rilavorazione</option><option value="T">T - Brocciatura</option></select></div>
         `;
       }
+      calcolaAnteprimaStampo();
+    };
+
+    window.onTipoAttrezzaturaChange = function () {
       calcolaAnteprimaStampo();
     };
 
@@ -1928,20 +2101,35 @@
       if (macro === "STAMPO") {
         const p = document.getElementById("cfgProprietaStampo")?.value || "_";
         const t = document.getElementById("cfgTipoStampo")?.value || "_";
-        const d = (document.getElementById("stDimensione")?.value || "").padStart(4, "0").slice(0, 4);
-        cod = `${p}${t}${d || "____"}0000000`;
+        const dRaw = document.getElementById("stDimensione")?.value || "";
+        const d = dRaw ? dRaw.padStart(4, "0").slice(0, 4) : "____";
+        const cli = (document.getElementById("stCliente")?.value || "_").toUpperCase().slice(0, 1);
+        const rip = (document.getElementById("stRipetizione")?.value || "_").slice(0, 1);
+        const suff = document.getElementById("stTipoDisco")?.value || "S00";
+        cod = `${p}${t}${d}${cli}${rip}${suff}`;
       } else if (macro === "ATTREZZATURA") {
-        const t = document.getElementById("cfgTipoAttrezzatura")?.value || "_";
-        const f = (document.getElementById("hFornitoreSelect")?.value || "").substring(0, 3).toUpperCase().padEnd(3, "_");
-        const d = (document.getElementById("hDiametro")?.value || "").padStart(3, "0").slice(0, 3);
-        cod = `${t}${f}${d || "___"}0001STS`;
+        const tipo = document.getElementById("cfgTipoAttrezzatura")?.value || "_";
+        const cat = document.getElementById("cfgCategoriaAttrezzatura")?.value || "INT";
+        const forn = document.getElementById("hFornitoreSelect")?.value || "";
+        const sigla = forn ? forn.substring(0, 3).toUpperCase().padEnd(3, "_") : "___";
+        const diamRaw = document.getElementById("hDiametro")?.value || "";
+        const diam = diamRaw ? diamRaw.padStart(3, "0").slice(0, 3) : "___";
+        if (tipo === "H" && cat === "TERZISTA") {
+          const tProd = document.getElementById("hTipoProdotto")?.value || "__";
+          const tLav = document.getElementById("hTipoLavorazione")?.value || "_";
+          const base14 = `H${sigla}${diam}0001${tProd}${tLav}`;
+          const progReale = calcolaProgressivoHLocale(base14);
+          cod = base14.substring(0, 7) + progReale + base14.substring(11);
+        } else {
+          cod = `${tipo}${sigla}${diam}0001STS`;
+        }
       }
       document.getElementById("anteprimaCodiceStampo").textContent = cod;
     };
 
     window.applicaCodiceStampo = function () {
       const cod = document.getElementById("anteprimaCodiceStampo").textContent.trim();
-      if (cod.includes("_")) { alert("Completa i parametri dello stampo/attrezzatura."); return; }
+      if (cod.includes("_")) { alert("Compila tutti i parametri dello stampo/attrezzatura."); return; }
       aggiungiRigaStampoVuota(cod);
       chiudiConfiguratoreStampo();
     };
@@ -2011,13 +2199,18 @@
         componentiProgetto.push(compObj);
       }
 
+      prodottiArchivioMap[cleanDocId(codice)] = { codice, descrizione, peso: compObj.peso };
+      stampi.forEach((st) => {
+        if (!attrezzatureProgetto[st]) attrezzatureProgetto[st] = { codice: st, descrizione: "", commessa: "", rda: "", costruttore: "" };
+      });
+
       aggiornaTabellaRiepilogo();
       renderizzaDistinteBase();
       pulisciFormAnagrafica();
       showToast(`Salvato ${codice} nel progetto`);
     };
 
-    window.pulisciFormAnagrafica = function () {
+    function pulisciFormAnagrafica() {
       indiceInModifica = null;
       ["codiceProdotto","descrizione","pos","fase","codiceDisegno","noteCodifica","pesoLamierino","areaLamierino","inputCave","resaLaserInput","resaFoglioAggiuntivo"].forEach((id) => {
         const el = document.getElementById(id);
@@ -2032,9 +2225,9 @@
       document.getElementById("msgNessunStampo").classList.remove("hidden");
       const rStd = document.querySelector('input[name="tipoVariante"][value="S"]');
       if (rStd) { rStd.checked = true; toggleVariante("S"); }
-    };
+    }
 
-    window.aggiornaTabellaRiepilogo = function () {
+    function aggiornaTabellaRiepilogo() {
       const tbody = document.getElementById("tabellaProgettoCascata");
       if (!tbody) return;
       document.getElementById("titoloTabellaProgetto").textContent = document.getElementById("displayProgettoNome")?.textContent || "---";
@@ -2043,16 +2236,24 @@
         tbody.innerHTML = '<tr><td colspan="10" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessun componente aggiunto al riepilogo.</td></tr>';
         return;
       }
+
+      const contAlt = {};
       tbody.innerHTML = "";
       attivi.forEach((c) => {
         const idx = componentiProgetto.indexOf(c);
+        let varLabel = "S";
+        if (c.isAlternativa) {
+          const tgt = c.sostituisceComponente || "ALT";
+          contAlt[tgt] = (contAlt[tgt] || 0) + 1;
+          varLabel = "A" + contAlt[tgt];
+        }
         const tr = document.createElement("tr");
         tr.style.cursor = "pointer";
         tr.onclick = () => modificaComponente(idx);
         tr.innerHTML = `
           <td class="mono" style="text-align:left;font-weight:700;color:#274e36;"><span style="color:#1d4ed8;margin-right:6px;">${c.fase || ""}</span>${c.codice}</td>
           <td style="text-align:left;">${c.descrizione}</td>
-          <td>${c.isAlternativa ? '<span style="background:#ffedd5;color:#c2410c;padding:2px 6px;border-radius:4px;font-weight:800;">A</span>' : '<span style="color:#94a3b8;">S</span>'}</td>
+          <td>${c.isAlternativa ? `<span style="background:#ffedd5;color:#c2410c;padding:2px 6px;border-radius:4px;font-weight:800;">${varLabel}</span>` : '<span style="color:#94a3b8;">S</span>'}</td>
           <td class="mono">${c.stampo1 || ""}</td>
           <td class="mono">${c.stampo2 || ""}</td>
           <td style="color:#c2410c;font-weight:700;">${c.isAggiuntivo ? (c.tipoFornituraAggiuntivo === "C" ? "T" : "F") : ""}</td>
@@ -2063,9 +2264,9 @@
         `;
         tbody.appendChild(tr);
       });
-    };
+    }
 
-    window.modificaComponente = function (index) {
+    function modificaComponente(index) {
       const c = componentiProgetto[index];
       if (!c) return;
       indiceInModifica = index;
@@ -2081,10 +2282,55 @@
       document.getElementById("inputTecnologia").value = c.tecnologia || "";
       document.getElementById("flagDiscoRT").checked = !!c.isDiscoRT;
       document.getElementById("inputObsoleto").checked = !!c.isObsoleto;
+      document.getElementById("flagAggiuntivo").checked = !!c.isAggiuntivo;
+      toggleAggiuntivo();
+      if (c.isAggiuntivo) {
+        document.getElementById("padreLogico").value = c.padreLogico || "";
+        document.getElementById("qtaAggiuntivo").value = c.qtaAggiuntivo || "1";
+        document.getElementById("tipoFornituraAggiuntivo").value = c.tipoFornituraAggiuntivo || "F";
+        toggleMatPrimaAggiuntivo();
+        document.getElementById("matPrimaCollegata").value = c.matPrimaCollegata || "";
+        document.getElementById("fornitoreAggiuntivo").value = c.fornitoreAggiuntivo || "";
+      }
+      const rdo = document.querySelector(`input[name="tipoVariante"][value="${c.isAlternativa ? "A" : "S"}"]`);
+      if (rdo) { rdo.checked = true; toggleVariante(c.isAlternativa ? "A" : "S"); }
+      if (c.isAlternativa) document.getElementById("sostituisceCodice").value = c.sostituisceComponente || "";
+
       document.getElementById("containerElencoStampi").innerHTML = "";
-      (c.tuttiStampi || []).forEach((st) => aggiungiRigaStampoVuota(st));
+      if (c.tuttiStampi && c.tuttiStampi.length) {
+        c.tuttiStampi.forEach((st) => aggiungiRigaStampoVuota(st));
+      } else {
+        document.getElementById("msgNessunStampo").classList.remove("hidden");
+      }
       cambiaStep(1);
-    };
+    }
+
+    // Step 3: BOM completa con varianti, altezze pacco H, lamierini e scarti
+    function getSpessoreComp(comp) {
+      if (!comp) return 0;
+      const descClean = String(comp.descrizione || "").replace(/L\.\s*\d+[,.]?\d*\s*mm/gi, "");
+      const m = descClean.match(/H\s*=?\s*(\d+[,.]?\d*)/i) || descClean.match(/Sp[.\s]*(\d+[,.]?\d*)/i) || descClean.match(/(\d+[,.]?\d*)mm/i);
+      if (m) return parseFloat(m[1].replace(",", "."));
+      if (comp.codice && comp.codice.length >= 15) {
+        const ch = comp.codice.charAt(12).toUpperCase();
+        if (SPESS_MAP[ch] !== undefined) return SPESS_MAP[ch];
+      }
+      return 0;
+    }
+
+    function calcolaQtaLamieriniBom(hPacco, spessNastro, codicePacco) {
+      let spessAcc = 0;
+      componentiProgetto.filter((c) => !c.isObsoleto && c.isAggiuntivo && c.padreLogico === codicePacco).forEach((acc) => {
+        const isAcc = acc.codice.startsWith("A");
+        if (!isAcc) {
+          const qAcc = parseFloat(String(acc.qtaAggiuntivo || "0").replace(",", ".")) || 0;
+          const spAcc = getSpessoreComp(acc);
+          spessAcc += spAcc * qAcc;
+        }
+      });
+      const hEff = Math.max(0, (parseFloat(hPacco) || 0) - spessAcc);
+      return (spessNastro > 0 && hEff > 0) ? Math.ceil((hEff / spessNastro) - 0.001) : 0;
+    }
 
     window.renderizzaDistinteBase = function () {
       const box = document.getElementById("containerDistinte");
@@ -2094,37 +2340,94 @@
         box.innerHTML = `<div style="padding:28px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;color:#64748b;">Nessun componente presente nel progetto.</div>`;
         return;
       }
-      box.innerHTML = `
-        <div style="border:2px solid var(--primary);border-radius:8px;overflow:hidden;">
-          <div style="background:var(--primary);color:#fff;padding:10px 14px;font-weight:800;font-size:0.84rem;">DISTINTA BASE PROGETTO</div>
+
+      const stdComps = attivi.filter((c) => !c.isAlternativa);
+      const altComps = attivi.filter((c) => c.isAlternativa);
+
+      let html = buildBomCardHtml("DISTINTA BASE STANDARD", stdComps, false);
+
+      if (altComps.length > 0) {
+        let varList = stdComps.map((c) => ({ ...c }));
+        const targets = [];
+        altComps.forEach((alt) => {
+          const tgt = alt.sostituisceComponente;
+          if (tgt && !targets.includes(tgt)) targets.push(tgt);
+          varList = varList.filter((c) => c.codice !== tgt);
+          varList.push({ ...alt });
+        });
+        html += buildBomCardHtml(`DISTINTA ALTERNATIVA (SOSTITUISCE: ${targets.join(", ")})`, varList, true);
+      }
+
+      box.innerHTML = html;
+    };
+
+    function buildBomCardHtml(titolo, list, isAlt) {
+      const nastro = list.find((c) => (c.codice || "").match(/^[NMBTL]/i));
+      const spessNastro = getSpessoreComp(nastro) || 0.5;
+      const rowsHtml = list.map((c) => {
+        const isPacco = (c.descrizione || "").toLowerCase().includes("pacco");
+        const hMatch = (c.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i);
+        const hVal = hMatch ? parseFloat(hMatch[1].replace(",", ".")) : 0;
+        const qtaLam = isPacco ? calcolaQtaLamieriniBom(hVal, spessNastro, c.codice) : 1;
+
+        let figHtml = "";
+        if (isPacco && nastro) {
+          figHtml = `
+            <tr>
+              <td class="mono" style="text-align:left;padding-left:26px;">↳ ${nastro.codice}</td>
+              <td class="mono" style="text-align:center;font-weight:700;">${qtaLam > 0 ? qtaLam : "1"}</td>
+              <td style="text-align:center;font-weight:700;">PZ</td>
+              <td style="text-align:center;">SEMI</td>
+            </tr>
+          `;
+        } else if (c.matPrimaCollegata) {
+          figHtml = `
+            <tr>
+              <td class="mono" style="text-align:left;padding-left:26px;">↳ ${c.matPrimaCollegata}</td>
+              <td class="mono" style="text-align:center;font-weight:700;">${c.qtaAggiuntivo || "1"}</td>
+              <td style="text-align:center;font-weight:700;">KG</td>
+              <td style="text-align:center;">MP</td>
+            </tr>
+          `;
+        } else if (nastro && c.codice !== nastro.codice) {
+          const pesoNetto = parseFloat(String(c.peso || "0").replace(",", ".")) || 0;
+          figHtml = `
+            <tr>
+              <td class="mono" style="text-align:left;padding-left:26px;">↳ ${nastro.codice}</td>
+              <td class="mono" style="text-align:center;font-weight:700;">${pesoNetto > 0 ? pesoNetto.toFixed(3) : "1"}</td>
+              <td style="text-align:center;font-weight:700;">KG</td>
+              <td style="text-align:center;">MP</td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr style="background:${isAlt ? "#fffbeb" : "#f0fdf4"};font-weight:700;">
+            <td colspan="4" style="text-align:left;color:${isAlt ? "#b45309" : "var(--primary)"};">${c.fase ? c.fase + " - " : ""}${c.codice} - ${c.descrizione}</td>
+          </tr>
+          ${figHtml}
+        `;
+      }).join("");
+
+      return `
+        <div class="bom-box ${isAlt ? "bom-box-alt" : ""}">
+          <div class="bom-head ${isAlt ? "bom-head-alt" : ""}">${titolo}</div>
           <table class="tbl">
             <thead>
               <tr>
                 <th style="text-align:left;">Componente / Materia Prima</th>
                 <th style="width:120px;">Quantità</th>
                 <th style="width:70px;">UM</th>
-                <th style="width:140px;">Tipo Legame</th>
+                <th style="width:130px;">Tipo Legame</th>
               </tr>
             </thead>
-            <tbody style="background:#fff;">
-              ${attivi.map((c) => `
-                <tr style="background:#f0fdf4;font-weight:700;">
-                  <td colspan="4" style="text-align:left;color:var(--primary);">${c.fase ? c.fase + " - " : ""}${c.codice} - ${c.descrizione}</td>
-                </tr>
-                ${c.matPrimaCollegata ? `
-                  <tr>
-                    <td class="mono" style="text-align:left;padding-left:24px;">↳ ${c.matPrimaCollegata}</td>
-                    <td class="mono">${c.qtaAggiuntivo || "1"}</td>
-                    <td>KG</td>
-                    <td>MP</td>
-                  </tr>` : ""}
-              `).join("")}
-            </tbody>
+            <tbody style="background:#fff;">${rowsHtml}</tbody>
           </table>
         </div>
       `;
-    };
+    }
 
+    // Step 4 & 5 Cicli completi
     window.aggiornaTendinaComponentiCicli = function () {
       const sel = document.getElementById("selectComponenteCiclo");
       sel.innerHTML = '<option value="">-- Seleziona un componente interno --</option>';
@@ -2152,26 +2455,85 @@
       }
     };
 
+    window.aggiornaStatoPersone = function (inpTempo) {
+      const card = inpTempo.closest(".card-fase");
+      const inpPers = card?.querySelector(".inp-npers");
+      if (!inpPers) return;
+      const val = parseFloat(inpTempo.value) || 0;
+      if (val > 0) {
+        inpPers.disabled = false;
+        if ((parseFloat(inpPers.value) || 0) === 0) inpPers.value = 1;
+      } else {
+        inpPers.disabled = true;
+        inpPers.value = 0;
+      }
+    };
+
     window.aggiungiFase = function (dati = null, compRef = null) {
       const box = document.getElementById("containerCicli");
       const nextNum = String((box.children.length + 1) * 10).padStart(4, "0");
       const stDefault = compRef?.tuttiStampi?.[0] || "";
+      const repSel = dati?.reparto || "";
+      const cdlSel = dati?.cdl || "";
+      const umSel = dati?.um || "2";
+      const tUomoNum = parseFloat(dati?.tUomo || 0) || 0;
+      const nPersVal = tUomoNum > 0 ? (dati?.nUomini || "1") : "0";
+
+      const cdlGroups = Object.entries(DATI_CICLI.cdl).map(([grp, list]) => `
+        <optgroup label="${grp}">
+          ${list.map((m) => {
+            const code = m.split("-")[0].trim();
+            return `<option value="${code}" ${cdlSel === code ? "selected" : ""}>${m}</option>`;
+          }).join("")}
+        </optgroup>
+      `).join("");
+
+      const umOpts = DATI_CICLI.umTempi.map((u) => `<option value="${u.val}" ${umSel === u.val ? "selected" : ""}>${u.label}</option>`).join("");
+      const opOpts = DATI_CICLI.operazioni.map((o) => `<option value="${o}">${o}</option>`).join("");
+
       const card = document.createElement("div");
       card.className = "card-fase";
-      card.style.cssText = "background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px;margin-bottom:10px;position:relative;";
+      card.style.cssText = "background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px;margin-bottom:12px;position:relative;";
       card.innerHTML = `
         <button type="button" onclick="this.parentElement.remove()" style="position:absolute;top:10px;right:10px;background:#fee2e2;color:#dc2626;border:none;border-radius:4px;padding:4px 8px;font-size:0.7rem;font-weight:700;cursor:pointer;">✕ Rimuovi</button>
         <div class="grid-4" style="margin-bottom:10px;">
           <div><label class="lbl">Tipo Ciclo</label><select class="inp inp-tipo"><option value="S" ${dati?.tipo!=="A"?"selected":""}>S - Standard</option><option value="A" ${dati?.tipo==="A"?"selected":""}>A - Alternativo</option></select></div>
-          <div><label class="lbl">Num. Fase</label><input type="text" class="inp mono inp-num-fase" style="text-align:center;font-weight:700;" value="${dati?.numFase || nextNum}" /></div>
-          <div style="grid-column: span 2;"><label class="lbl">Descrizione Operazione</label><input type="text" class="inp inp-desc-txt" value="${dati?.descrizione || ""}" placeholder="es. Tranciatura / Impaccaggio..." /></div>
+          <div><label class="lbl">Num. Fase</label><input type="text" class="inp mono inp-num-fase" style="text-align:center;font-weight:700;color:#1d4ed8;" value="${dati?.numFase || nextNum}" /></div>
+          <div style="grid-column: span 2;">
+            <label class="lbl">Descrizione Operazione</label>
+            <div style="display:flex;gap:6px;">
+              <select class="inp inp-desc-sel" style="max-width:170px;" onchange="this.nextElementSibling.value=this.value"><option value="">Base...</option>${opOpts}</select>
+              <input type="text" class="inp inp-desc-txt" value="${dati?.descrizione || ""}" placeholder="Operazione..." />
+            </div>
+          </div>
         </div>
-        <div class="grid-5">
-          <div><label class="lbl">CDL</label><input type="text" class="inp mono inp-cdl" value="${dati?.cdl || ""}" placeholder="es. TE47" /></div>
-          <div><label class="lbl">UM Tempi</label><input type="text" class="inp mono inp-um" value="${dati?.um || "2"}" /></div>
-          <div><label class="lbl">T. Attr.</label><input type="number" step="0.01" class="inp mono inp-tattr" value="${dati?.tAttr || "0"}" /></div>
-          <div><label class="lbl">T. Macchina</label><input type="number" step="0.01" class="inp mono inp-tmacch" value="${dati?.tMacch || "0"}" /></div>
-          <div><label class="lbl">Stampo</label><input type="text" class="inp mono inp-st1" value="${dati?.stampo1 || stDefault}" /></div>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div>
+            <label class="lbl">Reparto</label>
+            <select class="inp inp-reparto">
+              <option value="">-- Reparto --</option>
+              <option value="IMP3" ${repSel==="IMP3"?"selected":""}>IMP3</option>
+              <option value="TRA3" ${repSel==="TRA3"?"selected":""}>TRA3</option>
+              <option value="PNZ3" ${repSel==="PNZ3"?"selected":""}>PNZ3</option>
+              <option value="EXT" ${repSel==="EXT"?"selected":""}>EXT (Esterno)</option>
+              <option value="PREF" ${repSel==="PREF"?"selected":""}>PREF (Pressofusione)</option>
+              <option value="ALBE" ${repSel==="ALBE"?"selected":""}>ALBE (Alberatura)</option>
+              <option value="IMPA" ${repSel==="IMPA"?"selected":""}>IMPA (Impaccaggio)</option>
+            </select>
+          </div>
+          <div><label class="lbl">Centro di Lavoro (CDL)</label><select class="inp inp-cdl"><option value="">-- Seleziona CDL --</option>${cdlGroups}</select></div>
+          <div><label class="lbl">UM Tempi</label><select class="inp inp-um">${umOpts}</select></div>
+        </div>
+        <div class="grid-5" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:10px;margin-bottom:10px;">
+          <div><label class="lbl" style="color:#c2410c;">T. Attr. (Set)</label><input type="number" step="0.01" class="inp mono inp-tattr" style="text-align:center;" value="${dati?.tAttr || "0"}" /></div>
+          <div><label class="lbl" style="color:#c2410c;">N° Attr.</label><input type="number" min="0" class="inp mono inp-nattr" style="text-align:center;" value="${dati?.nAttr || "1"}" /></div>
+          <div><label class="lbl" style="color:#1d4ed8;">T. Macchina</label><input type="number" step="0.01" class="inp mono inp-tmacch" style="text-align:center;" value="${dati?.tMacch || "0"}" /></div>
+          <div><label class="lbl" style="color:#047857;">T. Manodopera</label><input type="number" step="0.01" class="inp mono inp-tuomo" style="text-align:center;" value="${dati?.tUomo || "0"}" oninput="aggiornaStatoPersone(this)" /></div>
+          <div><label class="lbl" style="color:#047857;">N° Persone</label><input type="number" min="0" class="inp mono inp-npers" style="text-align:center;" value="${nPersVal}" ${tUomoNum > 0 ? "" : "disabled"} /></div>
+        </div>
+        <div class="grid-2">
+          <div><label class="lbl">Stampo Base</label><input type="text" class="inp mono inp-st1" style="font-weight:700;text-transform:uppercase;" value="${dati?.stampo1 || stDefault}" /></div>
+          <div><label class="lbl">Stampo Alternativo</label><input type="text" class="inp mono inp-st2" style="text-transform:uppercase;" value="${dati?.stampo2 || ""}" /></div>
         </div>
       `;
       box.appendChild(card);
@@ -2187,11 +2549,16 @@
           tipo: card.querySelector(".inp-tipo").value,
           numFase: card.querySelector(".inp-num-fase").value,
           descrizione: card.querySelector(".inp-desc-txt").value,
+          reparto: card.querySelector(".inp-reparto").value,
           cdl: card.querySelector(".inp-cdl").value,
           um: card.querySelector(".inp-um").value,
           tAttr: card.querySelector(".inp-tattr").value,
+          nAttr: card.querySelector(".inp-nattr").value,
           tMacch: card.querySelector(".inp-tmacch").value,
-          stampo1: card.querySelector(".inp-st1").value
+          tUomo: card.querySelector(".inp-tuomo").value,
+          nUomini: card.querySelector(".inp-npers").value,
+          stampo1: card.querySelector(".inp-st1").value,
+          stampo2: card.querySelector(".inp-st2").value
         });
       });
       componentiProgetto[idx].cicli = fasi;
@@ -2208,7 +2575,7 @@
       box.innerHTML = conCicli.map((c) => `
         <div style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;">
           <div style="font-weight:800;font-size:0.84rem;color:#1e3a8a;margin-bottom:8px;">⚙ ${c.codice} - ${c.descrizione}</div>
-          ${c.cicli.map((f) => `<div class="mono" style="font-size:0.76rem;padding:4px 0;border-top:1px solid #f1f5f9;">Fase ${f.numFase} [${f.tipo}] • ${f.descrizione} • CDL: ${f.cdl || "-"} • T.Macch: ${f.tMacch || 0}</div>`).join("")}
+          ${c.cicli.map((f) => `<div class="mono" style="font-size:0.76rem;padding:4px 0;border-top:1px solid #f1f5f9;">Fase ${f.numFase} [${f.tipo}] • ${f.descrizione} • Rep: ${f.reparto || "-"} • CDL: ${f.cdl || "-"} • T.Attr: ${f.tAttr || 0} • T.Macch: ${f.tMacch || 0} • T.Uomo: ${f.tUomo || 0} (x${f.nUomini || 0})</div>`).join("")}
         </div>
       `).join("");
     };
@@ -2388,6 +2755,11 @@
         return;
       }
 
+      const mappaPadri = {};
+      document.querySelectorAll(".mappatura-padre-select").forEach((sel) => {
+        mappaPadri[sel.dataset.figlio] = sel.value;
+      });
+
       const projId = `${slugId(cliente || "generico")}__${slugId(nomeProgetto)}`;
       const batch = writeBatch(db);
       const projDoc = {
@@ -2395,6 +2767,7 @@
         cliente,
         nomeProgetto,
         componenti: componentiProgetto,
+        mappaPadri,
         attrezzature: attrezzatureProgetto,
         updatedAt: new Date().toISOString(),
         updatedBy: currentUser.email || ""
