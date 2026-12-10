@@ -926,7 +926,10 @@
             </div>
           </div>
           <div id="boxProg">
-            <label id="lblProg" class="lbl" for="cfgProg">Progressivo *</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <label id="lblProg" class="lbl" for="cfgProg" style="margin:0;">Progressivo *</label>
+              <button type="button" onclick="ricalcolaProgressivoForzato()" title="Calcola primo progressivo libero" style="background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:4px;padding:1px 6px;font-size:0.66rem;font-weight:700;cursor:pointer;">⚡</button>
+            </div>
             <input type="text" id="cfgProg" class="inp mono" maxlength="2" value=".." oninput="this.value=this.value.toUpperCase(); aggiornaCalcoloCodice()" />
           </div>
         </div>
@@ -1073,6 +1076,8 @@
     var variantiFiltrate = [];
     var currentUser = null;
     var clienteInModificaNome = null;
+    var ultimoMaterialeProgetto = null;
+    var isModalitaModificaCodice = false;
 
     var DATI_CICLI = {
       operazioni: [
@@ -1372,6 +1377,8 @@
         componentiProgetto = [];
         attrezzatureProgetto = {};
       }
+      ultimoMaterialeProgetto = null;
+      ultimoMaterialeProgetto = getMaterialeDefaultProgetto() || null;
 
       progettoAttivo = true;
       chiudiModaleProgetto();
@@ -1394,6 +1401,8 @@
       var p = elenco[idx];
       componentiProgetto = Array.isArray(p.componenti) ? JSON.parse(JSON.stringify(p.componenti)) : [];
       attrezzatureProgetto = p.attrezzature ? JSON.parse(JSON.stringify(p.attrezzature)) : {};
+      ultimoMaterialeProgetto = null;
+      ultimoMaterialeProgetto = getMaterialeDefaultProgetto() || null;
       progettoAttivo = true;
       document.getElementById("bannerRichiestaProgetto").classList.add("hidden");
       document.getElementById("headerProgettoAttivo").classList.remove("hidden");
@@ -1410,6 +1419,7 @@
       progettoAttivo = false;
       componentiProgetto = [];
       indiceInModifica = null;
+      ultimoMaterialeProgetto = null;
       document.getElementById("headerProgettoAttivo").classList.add("hidden");
       document.getElementById("contenitoreAnagrafica").classList.add("hidden");
       document.getElementById("bannerRichiestaProgetto").classList.remove("hidden");
@@ -1529,7 +1539,231 @@
       box.appendChild(div);
     }
 
+    function normalizzaMacroId(rawId, rawDesc) {
+      var up = String(rawId || "").trim().toUpperCase();
+      var dUp = String(rawDesc || "").trim().toUpperCase();
+      if (up === "LAM" || dUp.indexOf("LAMIERIN") >= 0) return "LAM";
+      if (up === "PAC" || dUp.indexOf("PACC") >= 0) return "PAC";
+      if (up === "DIS" || dUp.indexOf("DISC") >= 0) return "DIS";
+      if (up === "NAS" || dUp.indexOf("NASTR") >= 0) return "NAS";
+      if (up === "FOG" || dUp.indexOf("FOGLI") >= 0) return "FOG";
+      if (up === "ACC" || dUp.indexOf("ACCESSOR") >= 0) return "ACC";
+      return up;
+    }
+
+    function getMaterialeDefaultProgetto() {
+      if (ultimoMaterialeProgetto && ultimoMaterialeProgetto.length === 4 && ultimoMaterialeProgetto.indexOf("_") < 0) {
+        return ultimoMaterialeProgetto;
+      }
+      var attivi = componentiProgetto.filter(function (c) {
+        return !c.isObsoleto && c.codice && c.codice.length >= 10 && !c.isAggiuntivo;
+      });
+      if (!attivi.length) {
+        attivi = componentiProgetto.filter(function (c) {
+          return !c.isObsoleto && c.codice && c.codice.length >= 10;
+        });
+      }
+      if (!attivi.length) return "";
+      var ultimoComp = attivi[attivi.length - 1];
+      var mat4 = String(ultimoComp.codice || "").trim().toUpperCase().slice(-4);
+      return (mat4.length === 4 && mat4.indexOf("_") < 0) ? mat4 : "";
+    }
+
+    function impostaMaterialeNelConfiguratore(codMat4) {
+      var cod = String(codMat4 || "").trim().toUpperCase();
+      var selFam = document.getElementById("cfgMatFam");
+      var selSpess = document.getElementById("cfgMatSpess");
+
+      if (cod.length !== 4 || cod.indexOf("_") >= 0) {
+        if (selFam) selFam.value = "";
+        if (selSpess) selSpess.value = "";
+        document.getElementById("cfgCodMateriale").value = "____";
+        ["cfgMatDesig", "cfgMatIsol", "cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) {
+            el.innerHTML = '<option value="">-- Attendi --</option>';
+            el.disabled = true;
+          }
+        });
+        return;
+      }
+
+      var famChar = cod.charAt(0);
+      var spessChar = cod.charAt(1);
+      if (selFam) selFam.value = famChar;
+
+      if (selSpess) {
+        selSpess.value = spessChar;
+        if (selSpess.value !== spessChar) {
+          var vNum = SPESS_MAP[spessChar];
+          var lbl = (vNum !== undefined) ? (vNum.toFixed(2).replace(".", ",") + " mm") : "Standard";
+          var optNew = document.createElement("option");
+          optNew.value = spessChar;
+          optNew.textContent = spessChar + " - " + lbl;
+          selSpess.appendChild(optNew);
+          selSpess.value = spessChar;
+        }
+      }
+
+      verificaBasiMateriale();
+
+      var exact = variantiFiltrate.find(function (m) {
+        return String(m.codice || "").trim().toUpperCase() === cod;
+      }) || DB_CONFIG.materiali.find(function (m) {
+        return String(m.codice || "").trim().toUpperCase() === cod;
+      });
+
+      if (exact) {
+        var desig = (exact.designazione || exact.norma || "STANDARD").replace(/\s+/g, "");
+        var selD = document.getElementById("cfgMatDesig");
+        if (selD) { selD.value = desig; onCambioDesignazione(); }
+
+        var iso = (exact.tipoIsolamento || "ND").trim();
+        var selI = document.getElementById("cfgMatIsol");
+        if (selI) { selI.value = iso; onCambioIsolamento(); }
+
+        var sp = (exact.caratteristicaSpeciale || "Standard").trim();
+        var selS = document.getElementById("cfgMatSpec");
+        if (selS) { selS.value = sp; onCambioCaratteristica(); }
+
+        var si = (exact.spessoreIsolamento || "ND").toString().trim();
+        var selSI = document.getElementById("cfgMatSpessIsol");
+        if (selSI) { selSI.value = si; onCambioSpessoreIsolamento(); }
+
+        var lati = (exact.latiIsolamento || "ND").toString().trim();
+        var selL = document.getElementById("cfgMatLati");
+        if (selL) {
+          var foundOpt = false;
+          for (var i = 0; i < selL.options.length; i++) {
+            if ((selL.options[i].getAttribute("data-codice") || "").toUpperCase() === cod) {
+              selL.selectedIndex = i;
+              foundOpt = true;
+              break;
+            }
+          }
+          if (!foundOpt) selL.value = lati;
+          onCambioLati();
+        }
+      }
+
+      document.getElementById("cfgCodMateriale").value = cod;
+    }
+
+    function decodificaCodiceEsistente(codRaw, cfgJsonRaw) {
+      var cod = String(codRaw || "").trim().toUpperCase();
+      if (cfgJsonRaw) {
+        try {
+          var parsed = JSON.parse(cfgJsonRaw);
+          if (parsed && parsed.macro && parsed.tipo) {
+            parsed.macro = normalizzaMacroId(parsed.macro, parsed.macro);
+            return parsed;
+          }
+        } catch (e) {}
+      }
+
+      if (!cod || cod.length < 10) return null;
+
+      var tipo = cod.charAt(0);
+      var macro = "LAM";
+      var forn = "F";
+      var q1 = "";
+      var q2 = "";
+      var lungh = "";
+      var h = "";
+      var lav = "0";
+      var schemaAcc = "NEW";
+      var prog = "00";
+      var mat = cod.slice(-4);
+
+      var tipMatches = DB_CONFIG.tipologie.filter(function (t) {
+        return String(t[1] || "").trim().toUpperCase() === tipo;
+      });
+      var tipInfo = tipMatches[0] || null;
+      if (tipInfo) {
+        var catLow = String(tipInfo[0] || "").toLowerCase();
+        var descTipUp = String(tipInfo[2] || "").toUpperCase();
+        forn = descTipUp.indexOf("C/L") >= 0 ? "C" : "F";
+        if (catLow === "tipodisco") macro = "DIS";
+        else if (catLow === "tiponastro") macro = "NAS";
+        else if (catLow === "tipofoglio") macro = "FOG";
+        else if (catLow === "tipopacco") macro = "PAC";
+        else if (catLow === "tipolamierino") macro = "LAM";
+      } else {
+        forn = /^[LBFGPIH]/.test(tipo) ? "C" : "F";
+      }
+
+      var descElVal = ((document.getElementById("descrizione") && document.getElementById("descrizione").value) || "").toLowerCase();
+
+      if (cod.length === 10 || tipo === "N" || tipo === "L") {
+        macro = "NAS";
+        forn = tipo === "L" ? "C" : "F";
+        q1 = String(parseInt(cod.substring(1, 5), 10) || "");
+        prog = cod.substring(5, 6);
+        mat = cod.substring(6, 10);
+      } else if (cod.length === 12 || tipo === "M" || tipo === "B") {
+        macro = "FOG";
+        forn = tipo === "B" ? "C" : "F";
+        q1 = String(parseInt(cod.substring(1, 5), 10) || "");
+        prog = cod.substring(6, 8);
+        mat = cod.substring(8, 12);
+      } else if (tipo === "A" || ((tipo === "Z" || tipo === "X") && (cod.charAt(7) === "A" || cod.charAt(8) === "A"))) {
+        macro = "ACC";
+        forn = "F";
+        q1 = String(parseInt(cod.substring(1, 5), 10) || "");
+        if (cod.charAt(7) === "A") {
+          schemaAcc = "NEW";
+          prog = cod.substring(5, 7);
+          q2 = String(parseInt(cod.substring(8, 11), 10) || "");
+        } else {
+          schemaAcc = "OLD";
+          q2 = String(parseInt(cod.substring(5, 8), 10) || "");
+          prog = cod.substring(9, 11);
+        }
+        mat = cod.substring(11, 15);
+      } else {
+        var isPacco = (descElVal.indexOf("pacco") >= 0) || (macro === "PAC" && tipMatches.length === 1) || (isNaN(cod.charAt(7)) && /^\d{3}$/.test(cod.substring(8, 11)));
+        if (isPacco && macro !== "DIS") {
+          macro = "PAC";
+          q1 = String(parseInt(cod.substring(1, 5), 10) || "");
+          prog = cod.substring(5, 7);
+          lav = cod.charAt(7);
+          h = cod.substring(8, 11);
+          mat = cod.substring(11, 15);
+        } else {
+          if (macro !== "DIS") macro = "LAM";
+          q1 = String(parseInt(cod.substring(1, 5), 10) || "");
+          q2 = String(parseInt(cod.substring(5, 8), 10) || "");
+          lav = cod.charAt(8);
+          prog = cod.substring(9, 11);
+          mat = cod.substring(11, 15);
+        }
+      }
+
+      return {
+        macro: macro,
+        forn: forn,
+        tipo: tipo,
+        q1: q1,
+        q2: q2,
+        lungh: lungh,
+        h: h,
+        lav: lav,
+        schemaAcc: schemaAcc,
+        prog: prog,
+        mat: mat
+      };
+    }
+
+    function ricalcolaProgressivoForzato() {
+      var prevMod = isModalitaModificaCodice;
+      isModalitaModificaCodice = false;
+      document.getElementById("cfgProg").value = "..";
+      aggiornaCalcoloCodice();
+      isModalitaModificaCodice = prevMod;
+    }
+
     function apriConfiguratoreNuovo() {
+      isModalitaModificaCodice = false;
       popolaSelectMacro();
       popolaMatFam();
       document.getElementById("cfgMacro").value = "";
@@ -1542,19 +1776,66 @@
       document.getElementById("cfgLunghezza").value = "";
       document.getElementById("cfgH").value = "";
       document.getElementById("cfgProg").value = "..";
-      document.getElementById("cfgCodMateriale").value = "____";
       document.getElementById("boxSchemaAcc").classList.add("hidden");
-      document.getElementById("anteprimaCodice").textContent = "_______________";
+
+      var matProj = getMaterialeDefaultProgetto();
+      impostaMaterialeNelConfiguratore(matProj || "");
+      aggiornaCalcoloCodice();
       document.getElementById("modalConfiguratore").classList.remove("hidden");
     }
 
     function apriConfiguratore() {
       popolaSelectMacro();
       popolaMatFam();
+
+      var codInp = document.getElementById("codiceProdotto");
+      var codEsistente = (codInp && codInp.value || "").trim().toUpperCase();
+      var cfgJsonRaw = (codInp && codInp.getAttribute("data-cfg-json")) || "";
+
+      if (!codEsistente) {
+        apriConfiguratoreNuovo();
+        return;
+      }
+
+      isModalitaModificaCodice = true;
+      var cfg = decodificaCodiceEsistente(codEsistente, cfgJsonRaw);
+      if (cfg) {
+        var selMacro = document.getElementById("cfgMacro");
+        selMacro.value = cfg.macro;
+        onMacroChange(true);
+
+        var selForn = document.getElementById("cfgFornitura");
+        selForn.value = cfg.forn;
+        onFornituraChange(true);
+
+        var selTipo = document.getElementById("cfgTipo");
+        selTipo.value = cfg.tipo;
+        onTipoChange(true);
+
+        document.getElementById("cfgQuota1").value = cfg.q1 || "";
+        document.getElementById("cfgQuota2").value = cfg.q2 || "";
+        document.getElementById("cfgLunghezza").value = cfg.lungh || "";
+        if (cfg.passo) document.getElementById("cfgPasso").value = cfg.passo;
+        document.getElementById("cfgH").value = cfg.h || "";
+
+        if (cfg.schemaAcc && document.getElementById("cfgSchemaAcc")) {
+          document.getElementById("cfgSchemaAcc").value = cfg.schemaAcc;
+        }
+        document.getElementById("cfgLavorazione").value = cfg.lav || "0";
+        document.getElementById("cfgProg").value = cfg.prog || "00";
+
+        impostaMaterialeNelConfiguratore(cfg.mat || getMaterialeDefaultProgetto());
+        aggiornaCalcoloCodice();
+      } else {
+        impostaMaterialeNelConfiguratore(codEsistente.slice(-4));
+        document.getElementById("anteprimaCodice").textContent = codEsistente;
+      }
+
       document.getElementById("modalConfiguratore").classList.remove("hidden");
     }
 
     function chiudiConfiguratore() {
+      isModalitaModificaCodice = false;
       document.getElementById("modalConfiguratore").classList.add("hidden");
     }
 
@@ -1562,20 +1843,39 @@
       var selMacro = document.getElementById("cfgMacro");
       if (!selMacro) return;
       selMacro.innerHTML = '<option value="">-- Seleziona Macro Famiglia --</option>';
+      var added = {};
       DB_CONFIG.tipologie.filter(function (t) { return String(t[0] || "").trim() === "MacroFamiglia"; }).forEach(function (m) {
-        selMacro.innerHTML += '<option value="' + m[1] + '">' + m[2] + ' (' + m[1] + ')</option>';
+        var normId = normalizzaMacroId(m[1], m[2]);
+        if (!added[normId]) {
+          added[normId] = true;
+          selMacro.innerHTML += '<option value="' + normId + '">' + m[2] + ' (' + normId + ')</option>';
+        }
       });
-      selMacro.innerHTML += '<option value="ACC">Componenti Accessori (ACC)</option>';
+      [
+        { id: "LAM", label: "Lamierini (LAM)" },
+        { id: "PAC", label: "Pacchi (PAC)" },
+        { id: "DIS", label: "Dischi (DIS)" },
+        { id: "NAS", label: "Nastri (NAS)" },
+        { id: "FOG", label: "Fogli (FOG)" },
+        { id: "ACC", label: "Componenti Accessori (ACC)" }
+      ].forEach(function (defM) {
+        if (!added[defM.id]) {
+          added[defM.id] = true;
+          selMacro.innerHTML += '<option value="' + defM.id + '">' + defM.label + '</option>';
+        }
+      });
     }
 
-    function onMacroChange() {
+    function onMacroChange(skipCalc) {
       var macro = document.getElementById("cfgMacro").value;
       var selForn = document.getElementById("cfgFornitura");
       var selTipo = document.getElementById("cfgTipo");
       selForn.disabled = !macro;
-      selForn.value = "";
-      selTipo.disabled = true;
-      selTipo.innerHTML = '<option value="">-- Prima scegli Fornitura --</option>';
+      if (!skipCalc) {
+        selForn.value = "";
+        selTipo.disabled = true;
+        selTipo.innerHTML = '<option value="">-- Prima scegli Fornitura --</option>';
+      }
 
       document.getElementById("boxLunghezza").classList.toggle("hidden", macro !== "FOG");
       document.getElementById("boxQuota2").classList.toggle("hidden", ["NAS", "FOG"].indexOf(macro) >= 0);
@@ -1583,10 +1883,10 @@
       document.getElementById("boxLavorazione").classList.toggle("hidden", ["NAS", "FOG"].indexOf(macro) >= 0);
 
       popolaMenuLavorazioni();
-      aggiornaCalcoloCodice();
+      if (!skipCalc) aggiornaCalcoloCodice();
     }
 
-    function onFornituraChange() {
+    function onFornituraChange(skipCalc) {
       var macro = document.getElementById("cfgMacro").value;
       var forn = document.getElementById("cfgFornitura").value;
       var selTipo = document.getElementById("cfgTipo");
@@ -1596,9 +1896,9 @@
 
       if (macro === "ACC") {
         selTipo.innerHTML = '<option value="A">Accessori Pacco [A]</option><option value="Z">Testate / Accessori [Z]</option>';
-        selTipo.value = "A";
+        if (!skipCalc) selTipo.value = "A";
         popolaMenuLavorazioni();
-        aggiornaCalcoloCodice();
+        if (!skipCalc) aggiornaCalcoloCodice();
         return;
       }
 
@@ -1611,14 +1911,14 @@
         }
       });
       popolaMenuLavorazioni();
-      aggiornaCalcoloCodice();
+      if (!skipCalc) aggiornaCalcoloCodice();
     }
 
-    function onTipoChange() {
+    function onTipoChange(skipCalc) {
       var tipo = document.getElementById("cfgTipo").value;
       document.getElementById("boxPasso").classList.toggle("hidden", ["U", "I"].indexOf(tipo) < 0);
       popolaMenuLavorazioni();
-      aggiornaCalcoloCodice();
+      if (!skipCalc) aggiornaCalcoloCodice();
     }
 
     function popolaMenuLavorazioni() {
@@ -1626,6 +1926,7 @@
       var tipo = document.getElementById("cfgTipo").value;
       var selLav = document.getElementById("cfgLavorazione");
       var boxSchema = document.getElementById("boxSchemaAcc");
+      var prevVal = selLav.value;
       selLav.innerHTML = '<option value="0">0 - Nessuna / Standard</option>';
 
       if (tipo === "A" || macro === "ACC") {
@@ -1634,6 +1935,7 @@
           selLav.innerHTML += '<option value="' + pair[0] + '">' + pair[0] + ' - ' + pair[1] + '</option>';
         });
         if (boxSchema) boxSchema.classList.remove("hidden");
+        if (prevVal) selLav.value = prevVal;
         return;
       }
       if (boxSchema) boxSchema.classList.add("hidden");
@@ -1649,6 +1951,7 @@
         });
       }
       filtraLavorazioniPerTipo();
+      if (prevVal) selLav.value = prevVal;
     }
 
     function filtraLavorazioniPerTipo() {
@@ -1717,7 +2020,7 @@
 
       var progEl = document.getElementById("cfgProg");
       var progAttuale = (progEl && progEl.value || "").trim().toUpperCase();
-      var deveCalcolareProg = (!progAttuale || progAttuale === "." || progAttuale === ".." || progAttuale === "__" || progAttuale === "_");
+      var deveCalcolareProg = !isModalitaModificaCodice && (!progAttuale || progAttuale === "." || progAttuale === ".." || progAttuale === "__" || progAttuale === "_");
 
       var chiaveCheck = (isNastro || tipo === "M" || tipo === "A" || macro === "ACC") ? cod.substring(0, 5) : cod.substring(0, 8);
 
@@ -1927,34 +2230,134 @@
       aggiornaCalcoloCodice();
     }
 
+    function formattaSpessoreDescrizione(codMat4, matObj) {
+      var spVal = null;
+      if (matObj && matObj.spessore) {
+        var p = parseFloat(String(matObj.spessore).replace(",", ".").replace(/[^\d.-]/g, ""));
+        if (!isNaN(p) && p > 0) spVal = p;
+      }
+      if (spVal === null && codMat4 && codMat4.length >= 2) {
+        var ch = codMat4.charAt(1).toUpperCase();
+        if (SPESS_MAP[ch] !== undefined) spVal = SPESS_MAP[ch];
+      }
+      if (spVal === null) return "";
+      return spVal.toFixed(2).replace(".", ",");
+    }
+
+    function generaDescrizioneStandardizzata(cod, matObj) {
+      var macro = document.getElementById("cfgMacro").value;
+      var tipo = document.getElementById("cfgTipo").value || cod.charAt(0);
+      var q1 = (document.getElementById("cfgQuota1").value || "").trim();
+      var q2 = (document.getElementById("cfgQuota2").value || "").trim();
+      var lungh = (document.getElementById("cfgLunghezza").value || "").trim();
+      var passo = (document.getElementById("cfgPasso").value || "").trim();
+      var h = (document.getElementById("cfgH").value || "").trim();
+      var lav = (document.getElementById("cfgLavorazione").value || "").trim();
+      var cave = (document.getElementById("inputCave").value || "").trim();
+      var strCave = cave ? (" " + cave + "C") : "";
+      var mat4 = cod.slice(-4);
+
+      var desig = (matObj && (matObj.designazione || matObj.norma)) || document.getElementById("cfgMatDesig").value || "";
+      var iso = (matObj && matObj.tipoIsolamento) || document.getElementById("cfgMatIsol").value || "";
+      var spec = (matObj && matObj.caratteristicaSpeciale) || document.getElementById("cfgMatSpec").value || "";
+      var spessIsol = (matObj && matObj.spessoreIsolamento) || document.getElementById("cfgMatSpessIsol").value || "";
+      var lati = (matObj && matObj.latiIsolamento) || document.getElementById("cfgMatLati").value || "";
+      var spessFmt = formattaSpessoreDescrizione(mat4, matObj);
+
+      var dettagliMat = [];
+      if (spessFmt) dettagliMat.push("Sp." + spessFmt + "mm");
+      if (desig && desig !== "STANDARD" && desig !== "ND") dettagliMat.push(desig.trim());
+      if (iso && iso !== "-" && iso !== "ND") dettagliMat.push("Isol. " + iso.trim());
+      if (spessIsol && spessIsol !== "-" && spessIsol !== "ND") {
+        var siClean = String(spessIsol).trim().replace(/\s*-\s*/g, "-");
+        dettagliMat.push("(" + siClean + " µm)");
+      }
+      if (lati && lati !== "-" && lati !== "ND") {
+        var latiFmt = String(lati).trim().replace(/\b([a-z])/g, function (m, ch) { return ch.toUpperCase(); });
+        dettagliMat.push(latiFmt);
+      }
+      if (spec && spec.toLowerCase() !== "standard" && spec !== "-" && spec !== "ND") {
+        dettagliMat.push(spec.trim());
+      }
+      var strMatCompleto = dettagliMat.join(" ");
+
+      if (macro === "NAS" || tipo === "N" || tipo === "L") {
+        return ("Nastro " + (q1 || "0") + (strMatCompleto ? (" " + strMatCompleto) : "")).trim();
+      }
+      if (macro === "FOG" || tipo === "M" || tipo === "B") {
+        return ("Foglio " + (q1 || "0") + "x" + (lungh || "0") + (strMatCompleto ? (" " + strMatCompleto) : "")).trim();
+      }
+      if (macro === "LAM") {
+        if (tipo === "U" || tipo === "I") {
+          return ("Seg. ST " + (q1 || "0") + (q2 ? ("x" + q2) : "") + (passo ? (" P." + passo) : "") + strCave).trim();
+        }
+        var famLam = (tipo === "R" || tipo === "G") ? "RT" : "ST";
+        return ("Lam. " + famLam + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave).trim();
+      }
+      if (macro === "PAC") {
+        var famPac = (tipo === "R" || tipo === "G") ? "RT" : "ST";
+        var hClean = h ? String(parseInt(h, 10) || h) : "0";
+        return ("Pacco " + famPac + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave + " H" + hClean).trim();
+      }
+      if (macro === "DIS") {
+        var chStr = /^\d+$/.test(lav) ? (lav + "CH") : (lav && lav !== "_" ? lav : "0CH");
+        var q2Num = parseInt(q2, 10) || 0;
+        if (q2Num > 0) {
+          return ("Disco Ø" + (q1 || "0") + " FA Ø" + q2 + " " + chStr).trim();
+        }
+        return ("Disco Ø" + (q1 || "0") + " " + chStr).trim();
+      }
+      if (macro === "ACC" || tipo === "A" || tipo === "Z" || tipo === "X") {
+        if (tipo === "Z" || tipo === "X") {
+          return ("Testata Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave + (spessFmt ? (" Sp." + spessFmt + "mm") : "")).trim();
+        }
+        var selLav = document.getElementById("cfgLavorazione");
+        var nomeAcc = (selLav && selLav.options[selLav.selectedIndex] && selLav.options[selLav.selectedIndex].text.split("-")[1]) || "Accessorio";
+        return (nomeAcc.trim() + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "")).trim();
+      }
+
+      var selTipo = document.getElementById("cfgTipo");
+      var nomeTipo = ((selTipo && selTipo.options[selTipo.selectedIndex] && selTipo.options[selTipo.selectedIndex].text.split("[")[0].trim()) || "Componente")
+        .replace(/Lamierino/gi, "Lam.").replace(/Ferro\/Acciaio/gi, "").trim();
+      return (nomeTipo + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave).trim();
+    }
+
     function applicaCodiceGenerato() {
       var cod = document.getElementById("anteprimaCodice").textContent.trim();
       if (cod.indexOf("_") >= 0) {
         alert("Completa tutti i parametri per completare il codice a 15 cifre.");
         return;
       }
-      if (prodottiArchivioMap[cleanDocId(cod)]) {
+      var codAttualeForm = (document.getElementById("codiceProdotto").value || "").trim().toUpperCase();
+      if (cod !== codAttualeForm && prodottiArchivioMap[cleanDocId(cod)]) {
         if (!confirm("Il codice " + cod + " è già presente in archivio. Vuoi usarlo comunque?")) return;
       }
-      document.getElementById("codiceProdotto").value = cod;
-      var selTipo = document.getElementById("cfgTipo");
-      var nomeTipo = ((selTipo.options[selTipo.selectedIndex] && selTipo.options[selTipo.selectedIndex].text.split("[")[0].trim()) || "Componente")
-        .replace(/Lamierino/gi, "Lam.").replace(/Ferro\/Acciaio/gi, "").trim();
-      var q1 = document.getElementById("cfgQuota1").value;
-      var q2 = document.getElementById("cfgQuota2").value;
-      var lungh = document.getElementById("cfgLunghezza").value;
-      var h = document.getElementById("cfgH").value;
-      var cave = document.getElementById("inputCave").value.trim();
-      var strCave = cave ? (" " + cave + "C") : "";
-      var macro = document.getElementById("cfgMacro").value;
+      var codInp = document.getElementById("codiceProdotto");
+      codInp.value = cod;
 
-      var descr = nomeTipo + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave;
-      if (macro === "PAC") descr = nomeTipo + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + " H" + (h || "0") + "mm" + strCave;
-      else if (macro === "DIS") descr = "Disco Ø" + (q1 || "0") + "x" + (q2 || "0") + " 0CH";
-      else if (macro === "FOG") descr = "Foglio " + (q1 || "0") + "x" + (lungh || "0");
-      else if (macro === "NAS") descr = "Nastro " + (q1 || "0") + "mm";
+      var mat4 = cod.slice(-4);
+      var snapshotCfg = {
+        macro: document.getElementById("cfgMacro").value,
+        forn: document.getElementById("cfgFornitura").value,
+        tipo: document.getElementById("cfgTipo").value,
+        q1: document.getElementById("cfgQuota1").value,
+        q2: document.getElementById("cfgQuota2").value,
+        lungh: document.getElementById("cfgLunghezza").value,
+        passo: document.getElementById("cfgPasso").value,
+        h: document.getElementById("cfgH").value,
+        lav: document.getElementById("cfgLavorazione").value,
+        schemaAcc: (document.getElementById("cfgSchemaAcc") && document.getElementById("cfgSchemaAcc").value) || "NEW",
+        prog: document.getElementById("cfgProg").value,
+        mat: mat4
+      };
+      codInp.setAttribute("data-cfg-json", JSON.stringify(snapshotCfg));
+      ultimoMaterialeProgetto = mat4;
 
-      document.getElementById("descrizione").value = descr.trim();
+      var matObj = DB_CONFIG.materiali.find(function (m) {
+        return String(m.codice || "").trim().toUpperCase() === mat4;
+      }) || null;
+
+      document.getElementById("descrizione").value = generaDescrizioneStandardizzata(cod, matObj);
       chiudiConfiguratore();
     }
 
@@ -2146,8 +2549,10 @@
         if (inp.value.trim()) stampi.push(inp.value.trim().toUpperCase());
       });
 
+      if (codice.length >= 10) ultimoMaterialeProgetto = codice.slice(-4);
       var compObj = {
         codice: codice,
+        cfgJsonStr: document.getElementById("codiceProdotto").getAttribute("data-cfg-json") || "",
         descrizione: descrizione,
         stampo1: stampi[0] || "",
         stampo2: stampi[1] || "",
@@ -2541,7 +2946,10 @@
       var c = componentiProgetto[index];
       if (!c) return;
       indiceInModifica = index;
-      document.getElementById("codiceProdotto").value = c.codice;
+      var codInp = document.getElementById("codiceProdotto");
+      codInp.value = c.codice;
+      codInp.setAttribute("data-cfg-json", c.cfgJsonStr || "");
+      if (c.codice && c.codice.length >= 10) ultimoMaterialeProgetto = c.codice.slice(-4);
       document.getElementById("descrizione").value = c.descrizione;
       document.getElementById("pos").value = c.pos || "";
       document.getElementById("fase").value = c.fase || "";
