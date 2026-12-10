@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Importazione Cicli su Firestore</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 40px auto; padding: 20px; background: #f8fafc; }
+    .card { background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    button { background: #1e293b; color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .step { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+    #log { margin-top: 16px; font-size: 14px; color: #0f172a; white-space: pre-line; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Migrazione Cicli → Firestore</h2>
+
+    <div class="step">
+      <strong>1. Autenticazione</strong><br><br>
+      <button id="btnLogin">Accedi con Google</button>
+      <span id="userStatus" style="margin-left: 10px; font-size: 14px; color: #64748b;">Non connesso</span>
+    </div>
+
+    <div class="step" style="border:none; margin-bottom:0; padding-bottom:0;">
+      <strong>2. Carica cicli_export.json</strong><br><br>
+      <input type="file" id="fileInput" accept=".json"><br><br>
+      <button id="btnImport" disabled>Importa 178 Cicli su Firestore</button>
+    </div>
+
+    <div id="log"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, writeBatch, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCM-i7WET7aV9jR0zxTl6oZLZELK5K7ZHs",
+      authDomain: "euroslot-commesse-interne.firebaseapp.com",
+      projectId: "euroslot-commesse-interne",
+      storageBucket: "euroslot-commesse-interne.firebasestorage.app",
+      messagingSenderId: "552334605",
+      appId: "1:552334605:web:0e2f7c4cedfd5b8f8dac44"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    const btnLogin = document.getElementById("btnLogin");
+    const btnImport = document.getElementById("btnImport");
+    const userStatus = document.getElementById("userStatus");
+    const log = document.getElementById("log");
+
+    btnLogin.onclick = async () => {
+      try {
+        const res = await signInWithPopup(auth, provider);
+        userStatus.textContent = "✅ " + res.user.email;
+        btnImport.disabled = false;
+      } catch (e) {
+        log.textContent = "❌ Errore login: " + e.message;
+      }
+    };
+
+    btnImport.onclick = async () => {
+      const file = document.getElementById("fileInput").files[0];
+      if (!file) return alert("Seleziona prima il file cicli_export.json");
+
+      try {
+        btnImport.disabled = true;
+        log.textContent = "⏳ Lettura file e scrittura batch su Firestore...";
+
+        const cicli = JSON.parse(await file.text());
+        const batch = writeBatch(db);
+
+        cicli.forEach(ciclo => {
+          const { id, ...datiDocumento } = ciclo;
+          batch.set(doc(db, "cicli", id), datiDocumento);
+        });
+
+        await batch.commit();
+        log.textContent = `✅ Migrazione completata! Caricati ${cicli.length} documenti nella collezione "cicli".`;
+      } catch (e) {
+        console.error(e);
+        log.textContent = "❌ Errore importazione: " + e.message;
+        btnImport.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
