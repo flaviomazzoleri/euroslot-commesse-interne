@@ -374,8 +374,7 @@
       </div>
       <div class="header-actions">
         <a href="hub.html" class="btn-hub-link">← Hub</a>
-        <button type="button" id="btnApriAppCicli" onclick="apriAppCicliEsterna()" class="btn btn-auth-pill" style="background:#059669;color:#ffffff;border:1px solid #34d399;">⚙ App Cicli</button>
-        <div id="statusCaricamento" class="status-pill">
+                <div id="statusCaricamento" class="status-pill">
           <span>●</span> Caricamento configurazioni...
         </div>
         <span id="authUserBadge" class="status-pill">Non connesso</span>
@@ -703,8 +702,6 @@
 
             <div style="display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap;">
               <button type="button" onclick="aggiungiFase()" id="btnAggiungiFase" disabled class="btn btn-blue">+ Aggiungi Fase (0010, 0020...)</button>
-              <button type="button" onclick="apriAppCicliEsterna()" class="btn btn-slate">🔗 Apri in App Cicli</button>
-              <button type="button" onclick="impostaUrlAppCicli()" class="btn btn-light" title="Imposta URL App Cicli">⚙ URL Cicli</button>
               <button type="button" onclick="salvaCicloComponente()" id="btnSalvaCiclo" disabled class="btn btn-emerald" style="margin-left:auto;">💾 Salva Ciclo sul Componente</button>
             </div>
 
@@ -733,6 +730,20 @@
               <p style="font-size:0.78rem;color:#047857;margin:0 0 12px;">Seleziona chi è il Genitore Diretto di ciascun pezzo (oppure "NESSUN PADRE" per la Radice).</p>
               <div id="containerMappaturaPadri"></div>
             </div>
+            <div id="boxReportFoglioFinale" style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:18px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                <div>
+                  <div style="font-size:0.9rem;font-weight:800;color:var(--primary);">📊 Reportistica Finale (Foglio Progetto, BOM, Cicli, Commesse)</div>
+                  <p style="font-size:0.75rem;color:#64748b;margin:2px 0 0;">Genera il report tabellare completo o scaricalo in formato CSV / Excel.</p>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" onclick="renderizzaReportFoglioFinale()" class="btn btn-emerald">📄 Aggiorna Report</button>
+                  <button type="button" onclick="esportaReportFoglioCSV()" class="btn btn-blue">⬇ Scarica CSV (Foglio)</button>
+                </div>
+              </div>
+              <div id="contenutoReportFoglio"></div>
+            </div>
+
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-top:16px;border-top:1px solid var(--border);">
               <button type="button" onclick="cambiaStep(5)" class="btn btn-light">← Indietro</button>
               <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -2954,6 +2965,20 @@
       box.appendChild(card);
     }
 
+    function convertiTempoInPzOra(tMacchVal, umCode) {
+      var t = parseFloat(String(tMacchVal || "0").replace(",", ".")) || 0;
+      if (t <= 0) return "-";
+      var u = String(umCode || "2").toUpperCase();
+      if (u === "U") return Math.round(t) + " pz/h";
+      if (u === "0") return Math.round(1 / t) + " pz/h";
+      if (u === "1") return Math.round(10 / t) + " pz/h";
+      if (u === "2") return Math.round(100 / t) + " pz/h";
+      if (u === "3") return Math.round(1000 / t) + " pz/h";
+      if (u === "4") return Math.round(10000 / t) + " pz/h";
+      if (u === "M") return Math.round(60 / t) + " pz/h";
+      return t + " (" + u + ")";
+    }
+
     function salvaCicloComponente() {
       var cod = document.getElementById("selectComponenteCiclo").value;
       var idx = componentiProgetto.findIndex(function (c) { return c.codice === cod; });
@@ -2977,22 +3002,135 @@
         });
       });
       componentiProgetto[idx].cicli = fasi;
-      showToast("Ciclo salvato per " + cod);
+      sincronizzaCicliAutomatici();
+      showToast("Ciclo salvato e sincronizzato sull'albero per " + cod);
+    }
+
+    function sincronizzaCicliAutomatici() {
+      var nomeProj = (document.getElementById("displayProgettoNome") && document.getElementById("displayProgettoNome").textContent) || "";
+      var cliente = (document.getElementById("displayProgettoCliente") && document.getElementById("displayProgettoCliente").textContent) || "";
+      var mappaCicli = {};
+      componentiProgetto.forEach(function (c) {
+        if (!c || !c.codice) return;
+        mappaCicli[c.codice] = {
+          codice: c.codice,
+          descrizione: c.descrizione || "",
+          padre: (window.alberoGerarchicoGlobale && window.alberoGerarchicoGlobale[c.codice]) || c.padreAssegnato || null,
+          isAggiuntivo: !!c.isAggiuntivo,
+          tipoFornitura: c.tipoFornituraAggiuntivo || "F",
+          fornitore: c.fornitoreAggiuntivo || "",
+          cicli: Array.isArray(c.cicli) ? c.cicli : []
+        };
+      });
+      try {
+        localStorage.setItem("euroslot_cicli_sync", JSON.stringify({
+          progetto: nomeProj,
+          cliente: cliente,
+          cicliPerCodice: mappaCicli,
+          aggiornatoIl: new Date().toISOString()
+        }));
+      } catch (e) {}
+      if (window.sincronizzaCicliFirestore) {
+        window.sincronizzaCicliFirestore(mappaCicli);
+      }
     }
 
     function renderizzaRiepilogoCicli() {
+      sincronizzaCicliAutomatici();
       var box = document.getElementById("containerRiepilogoCicli");
-      var conCicli = componentiProgetto.filter(function (c) { return !c.isObsoleto && Array.isArray(c.cicli) && c.cicli.length > 0; });
-      if (!conCicli.length) {
-        box.innerHTML = '<div style="padding:28px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;color:#64748b;">Nessun ciclo di lavorazione configurato in questo progetto.</div>';
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
+      if (!attivi.length) {
+        box.innerHTML = '<div style="padding:28px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;color:#64748b;">Nessun componente presente nel progetto.</div>';
         return;
       }
-      box.innerHTML = conCicli.map(function (c) {
-        var righe = c.cicli.map(function (f) {
-          return '<div class="mono" style="font-size:0.76rem;padding:4px 0;border-top:1px solid #f1f5f9;">Fase ' + f.numFase + ' [' + f.tipo + '] • ' + f.descrizione + ' • Rep: ' + (f.reparto || "-") + ' • CDL: ' + (f.cdl || "-") + ' • T.Attr: ' + (f.tAttr || 0) + ' • T.Macch: ' + (f.tMacch || 0) + ' • T.Uomo: ' + (f.tUomo || 0) + ' (x' + (f.nUomini || 0) + ')</div>';
-        }).join("");
-        return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;"><div style="font-weight:800;font-size:0.84rem;color:#1e3a8a;margin-bottom:8px;">⚙ ' + c.codice + ' - ' + c.descrizione + '</div>' + righe + '</div>';
-      }).join("");
+
+      var mappaPadri = window.alberoGerarchicoGlobale || {};
+      var figliDi = {};
+      attivi.forEach(function (c) { figliDi[c.codice] = []; });
+      var radici = [];
+      attivi.forEach(function (c) {
+        var p = mappaPadri[c.codice];
+        if (p && p !== c.codice && figliDi[p]) figliDi[p].push(c);
+        else radici.push(c);
+      });
+
+      var righeAlbero = [];
+      var visitati = {};
+
+      function visitaCiclo(nodo, depth, isLast) {
+        if (visitati[nodo.codice]) return;
+        visitati[nodo.codice] = true;
+        var indent = "";
+        if (depth > 0) {
+          for (var i = 0; i < depth - 1; i++) indent += "&nbsp;&nbsp;&nbsp;&nbsp;";
+          indent += (isLast ? "&nbsp;&nbsp;└─ " : "&nbsp;&nbsp;├─ ");
+        }
+
+        var fasi = Array.isArray(nodo.cicli) ? nodo.cicli : [];
+        if (nodo.isAggiuntivo && fasi.length === 0) {
+          var badgeForn = '<span style="background:' + (nodo.tipoFornituraAggiuntivo === "C" ? "#ffedd5;color:#c2410c" : "#dbeafe;color:#1d4ed8") + ';padding:2px 6px;border-radius:4px;font-weight:800;">' + (nodo.tipoFornituraAggiuntivo === "C" ? "T" : "F") + '</span>';
+          righeAlbero.push(
+            '<tr>' +
+            '<td class="mono" style="text-align:left;font-weight:700;">' + indent + '⚙ ' + nodo.codice + '</td>' +
+            '<td style="text-align:left;">' + nodo.descrizione + '</td>' +
+            '<td>' + badgeForn + '</td>' +
+            '<td style="font-weight:700;color:#334155;">' + (nodo.fornitoreAggiuntivo || "-") + '</td>' +
+            '<td><span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:700;">S</span></td>' +
+            '<td class="mono" style="font-weight:700;color:#c2410c;">EXT</td>' +
+            '<td colspan="4" style="color:#64748b;font-weight:700;">📦 FORNITURA ESTERNA — NESSUN TEMPO INTERNO</td>' +
+            '</tr>'
+          );
+        } else if (fasi.length === 0) {
+          righeAlbero.push(
+            '<tr>' +
+            '<td class="mono" style="text-align:left;font-weight:700;">' + indent + '⚙ ' + nodo.codice + '</td>' +
+            '<td style="text-align:left;">' + nodo.descrizione + '</td>' +
+            '<td>-</td><td>-</td>' +
+            '<td><span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:700;">S</span></td>' +
+            '<td colspan="5" style="color:#94a3b8;font-style:italic;">Nessuna fase ciclo inserita per questo componente</td>' +
+            '</tr>'
+          );
+        } else {
+          fasi.forEach(function (f, idxF) {
+            var pzOra = convertiTempoInPzOra(f.tMacch, f.um);
+            righeAlbero.push(
+              '<tr>' +
+              '<td class="mono" style="text-align:left;font-weight:700;color:#274e36;">' + (idxF === 0 ? (indent + '⚙ ' + nodo.codice) : (indent + '&nbsp;&nbsp;&nbsp;↳ Fase ' + f.numFase)) + '</td>' +
+              '<td style="text-align:left;">' + (idxF === 0 ? nodo.descrizione : (f.descrizione || "-")) + '</td>' +
+              '<td>-</td><td>-</td>' +
+              '<td><span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:700;">' + (f.tipo || "S") + '</span></td>' +
+              '<td class="mono" style="font-weight:700;color:#1d4ed8;">' + (f.reparto || "-") + '</td>' +
+              '<td class="mono" style="font-weight:700;">' + (f.cdl || "-") + '</td>' +
+              '<td class="mono" style="font-weight:700;color:#047857;">' + pzOra + '</td>' +
+              '<td class="mono">' + (f.nUomini || "0") + '</td>' +
+              '<td class="mono">' + (f.stampo1 || "-") + '</td>' +
+              '</tr>'
+            );
+          });
+        }
+
+        var figli = figliDi[nodo.codice] || [];
+        figli.forEach(function (fg, iFg) {
+          visitaCiclo(fg, depth + 1, iFg === figli.length - 1);
+        });
+      }
+
+      radici.forEach(function (r, idxR) { visitaCiclo(r, 0, idxR === radici.length - 1); });
+      attivi.forEach(function (c, idxC) { if (!visitati[c.codice]) visitaCiclo(c, 0, idxC === attivi.length - 1); });
+
+      box.innerHTML =
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+        '<th style="text-align:left;">Albero Componente / Fase</th>' +
+        '<th style="text-align:left;">Descrizione / Operazione</th>' +
+        '<th style="width:65px;">Tipo F.</th>' +
+        '<th style="width:130px;">Fornitore</th>' +
+        '<th style="width:55px;">Ciclo</th>' +
+        '<th style="width:85px;">Reparto</th>' +
+        '<th style="width:95px;">CDL</th>' +
+        '<th style="width:110px;">Cadenza</th>' +
+        '<th style="width:70px;">Pers.</th>' +
+        '<th style="width:130px;">Stampo</th>' +
+        '</tr></thead><tbody style="background:#fff;font-size:0.76rem;">' + righeAlbero.join("") + '</tbody></table></div>';
     }
 
     function calcolaPadreSuggerito(comp, attivi) {
@@ -3093,6 +3231,7 @@
           '</div>'
         );
       }).join("");
+      if (typeof renderizzaReportFoglioFinale === "function") renderizzaReportFoglioFinale();
     }
 
     function aggiornaPadreSingolo(selEl) {
@@ -3100,6 +3239,93 @@
       if (!codFiglio) return;
       var comp = componentiProgetto.find(function (c) { return c.codice === codFiglio; });
       if (comp) comp.padreAssegnato = selEl.value;
+    }
+
+    function raccogliRigheReportFinale() {
+      var nomeProj = (document.getElementById("displayProgettoNome") && document.getElementById("displayProgettoNome").textContent) || "---";
+      var cliente = (document.getElementById("displayProgettoCliente") && document.getElementById("displayProgettoCliente").textContent) || "---";
+      var mappaPadri = window.alberoGerarchicoGlobale || {};
+      var righe = [];
+
+      componentiProgetto.filter(function (c) { return !c.isObsoleto; }).forEach(function (c) {
+        var fasi = Array.isArray(c.cicli) && c.cicli.length > 0 ? c.cicli : [null];
+        fasi.forEach(function (f) {
+          righe.push({
+            progetto: nomeProj,
+            cliente: cliente,
+            faseStrutt: c.fase || "",
+            codice: c.codice || "",
+            descrizione: c.descrizione || "",
+            padre: mappaPadri[c.codice] || c.padreAssegnato || "ROOT",
+            variante: c.isAlternativa ? "A" : "S",
+            stampo: c.stampo1 || (f && f.stampo1) || "",
+            tipoFornitura: c.isAggiuntivo ? (c.tipoFornituraAggiuntivo === "C" ? "T" : "F") : "INT",
+            fornitore: c.fornitoreAggiuntivo || "",
+            cdl: (f && f.cdl) || "",
+            reparto: (f && f.reparto) || "",
+            tMacch: (f && f.tMacch) || "0",
+            cadenza: f ? convertiTempoInPzOra(f.tMacch, f.um) : "-"
+          });
+        });
+      });
+      return righe;
+    }
+
+    function renderizzaReportFoglioFinale() {
+      var box = document.getElementById("contenutoReportFoglio");
+      if (!box) return;
+      var righe = raccogliRigheReportFinale();
+      if (!righe.length) {
+        box.innerHTML = '<div style="font-size:0.78rem;color:#64748b;font-style:italic;">Nessun dato disponibile per il report.</div>';
+        return;
+      }
+
+      box.innerHTML =
+        '<div class="tbl-wrap" style="max-height:320px;overflow:auto;"><table class="tbl"><thead><tr>' +
+        '<th>Fase</th><th>Codice</th><th>Descrizione</th><th>Padre</th><th>Var.</th><th>Rep.</th><th>CDL</th><th>T.Macch</th><th>Cadenza</th><th>Fornitore</th>' +
+        '</tr></thead><tbody style="background:#fff;font-size:0.74rem;">' +
+        righe.map(function (r) {
+          return '<tr>' +
+            '<td class="mono">' + r.faseStrutt + '</td>' +
+            '<td class="mono" style="font-weight:700;color:#274e36;text-align:left;">' + r.codice + '</td>' +
+            '<td style="text-align:left;">' + r.descrizione + '</td>' +
+            '<td class="mono">' + r.padre + '</td>' +
+            '<td class="mono">' + r.variante + '</td>' +
+            '<td class="mono">' + r.reparto + '</td>' +
+            '<td class="mono">' + r.cdl + '</td>' +
+            '<td class="mono">' + r.tMacch + '</td>' +
+            '<td class="mono" style="font-weight:700;color:#047857;">' + r.cadenza + '</td>' +
+            '<td>' + r.fornitore + '</td>' +
+            '</tr>';
+        }).join("") +
+        '</tbody></table></div>';
+    }
+
+    function esportaReportFoglioCSV() {
+      var righe = raccogliRigheReportFinale();
+      if (!righe.length) { alert("Nessun dato da esportare."); return; }
+      var headers = ["Progetto","Cliente","Fase","Codice","Descrizione","Padre","Variante","Stampo","TipoFornitura","Fornitore","Reparto","CDL","T.Macch","Cadenza"];
+      var csvLines = [headers.join(";")];
+      righe.forEach(function (r) {
+        var row = [
+          r.progetto, r.cliente, r.faseStrutt, r.codice, r.descrizione, r.padre,
+          r.variante, r.stampo, r.tipoFornitura, r.fornitore, r.reparto, r.cdl, r.tMacch, r.cadenza
+        ].map(function (v) { return '"' + String(v || "").replace(/"/g, '""') + '"'; });
+        csvLines.push(row.join(";"));
+      });
+
+      var blob = new Blob(["﻿" + csvLines.join("
+")], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      var nomeP = (righe[0] && righe[0].progetto || "report_progetto").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      a.href = url;
+      a.download = nomeP + "_report_industrializzazione.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Report CSV scaricato");
     }
 
     function renderizzaCommesseERDA() {
