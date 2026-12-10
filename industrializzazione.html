@@ -3,26 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EGLA — Industrializzazione di Processo</title>
+  <title>Industrializzazione di Processo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --egla-verde-2: #007878;
-      --egla-verde-1: #3CB4A5;
-      --egla-verde-sec: #008B92;
-      --egla-blu-1: #28367F;
-      --egla-blu-2: #2F76B8;
-      --egla-grigio-1: #A0A0A0;
-      --egla-grigio-2: #5A5A5A;
-      --egla-grigio-sec: #B6C0C6;
-      --bg-page: #f3f6f8;
+      --primary: #1f4d2b;
+      --primary-hover: #163a20;
+      --primary-soft: #eef6f0;
+      --accent-blue: #1d6fd8;
+      --accent-blue-hover: #1558b0;
+      --sidebar-w: 220px;
+      --bg-app: #f4f7f5;
       --bg-card: #ffffff;
-      --bg-subtle: #f8fafc;
-      --border-card: #dce3e8;
-      --text-main: #1e293b;
-      --text-muted: #5A5A5A;
+      --border: #d9e2dc;
+      --text: #1e293b;
+      --muted: #5a6872;
     }
 
     * { box-sizing: border-box; }
@@ -30,709 +27,972 @@
     body {
       margin: 0;
       font-family: 'Montserrat', sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      line-height: 1.45;
+      background: var(--bg-app);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .hidden { display: none !important; }
 
-    /* EGLA Color Signature Bar (6 segmenti) */
-    .egla-color-bar {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      height: 5px;
-      width: 100%;
-    }
-    .egla-color-bar span:nth-child(1) { background: #28367F; }
-    .egla-color-bar span:nth-child(2) { background: #2F76B8; }
-    .egla-color-bar span:nth-child(3) { background: #B6C0C6; }
-    .egla-color-bar span:nth-child(4) { background: #3CB4A5; }
-    .egla-color-bar span:nth-child(5) { background: #008B92; }
-    .egla-color-bar span:nth-child(6) { background: #007878; }
-
-    /* Header istituzionale EGLA */
-    .egla-header {
-      background: var(--egla-verde-2);
+    /* Topbar */
+    .topbar {
+      height: 56px;
+      background: var(--primary);
       color: #ffffff;
-      padding: 12px 24px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-back-hub {
+      color: #e2ede5;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+    }
+    .btn-back-hub:hover { background: rgba(255,255,255,0.18); }
+
+    .topbar-title { font-size: 1.05rem; font-weight: 800; line-height: 1.15; }
+    .topbar-sub { font-size: 0.7rem; color: #c7ddd0; font-weight: 500; }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+    .config-badge {
+      background: rgba(255,255,255,0.14);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .btn-mini-auth {
+      font-family: 'Montserrat', sans-serif;
+      background: #ffffff;
+      color: var(--primary);
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .app-shell {
+      display: flex;
+      flex: 1;
+      min-height: calc(100vh - 56px);
+    }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      padding: 12px 0;
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-left: 3px solid transparent;
+      text-align: left;
+      padding: 11px 18px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: block;
+    }
+    .nav-item:hover { background: #f8faf9; }
+    .nav-item.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      border-left-color: var(--primary);
+    }
+
+    .main-area {
+      flex: 1;
+      padding: 20px 24px 44px;
+      overflow-x: auto;
+    }
+
+    .empty-project-box {
+      background: var(--primary-soft);
+      border: 1px dashed #7aa887;
+      border-radius: 8px;
+      padding: 46px 24px;
+      text-align: center;
+      max-width: 1180px;
+    }
+
+    .empty-project-box h2 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 800; color: var(--text); }
+    .empty-project-box p { margin: 0 0 18px; font-size: 0.82rem; color: var(--muted); }
+
+    .btn-green {
+      font-family: 'Montserrat', sans-serif;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-green:hover { background: var(--primary-hover); }
+
+    .btn-blue {
+      font-family: 'Montserrat', sans-serif;
+      background: var(--accent-blue);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-blue:hover { background: var(--accent-blue-hover); }
+
+    .btn-light {
+      font-family: 'Montserrat', sans-serif;
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-light:hover { background: #f8fafc; }
+
+    .project-banner {
+      background: var(--primary);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 16px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .btn-hub {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      text-decoration: none;
-      padding: 7px 13px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.82rem;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      transition: background 0.15s ease;
-    }
-    .btn-hub:hover {
-      background: rgba(255, 255, 255, 0.24);
-    }
-
-    .brand-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      line-height: 1.15;
-    }
-
-    .brand-subtitle {
-      font-size: 0.74rem;
-      font-weight: 500;
-      opacity: 0.92;
-      letter-spacing: 0.02em;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .status-pill {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      color: #ffffff;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 600;
-    }
-
-    .btn-auth {
-      font-family: 'Montserrat', sans-serif;
-      background: #ffffff;
-      color: var(--egla-verde-2);
-      border: none;
-      border-radius: 8px;
-      padding: 7px 13px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-auth:hover {
-      background: #f1f5f9;
-    }
-
-    /* Barra navigazione sezioni / step */
-    .sub-nav {
-      background: #ffffff;
-      border-bottom: 1px solid var(--border-card);
-      padding: 10px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .nav-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .tab-btn {
-      font-family: 'Montserrat', sans-serif;
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      border: 1px solid var(--border-card);
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tab-btn:hover {
-      border-color: var(--egla-verde-sec);
-      color: var(--egla-verde-2);
-    }
-    .tab-btn.active {
-      background: var(--egla-verde-2);
-      color: #ffffff;
-      border-color: var(--egla-verde-2);
-    }
-
-    .plant-select-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    .plant-select {
-      font-family: 'Montserrat', sans-serif;
-      font-weight: 700;
-      font-size: 0.78rem;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border-card);
-      background: #ffffff;
-      color: var(--egla-blu-1);
-    }
-
-    /* Layout principale */
-    .container {
-      max-width: 1280px;
-      margin: 22px auto;
-      padding: 0 20px 40px;
-    }
-
-    .egla-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 2px 10px rgba(40, 54, 127, 0.04);
       margin-bottom: 18px;
     }
 
-    .card-header {
+    .project-banner-tag { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #b8dcc2; }
+    .project-banner-title { font-size: 1.2rem; font-weight: 800; margin-top: 2px; }
+    .project-banner-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .project-client-meta { text-align: right; }
+    .project-client-label { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #b8dcc2; }
+    .project-client-val { font-size: 0.86rem; font-weight: 800; margin-top: 1px; }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .section-head {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border-card);
+      margin-bottom: 16px;
     }
 
-    .card-title {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 800;
-      color: var(--egla-blu-1);
+    .section-title { margin: 0; font-size: 0.95rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+    .section-sub { margin: 3px 0 0; font-size: 0.76rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .grid-2-uneven { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+
+    @media (max-width: 960px) {
+      .grid-2, .grid-3, .grid-4, .grid-5, .grid-2-uneven { grid-template-columns: 1fr; }
     }
 
-    .card-desc {
-      margin: 2px 0 0;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
+    .field-group { margin-bottom: 14px; }
+    .field-label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    .field-label { display: block; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
 
-    .grid-form {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .field input,
-    .field select,
-    .field textarea {
-      width: 100%;
+    .btn-link-edit {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 2px 7px;
       font-family: 'Montserrat', sans-serif;
-      font-size: 0.84rem;
-      padding: 8px 10px;
-      border: 1px solid var(--border-card);
-      border-radius: 8px;
-      background: #ffffff;
-      color: var(--text-main);
-    }
-
-    .field input:focus,
-    .field select:focus,
-    .field textarea:focus {
-      outline: none;
-      border-color: var(--egla-verde-sec);
-      box-shadow: 0 0 0 2px rgba(0, 139, 146, 0.14);
-    }
-
-    .btn {
-      font-family: 'Montserrat', sans-serif;
+      font-size: 0.66rem;
       font-weight: 700;
-      font-size: 0.82rem;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 15px;
+      color: var(--text);
       cursor: pointer;
+    }
+
+    .input-box {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 11px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8rem;
+      color: var(--text);
+      background: #ffffff;
+    }
+    .input-box:disabled { background: #f1f5f9; color: #94a3b8; }
+
+    .input-dashed { border-style: dashed; background: #fbfdfc; color: var(--muted); }
+    .input-mint { background: #edf9f2; border-color: #a9dfc0; color: #165b36; font-weight: 600; }
+
+    .checkbox-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    .stamp-box {
+      background: #f6f9ff;
+      border: 1px solid #d5e3fa;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .stamp-box-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .stamp-box-title { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: var(--accent-blue); }
+
+    .sub-panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .sub-panel-title { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: var(--accent-blue); margin-bottom: 8px; }
+
+    .warn-panel {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 14px 0;
+    }
+
+    .warn-panel-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #c2410c;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      transition: background 0.15s ease, opacity 0.15s ease;
-    }
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .btn-primary {
-      background: var(--egla-verde-2);
-      color: #ffffff;
-    }
-    .btn-primary:hover:not(:disabled) {
-      background: var(--egla-verde-sec);
-    }
-    .btn-blue {
-      background: var(--egla-blu-1);
-      color: #ffffff;
-    }
-    .btn-blue:hover:not(:disabled) {
-      background: var(--egla-blu-2);
-    }
-    .btn-outline {
-      background: #ffffff;
-      color: var(--text-main);
-      border: 1px solid var(--border-card);
-    }
-    .btn-outline:hover:not(:disabled) {
-      background: var(--bg-subtle);
+      gap: 8px;
     }
 
-    .code-preview-box {
-      background: #0f172a;
-      color: #ffffff;
+    /* Modali */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1200;
+      padding: 16px;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
       border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-dialog-wide { max-width: 820px; }
+
+    .modal-top {
+      background: var(--primary);
+      color: #ffffff;
       padding: 14px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-top: 14px;
+    }
+    .modal-top-blue { background: var(--accent-blue); }
+
+    .modal-top h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
+    .modal-top p { margin: 2px 0 0; font-size: 0.7rem; opacity: 0.88; }
+
+    .modal-x {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 1.35rem;
+      cursor: pointer;
+      line-height: 1;
     }
 
-    .code-preview-val {
+    .modal-content { padding: 18px; overflow-y: auto; flex: 1; }
+    .modal-row-flex { display: flex; gap: 8px; align-items: center; }
+
+    .btn-plus-blue {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      width: 36px;
+      height: 36px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-bottom {
+      padding: 12px 18px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .preview-dark {
+      background: #0f172a;
+      color: #34d399;
+      padding: 12px 16px;
+      border-radius: 8px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 1.25rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      color: #3CB4A5;
+      letter-spacing: 0.08em;
+      text-align: center;
+      margin-bottom: 14px;
     }
 
-    table.egla-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-    table.egla-table th {
-      background: var(--bg-subtle);
-      color: var(--egla-blu-1);
-      font-weight: 700;
-      text-align: left;
-      padding: 9px 10px;
-      border-bottom: 2px solid var(--border-card);
-    }
-    table.egla-table td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border-card);
-      vertical-align: middle;
-    }
-    table.egla-table tr:hover td {
-      background: #f8fbfc;
+    .stamp-row-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
     }
 
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
+    .stamp-num-badge {
+      background: var(--accent-blue);
+      color: #ffffff;
       font-size: 0.7rem;
       font-weight: 700;
-    }
-    .badge-ok {
-      background: #e6f7f5;
-      color: var(--egla-verde-2);
-    }
-    .badge-info {
-      background: #ebf3fc;
-      color: var(--egla-blu-1);
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
-    .hidden {
-      display: none !important;
+    table.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    table.data-tbl th {
+      background: #f1f5f9;
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid #cbd5e1;
+      font-size: 0.72rem;
+      text-transform: uppercase;
     }
+    table.data-tbl td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
 
     .toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--egla-blu-1);
+      bottom: 18px;
+      right: 18px;
+      background: var(--primary);
       color: #ffffff;
-      padding: 11px 16px;
-      border-radius: 10px;
-      font-size: 0.82rem;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.78rem;
       font-weight: 700;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
-      z-index: 999;
+      z-index: 2000;
       opacity: 0;
-      transform: translateY(8px);
-      transition: all 0.2s ease;
+      transition: opacity 0.2s;
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <!-- EGLA 6-Segment Color Signature -->
-  <div class="egla-color-bar" aria-hidden="true">
-    <span></span><span></span><span></span><span></span><span></span><span></span>
-  </div>
-
-  <!-- Header Istituzionale EGLA -->
-  <header class="egla-header">
-    <div class="header-left">
-      <a href="hub.html" class="btn-hub">🏠 Hub</a>
-      <div class="brand-title-wrap">
-        <!-- Pittogramma Statore EGLA (bianco su Verde Primario 2 #007878) -->
-        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle cx="18" cy="18" r="14" stroke="#ffffff" stroke-width="3.2" />
-          <circle cx="18" cy="18" r="7.2" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="3.2 2.6" />
-          <circle cx="18" cy="18" r="2.8" fill="#ffffff" />
-        </svg>
-        <div>
-          <div class="brand-title">EGLA — INDUSTRIALIZZAZIONE DI PROCESSO</div>
-          <div class="brand-subtitle">Codifica 15 Digit • Distinte Base • Cicli &amp; Attrezzature • Cloud Firestore</div>
-        </div>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="hub.html" class="btn-back-hub">← Hub</a>
+      <div>
+        <div class="topbar-title">Industrializzazione di Processo</div>
+        <div class="topbar-sub">Configuratore 15 Digit, Distinta Base, Cicli e Commesse</div>
       </div>
     </div>
-
-    <div class="header-right">
-      <span id="dbSyncStatus" class="status-pill">Caricamento Firestore...</span>
-      <span id="authUserLabel" class="status-pill">Non connesso</span>
-      <button id="btnGoogleLogin" class="btn-auth" type="button">Accedi con Google</button>
-      <button id="btnGoogleLogout" class="btn-auth hidden" type="button">Esci</button>
+    <div class="topbar-right">
+      <span id="configStatusBadge" class="config-badge">● Caricamento configurazioni...</span>
+      <span id="userEmailPill" class="config-badge">Non connesso</span>
+      <button id="btnLogin" class="btn-mini-auth" type="button">Accedi</button>
+      <button id="btnLogout" class="btn-mini-auth hidden" type="button">Esci</button>
     </div>
   </header>
 
-  <!-- Navigazione Sezioni & Stabilimento Cicli -->
-  <nav class="sub-nav">
-    <div class="nav-tabs" role="tablist">
-      <button class="tab-btn active" data-tab="tab-progetto" type="button">1. Progetto &amp; Configuratore</button>
-      <button class="tab-btn" data-tab="tab-bom" type="button">2. Distinta Base (BOM)</button>
-      <button class="tab-btn" data-tab="tab-cicli" type="button">3. Cicli &amp; Sync App Cicli</button>
-      <button class="tab-btn" data-tab="tab-attrezzature" type="button">4. Attrezzature &amp; Commesse</button>
-      <button class="tab-btn" data-tab="tab-archivi" type="button">5. Archivi &amp; Materiali</button>
-    </div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <button class="nav-item active" data-sec="sec-1" type="button">1. Anagrafica</button>
+      <button class="nav-item" data-sec="sec-2" type="button">2. Riepilogo Progetto</button>
+      <button class="nav-item" data-sec="sec-3" type="button">3. Distinta Base</button>
+      <button class="nav-item" data-sec="sec-4" type="button">4. Cicli di Lavorazione</button>
+      <button class="nav-item" data-sec="sec-5" type="button">5. Riepilogo Cicli</button>
+      <button class="nav-item" data-sec="sec-6" type="button">6. Salvataggio</button>
+      <button class="nav-item" data-sec="sec-7" type="button">7. Commesse ed RDA</button>
+    </aside>
 
-    <div class="plant-select-wrap">
-      <label for="selectStabilimento">Stabilimento Cicli:</label>
-      <select id="selectStabilimento" class="plant-select">
-        <option value="ET">ET — Eurotranciatura</option>
-        <option value="ES">ES — Euroslot</option>
-        <option value="AL">AL — Alcast</option>
-      </select>
-    </div>
-  </nav>
-
-  <main class="container">
-    <!-- Barra Progetto Attivo -->
-    <section class="egla-card">
-      <div class="card-header" style="margin-bottom:10px;padding-bottom:8px;">
-        <div>
-          <h2 class="card-title">Progetto Attivo</h2>
-          <p class="card-desc">Seleziona un progetto esistente da Firestore o avviane uno nuovo. Salvataggio tramite batch snello.</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="btnNuovoProgetto" class="btn btn-outline" type="button">+ Nuovo Progetto</button>
-          <button id="btnSalvaProgetto" class="btn btn-primary" type="button" disabled>💾 Salva Progetto su Firestore</button>
-        </div>
+    <main class="main-area">
+      <div id="noProjectCard" class="empty-project-box">
+        <h2>Nessun progetto attivo</h2>
+        <p>Per iniziare a configurare i componenti e sbloccare le funzioni dell'applicativo, devi prima creare la cartella del nuovo progetto.</p>
+        <button id="btnIniziaNuovoProgetto" class="btn-green" type="button">+ Inizia Nuovo Progetto</button>
       </div>
 
-      <div class="grid-form">
-        <div class="field">
-          <label for="selCliente">Cliente</label>
-          <select id="selCliente">
-            <option value="">-- Seleziona Cliente --</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="selProgettoEsistente">Progetti Salvati</label>
-          <select id="selProgettoEsistente">
-            <option value="">-- Carica Progetto --</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="inputNomeProgetto">Nome Progetto</label>
-          <input type="text" id="inputNomeProgetto" placeholder="es. ST Ø580x425 72C" />
-        </div>
-        <div class="field">
-          <label for="inputCartellaDrive">Link / Riferimento Cartella</label>
-          <input type="text" id="inputCartellaDrive" placeholder="https://drive.google.com/..." />
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 1: PROGETTO & CONFIGURATORE 15 DIGIT -->
-    <section id="tab-progetto" class="tab-panel">
-      <div class="egla-card">
-        <div class="card-header">
+      <div id="activeProjectWorkspace" class="hidden">
+        <div class="project-banner">
           <div>
-            <h3 class="card-title">Configuratore Codice 15 Digit &amp; Materiale (Imbuto a 5 Step)</h3>
-            <p class="card-desc">Genera codice articolo e descrizione tecnica leggendo `config_app/tipologie`, `config_app/materiali` e `archivio_prodotti`.</p>
+            <div class="project-banner-tag">PROGETTO ATTIVO (CARTELLA CREATA)</div>
+            <div id="bannerNomeProgetto" class="project-banner-title">ST Ø340X220 48C + RT Ø220X135 40C</div>
           </div>
-          <button id="btnAggiungiComponente" class="btn btn-blue" type="button">+ Aggiungi a Distinta Base</button>
+          <div class="project-banner-right">
+            <div class="project-client-meta">
+              <div class="project-client-label">CLIENTE</div>
+              <div id="bannerCliente" class="project-client-val">[E00100] E+A</div>
+            </div>
+            <button id="btnCaricaProgetto" class="btn-light" type="button">📁 Carica Progetto</button>
+            <button id="btnEsportaSheet" class="btn-blue" type="button">💾 Salva / Sincronizza</button>
+          </div>
         </div>
 
-        <div class="grid-form">
-          <div class="field">
-            <label for="cfgMacro">Macro Famiglia</label>
-            <select id="cfgMacro"></select>
+        <!-- 1. ANAGRAFICA -->
+        <section id="sec-1" class="section-card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">DATI ANAGRAFICA TECNICA</h2>
+              <p class="section-sub">Crea e compila i dati di un singolo componente</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btnCreaCodiceProdotto" class="btn-green" type="button">⚙ Crea Codice Prodotto</button>
+              <button id="btnCreaCodiceStampo" class="btn-blue" type="button">🔧 Crea Codice Stampo/Attrez.</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="cfgFornitura">Fornitura</label>
-            <select id="cfgFornitura">
+
+          <div class="grid-2">
+            <div class="field-group">
+              <div class="field-label-row">
+                <span class="field-label">CODICE PRODOTTO *</span>
+                <button id="btnSbloccaCodice" class="btn-link-edit" type="button">⚙ Modifica</button>
+              </div>
+              <input type="text" id="inpCodiceProdotto" class="input-box input-dashed mono" placeholder="Usa 'Crea Codifica' in alto" />
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <span class="field-label">DESCRIZIONE *</span>
+              </div>
+              <input type="text" id="inpDescrizioneProdotto" class="input-box" placeholder="Generata in automatico..." />
+              <label class="checkbox-line">
+                <input type="checkbox" id="chkDisattivaStorico" />
+                <span>DISATTIVA (MANTIENI SOLO COME STORICO)</span>
+              </label>
+              <label class="checkbox-line" style="color:var(--accent-blue);">
+                <input type="checkbox" id="chkDiscoRT" />
+                <span>CONTRASSEGNA COME DISCO RT (SFRIDO INTERNO)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="stamp-box">
+            <div class="stamp-box-head">
+              <span class="stamp-box-title">ELENCO STAMPI / ATTREZZATURE COLLEGATE</span>
+              <button id="btnAddStampoManuale" class="btn-link-edit" type="button">+ Aggiungi Manualmente</button>
+            </div>
+            <div id="containerElencoStampi"></div>
+            <div id="msgNessunStampo" style="text-align:center;font-size:0.74rem;color:var(--muted);padding:6px 0;">
+              Nessuno stampo o attrezzatura inserita.
+            </div>
+          </div>
+
+          <div class="grid-5 field-group">
+            <div>
+              <label class="field-label" for="inpFaseStrutt">FASE (STRUTT.)</label>
+              <input type="text" id="inpFaseStrutt" class="input-box mono" placeholder="es. 10" />
+            </div>
+            <div>
+              <label class="field-label" for="inpPosizione">POSIZIONE</label>
+              <input type="text" id="inpPosizione" class="input-box mono" placeholder="ES. A1" />
+            </div>
+            <div>
+              <label class="field-label" for="inpCodiceDisegno">CODICE DISEGNO</label>
+              <input type="text" id="inpCodiceDisegno" class="input-box mono" placeholder="Es. DWG-2026" />
+            </div>
+            <div>
+              <label class="field-label" for="inpAreaNetta">AREA NETTA (MM²)</label>
+              <input type="text" id="inpAreaNetta" class="input-box input-mint mono" placeholder="es. 15200" />
+            </div>
+            <div>
+              <label class="field-label" for="inpPesoNetto">PESO NETTO (KG)</label>
+              <input type="text" id="inpPesoNetto" class="input-box input-mint mono" placeholder="es. 1.250" />
+            </div>
+          </div>
+
+          <div class="grid-2 field-group">
+            <div>
+              <label class="field-label" for="inpNumeroCave">NUMERO CAVE</label>
+              <input type="text" id="inpNumeroCave" class="input-box mono" placeholder="es. 48" />
+            </div>
+            <div>
+              <label class="field-label" for="selTecnologiaAssemblaggio">TECNOLOGIA ASSEMBLAGGIO</label>
+              <select id="selTecnologiaAssemblaggio" class="input-box">
+                <option value="">Nessuna (lascia vuoto)</option>
+                <option value="INTERLOCK">Interlock</option>
+                <option value="PUNTATURA_TIG">Puntatura TIG</option>
+                <option value="INCOLLAGGIO">Incollaggio / Backlack</option>
+                <option value="GRAFFATURA">Graffatura / Tiranti</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2-uneven field-group">
+            <div class="sub-panel">
+              <div class="sub-panel-title">PACCO TESTATE ASSOCIATE (OPZIONALE)</div>
+              <div style="display:flex;gap:8px;">
+                <select id="selTestata" class="input-box">
+                  <option value="">-- Nessuna testata --</option>
+                </select>
+                <input type="number" id="inpQtaTestata" class="input-box mono" value="2" style="width:68px;" />
+              </div>
+            </div>
+
+            <div class="sub-panel">
+              <div class="sub-panel-title">IMPOSTAZIONI TAGLIO LASER</div>
+              <div style="display:flex;gap:8px;">
+                <select id="selTaglioLaser" class="input-box">
+                  <option value="">-- Rileva foglio in automatico --</option>
+                  <option value="FOGLIO_STD">Foglio Standard</option>
+                  <option value="NASTRO_BOBINA">Nastro / Bobina</option>
+                </select>
+                <input type="text" id="inpResaLaser" class="input-box mono" placeholder="Resa: Es. 10" style="width:130px;" />
+              </div>
+            </div>
+          </div>
+
+          <div class="warn-panel">
+            <label class="warn-panel-title" style="cursor:pointer;">
+              <input type="checkbox" id="chkCompAggiuntivo" />
+              <span>COMPONENTE AGGIUNTIVO PACCO (ES. TESTATE, TIRANTI)</span>
+            </label>
+          </div>
+
+          <div class="field-group" style="margin-bottom:16px;">
+            <label class="field-label" for="inpNote">NOTE</label>
+            <textarea id="inpNote" rows="2" class="input-box" placeholder="Annotazioni tecniche o di processo..."></textarea>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button id="btnAggiungiComponenteLista" class="btn-green" type="button">+ Aggiungi Componente a Distinta Base</button>
+          </div>
+        </section>
+
+        <!-- 2. RIEPILOGO PROGETTO -->
+        <section id="sec-2" class="section-card hidden">
+          <h2 class="section-title">2. RIEPILOGO PROGETTO</h2>
+          <p class="section-sub">Dati generali del progetto attivo e cartella di riferimento</p>
+          <div class="grid-2" style="margin-top:12px;">
+            <div>
+              <label class="field-label" for="inpRiepilogoNome">NOME PROGETTO</label>
+              <input type="text" id="inpRiepilogoNome" class="input-box" />
+            </div>
+            <div>
+              <label class="field-label" for="inpRiepilogoDrive">LINK / CARTELLA PROGETTO</label>
+              <input type="text" id="inpRiepilogoDrive" class="input-box" placeholder="https://drive.google.com/..." />
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. DISTINTA BASE -->
+        <section id="sec-3" class="section-card hidden">
+          <h2 class="section-title">3. DISTINTA BASE</h2>
+          <p class="section-sub">Elenco componenti configurati nel progetto</p>
+          <div style="overflow-x:auto;margin-top:12px;">
+            <table class="data-tbl">
+              <thead>
+                <tr>
+                  <th>Codice</th>
+                  <th>Descrizione</th>
+                  <th>Fase</th>
+                  <th>Pos.</th>
+                  <th>Disegno</th>
+                  <th>Peso (kg)</th>
+                  <th>Azioni</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyBom">
+                <tr><td colspan="7" style="text-align:center;color:var(--muted);">Nessun componente inserito.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. CICLI DI LAVORAZIONE -->
+        <section id="sec-4" class="section-card hidden">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">4. CICLI DI LAVORAZIONE</h2>
+              <p class="section-sub">Fasi di processo per componente e sincronizzazione verso la collezione `cicli`</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="selStabCicli" class="input-box" style="width:auto;font-weight:700;">
+                <option value="ET">Stabilimento: ET</option>
+                <option value="ES">Stabilimento: ES</option>
+                <option value="AL">Stabilimento: AL</option>
+              </select>
+              <button id="btnAddFase" class="btn-light" type="button">+ Aggiungi Fase</button>
+              <button id="btnSyncCicli" class="btn-green" type="button">🔄 Invia a Cicli</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="selCompCiclo">COMPONENTE</label>
+            <select id="selCompCiclo" class="input-box"></select>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-tbl">
+              <thead>
+                <tr>
+                  <th>Seq</th>
+                  <th>Centro Lavoro</th>
+                  <th>Operazione</th>
+                  <th>Attrezzaggio (min)</th>
+                  <th>Ciclo (sec/pz)</th>
+                  <th>Azioni</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCicli">
+                <tr><td colspan="6" style="text-align:center;color:var(--muted);">Nessuna fase presente.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. RIEPILOGO CICLI -->
+        <section id="sec-5" class="section-card hidden">
+          <h2 class="section-title">5. RIEPILOGO CICLI</h2>
+          <p class="section-sub">Sintesi tempi e fasi per tutti i componenti del progetto</p>
+          <div id="riepilogoCicliContainer" style="margin-top:12px;font-size:0.8rem;color:var(--muted);">
+            Nessun ciclo configurato al momento.
+          </div>
+        </section>
+
+        <!-- 6. SALVATAGGIO -->
+        <section id="sec-6" class="section-card hidden">
+          <h2 class="section-title">6. SALVATAGGIO SU FIRESTORE</h2>
+          <p class="section-sub">Salva progetto, distinta base, cicli e attrezzature in batch su Cloud Firestore</p>
+          <div style="margin-top:14px;">
+            <button id="btnSalvaTuttoBatch" class="btn-green" type="button">💾 Salva Progetto Completo</button>
+          </div>
+        </section>
+
+        <!-- 7. COMMESSE ED RDA -->
+        <section id="sec-7" class="section-card hidden">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">7. COMMESSE ED RDA</h2>
+              <p class="section-sub">Collegamento attrezzature/stampi alle commesse e gestione RDA</p>
+            </div>
+            <button id="btnSalvaCommesseRda" class="btn-blue" type="button">💾 Salva Collegamenti Commesse</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-tbl">
+              <thead>
+                <tr>
+                  <th>Codice Attrezzatura</th>
+                  <th>Descrizione</th>
+                  <th>RDA</th>
+                  <th>Commessa Collegata</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyCommesseRda">
+                <tr><td colspan="4" style="text-align:center;color:var(--muted);">Nessuna attrezzatura presente.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALE 1: INIZIA NUOVO PROGETTO -->
+  <div id="modalNuovoProgetto" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3>Inizia Nuovo Progetto</h3>
+        <button id="btnCloseModalProj" class="modal-x" type="button">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="field-group">
+          <label class="field-label" for="modalSelCliente">CLIENTE *</label>
+          <div class="modal-row-flex">
+            <select id="modalSelCliente" class="input-box">
+              <option value="">-- Seleziona Cliente --</option>
+            </select>
+            <button id="btnAddClienteModal" class="btn-plus-blue" type="button" title="Nuovo cliente">+</button>
+          </div>
+        </div>
+        <div class="field-group" style="margin-bottom:0;">
+          <label class="field-label" for="modalInpProgetto">SELEZIONA O CREA PROGETTO *</label>
+          <input type="text" id="modalInpProgetto" class="input-box" placeholder="es. Motore X 2026" />
+        </div>
+      </div>
+      <div class="modal-bottom">
+        <button id="btnAnnullaModalProj" class="btn-light" type="button">Annulla</button>
+        <button id="btnConfermaCreaProgetto" class="btn-green" type="button">Crea e Genera Cartella</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 2: CONFIGURATORE PRODOTTO 15 DIGIT -->
+  <div id="modalConfiguratore" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-top">
+        <div>
+          <h3>⚙ Configuratore Parametrico Codice (15 Digit)</h3>
+          <p>Seleziona macro-famiglia, fornitura, tipo, quote, lavorazione e materiale</p>
+        </div>
+        <button type="button" onclick="chiudiConfiguratore()" class="modal-x">×</button>
+      </div>
+      <div class="modal-content">
+        <div id="anteprimaCodice" class="preview-dark">_______________</div>
+
+        <div class="grid-4 field-group">
+          <div>
+            <label class="field-label" for="cfgMacro">MACRO-FAMIGLIA *</label>
+            <select id="cfgMacro" class="input-box" onchange="onMacroChange()">
+              <option value="">-- Famiglia --</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="cfgFornitura">TIPO FORNITURA *</label>
+            <select id="cfgFornitura" class="input-box" onchange="onFornituraChange()" disabled>
+              <option value="">-- Seleziona --</option>
               <option value="F">Fornitura Piena (F)</option>
               <option value="C">Conto Lavoro (CL)</option>
             </select>
           </div>
-          <div class="field">
-            <label for="cfgTipo">Tipo</label>
-            <select id="cfgTipo"></select>
-          </div>
-          <div class="field">
-            <label for="cfgLav">Impaccaggio / Lavorazione</label>
-            <select id="cfgLav"></select>
-          </div>
-
-          <div class="field">
-            <label for="cfgQ1">Quota 1 (Ø Est / Largh. mm)</label>
-            <input type="text" id="cfgQ1" placeholder="es. 490" />
-          </div>
-          <div class="field">
-            <label for="cfgQ2">Quota 2 (Ø Int / Lungh. mm)</label>
-            <input type="text" id="cfgQ2" placeholder="es. 320" />
-          </div>
-          <div class="field">
-            <label for="cfgH">Altezza Pacco / H (mm)</label>
-            <input type="text" id="cfgH" placeholder="es. 120" />
-          </div>
-          <div class="field">
-            <label for="cfgProg">Progressivo</label>
-            <input type="text" id="cfgProg" class="mono" maxlength="2" placeholder="Auto" />
-          </div>
-
-          <!-- Imbuto Materiale a 5 Step -->
-          <div class="field">
-            <label for="cfgMatFam">Mat. Step 0 — Famiglia</label>
-            <select id="cfgMatFam"></select>
-          </div>
-          <div class="field">
-            <label for="cfgMatSpess">Mat. Step 0b — Spessore (mm)</label>
-            <select id="cfgMatSpess"></select>
-          </div>
-          <div class="field">
-            <label for="cfgMatDesig">Mat. Step 1 — Designazione</label>
-            <select id="cfgMatDesig" disabled></select>
-          </div>
-          <div class="field">
-            <label for="cfgMatIsol">Mat. Step 2 — Tipo Isolamento</label>
-            <select id="cfgMatIsol" disabled></select>
-          </div>
-          <div class="field">
-            <label for="cfgMatSpec">Mat. Step 3 — Caratteristica</label>
-            <select id="cfgMatSpec" disabled></select>
-          </div>
-          <div class="field">
-            <label for="cfgMatSpessIsol">Mat. Step 4 — Spess. Isolamento</label>
-            <select id="cfgMatSpessIsol" disabled></select>
-          </div>
-          <div class="field">
-            <label for="cfgMatLati">Mat. Step 5 — Lati Isolamento</label>
-            <select id="cfgMatLati" disabled></select>
-          </div>
-          <div class="field">
-            <label for="cfgCodMat">Codice Materia Prima (4 cifre)</label>
-            <input type="text" id="cfgCodMat" class="mono" value="____" readonly />
+          <div style="grid-column: span 2;">
+            <label class="field-label" for="cfgTipo">TIPO SPECIFICO (DIGIT 1) *</label>
+            <select id="cfgTipo" class="input-box" onchange="onTipoChange()" disabled>
+              <option value="">-- Prima scegli Fornitura --</option>
+            </select>
           </div>
         </div>
 
-        <div class="code-preview-box">
-          <div>
-            <div style="font-size:0.72rem;text-transform:uppercase;opacity:0.75;font-weight:700;">Codice 15 Digit Generato</div>
-            <div id="anteprimaCodice15" class="code-preview-val">_______________</div>
+        <div class="grid-4 field-group">
+          <div id="boxQuota1">
+            <label id="lblQuota1" class="field-label" for="cfgQuota1">Ø ESTERNO (MM) *</label>
+            <input type="number" id="cfgQuota1" class="input-box mono" placeholder="es. 500" oninput="aggiornaCalcoloCodice()" />
           </div>
-          <div style="flex:1;min-width:240px;">
-            <div style="font-size:0.72rem;text-transform:uppercase;opacity:0.75;font-weight:700;">Descrizione Proposta</div>
-            <input type="text" id="anteprimaDescrizione" style="margin-top:4px;background:#1e293b;color:#ffffff;border-color:#334155;" />
+          <div id="boxLunghezza" class="hidden">
+            <label class="field-label" for="cfgLunghezza">LUNGHEZZA FORMATO *</label>
+            <input type="number" id="cfgLunghezza" class="input-box mono" placeholder="es. 2000" oninput="aggiornaCalcoloCodice()" />
           </div>
-          <div>
-            <button id="btnRegistraArchivioProd" class="btn btn-primary" type="button">Archivia Codice</button>
+          <div id="boxQuota2">
+            <label id="lblQuota2" class="field-label" for="cfgQuota2">Ø INTERNO (MM) *</label>
+            <input type="number" id="cfgQuota2" class="input-box mono" placeholder="es. 290" oninput="aggiornaCalcoloCodice()" />
+          </div>
+          <div id="boxPasso" class="hidden">
+            <label class="field-label" for="cfgPasso">PASSO TRANCIATURA (MM)</label>
+            <div style="display:flex;gap:6px;">
+              <input type="number" step="0.01" id="cfgPasso" class="input-box mono" placeholder="es. 234.39" />
+              <button type="button" onclick="apriCalcolatoreSegmenti(event)" class="btn-green" style="padding:6px 10px;">🧮</button>
+            </div>
+          </div>
+          <div id="boxAltezzaPacco" class="hidden">
+            <label class="field-label" for="cfgH">ALTEZZA PACCO H *</label>
+            <input type="text" id="cfgH" class="input-box mono" placeholder="es. 070 / 980" oninput="aggiornaCalcoloCodice()" />
+          </div>
+          <div id="boxLavorazione">
+            <label id="lblLavorazione" class="field-label" for="cfgLavorazione">IMPACCAGGIO / LAV. *</label>
+            <select id="cfgLavorazione" class="input-box" onchange="aggiornaCalcoloCodice()">
+              <option value="0">-- Seleziona --</option>
+            </select>
+          </div>
+          <div id="boxProg">
+            <label id="lblProg" class="field-label" for="cfgProg">PROGRESSIVO *</label>
+            <input type="text" id="cfgProg" class="input-box mono" maxlength="2" value=".." oninput="this.value = this.value.toUpperCase(); aggiornaCalcoloCodice()" />
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- TAB 2: DISTINTA BASE (BOM) -->
-    <section id="tab-bom" class="tab-panel hidden">
-      <div class="egla-card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">Distinta Base &amp; Gerarchia Componenti</h3>
-            <p class="card-desc">Componenti del progetto attivo, relazione padre/figlio, quantità e peso unitario.</p>
+        <!-- Materiale imbuto 5 step -->
+        <div class="sub-panel">
+          <div class="sub-panel-title">COMPOSIZIONE MATERIALE (ULTIME 4 CIFRE) *</div>
+          <div class="grid-2 field-group">
+            <div>
+              <label class="field-label" for="cfgMatFam">1. FAMIGLIA MP</label>
+              <select id="cfgMatFam" class="input-box" onchange="verificaBasiMateriale()"></select>
+            </div>
+            <div>
+              <label class="field-label" for="cfgMatSpess">2. SPESSORE LAMIERA (MM)</label>
+              <select id="cfgMatSpess" class="input-box" onchange="verificaBasiMateriale()"></select>
+            </div>
           </div>
-          <button id="btnAggiungiRigaBomManuale" class="btn btn-outline" type="button">+ Riga Manuale</button>
-        </div>
 
-        <div style="overflow-x:auto;">
-          <table class="egla-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Codice</th>
-                <th>Descrizione</th>
-                <th>Padre</th>
-                <th>Q.tà</th>
-                <th>Peso (kg)</th>
-                <th>Azioni</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyBom">
-              <tr><td colspan="7" style="color:var(--text-muted);text-align:center;">Nessun componente caricato nel progetto.</td></tr>
-            </tbody>
-          </table>
+          <div class="grid-5">
+            <div>
+              <label class="field-label" for="cfgMatDesig">DESIGNAZIONE</label>
+              <select id="cfgMatDesig" class="input-box" onchange="onCambioDesignazione()" disabled>
+                <option value="">-- Attendi --</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="cfgMatIsol">TIPO ISOL.</label>
+              <select id="cfgMatIsol" class="input-box" onchange="onCambioIsolamento()" disabled>
+                <option value="">-- Attendi --</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="cfgMatSpec">CARATTERISTICA</label>
+              <select id="cfgMatSpec" class="input-box" onchange="onCambioCaratteristica()" disabled>
+                <option value="">-- Attendi --</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="cfgMatSpessIsol">SPESS. ISOL.</label>
+              <select id="cfgMatSpessIsol" class="input-box" onchange="onCambioSpessoreIsolamento()" disabled>
+                <option value="">-- Attendi --</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="cfgMatLati">LATI ISOLATI</label>
+              <select id="cfgMatLati" class="input-box" onchange="onCambioLati()" disabled>
+                <option value="">-- Attendi --</option>
+              </select>
+            </div>
+          </div>
+          <p id="errCombinazioneMat" class="hidden" style="color:#dc2626;font-size:0.74rem;font-weight:700;margin:8px 0 0;">
+            ⚠ Nessun materiale trovato o combinazione incompleta.
+          </p>
+          <input type="hidden" id="cfgCodMateriale" value="____" />
         </div>
       </div>
-    </section>
+      <div class="modal-bottom">
+        <button type="button" onclick="chiudiConfiguratore()" class="btn-light">Annulla</button>
+        <button type="button" onclick="applicaCodiceGenerato()" class="btn-green">✓ Applica all'Anagrafica</button>
+      </div>
+    </div>
+  </div>
 
-    <!-- TAB 3: CICLI & SYNC APP CICLI -->
-    <section id="tab-cicli" class="tab-panel hidden">
-      <div class="egla-card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">Cicli di Lavorazione &amp; Sincronizzazione Collezione `cicli`</h3>
-            <p class="card-desc">Associa fasi/centri di lavoro ai componenti e copiali direttamente in `cicli/{STAB}_{codice}` per `cicli.html`.</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="btnAddFaseCiclo" class="btn btn-outline" type="button">+ Aggiungi Fase</button>
-            <button id="btnSyncCicliFirestore" class="btn btn-primary" type="button">🔄 Copia Cicli nell'App Cicli</button>
-          </div>
+  <!-- MODALE 3: CONFIGURATORE STAMPI E ATTREZZATURE -->
+  <div id="modalConfiguratoreStampo" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-top modal-top-blue">
+        <div>
+          <h3>🔧 Configuratore Codice Stampo / Attrezzatura</h3>
+          <p>Motore di generazione codici (Matrici C, E, H, K)</p>
+        </div>
+        <button onclick="chiudiConfiguratoreStampo()" class="modal-x" type="button">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="field-group">
+          <label class="field-label" for="cfgMacroStampo">1. MACRO-CATEGORIA — TIPO DI ELEMENTO *</label>
+          <select id="cfgMacroStampo" onchange="onMacroStampoChange()" class="input-box">
+            <option value="">-- Seleziona --</option>
+            <option value="STAMPO">Stampo (Inizia con C o E)</option>
+            <option value="ATTREZZATURA">Attrezzatura / Kit (Inizia con H o K)</option>
+          </select>
         </div>
 
-        <div class="grid-form" style="margin-bottom:14px;">
-          <div class="field">
-            <label for="selComponenteCiclo">Componente di Riferimento</label>
-            <select id="selComponenteCiclo"></select>
-          </div>
+        <div id="step2Stampo" class="sub-panel field-group hidden">
+          <div class="sub-panel-title">2. DETTAGLI</div>
+          <div id="contenitoreOpzioniStampo" class="grid-3"></div>
         </div>
 
-        <div style="overflow-x:auto;">
-          <table class="egla-table">
-            <thead>
-              <tr>
-                <th>Seq</th>
-                <th>Centro Lavoro</th>
-                <th>Descrizione Operazione</th>
-                <th>Tempo Attrezzaggio (min)</th>
-                <th>Tempo Ciclo (sec/pz)</th>
-                <th>Azioni</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyCicli">
-              <tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Seleziona un componente per visualizzare o aggiungere fasi di ciclo.</td></tr>
-            </tbody>
-          </table>
+        <div id="anteprimaCodiceStampo" class="preview-dark">_____________</div>
+      </div>
+      <div class="modal-bottom">
+        <button onclick="chiudiConfiguratoreStampo()" class="btn-light" type="button">Annulla</button>
+        <button onclick="applicaCodiceStampo()" class="btn-blue" type="button">Usa Codice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 4: CALCOLATORE SEGMENTI -->
+  <div id="modalCalcolatoreSegmenti" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog" style="max-width:380px;">
+      <div class="modal-top">
+        <h3>🧮 Calcolo Segmenti</h3>
+        <button type="button" onclick="document.getElementById('modalCalcolatoreSegmenti').classList.add('hidden')" class="modal-x">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="field-group">
+          <label class="field-label" for="calcSegDEst">Ø ESTERNO D2 (MM)</label>
+          <input type="number" id="calcSegDEst" class="input-box mono" placeholder="es. 1950" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="calcSegDInt">Ø INTERNO D1 (MM)</label>
+          <input type="number" id="calcSegDInt" class="input-box mono" placeholder="es. 1517" />
+        </div>
+        <div class="field-group" style="margin-bottom:0;">
+          <label class="field-label" for="calcSegNum">N° SEGMENTI</label>
+          <input type="number" id="calcSegNum" class="input-box mono" placeholder="es. 7" />
         </div>
       </div>
-    </section>
-
-    <!-- TAB 4: ATTREZZATURE & COLLEGAMENTO COMMESSE -->
-    <section id="tab-attrezzature" class="tab-panel hidden">
-      <div class="egla-card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">Attrezzature / Stampi &amp; Collegamento Commesse</h3>
-            <p class="card-desc">Gestisce `attrezzature_commesse` e `archivio_stampi` (incluse attrezzature aggiunte a mano) per l'abbinamento automatico alle commesse.</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="btnAddAttrezzaturaManuale" class="btn btn-blue" type="button">+ Aggiungi Attrezzatura a Mano</button>
-            <button id="btnSalvaAttrezzature" class="btn btn-primary" type="button">💾 Salva Collegamenti Commesse</button>
-          </div>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table class="egla-table">
-            <thead>
-              <tr>
-                <th>Codice Attrezzatura</th>
-                <th>Descrizione</th>
-                <th>Costruttore / Fornitore</th>
-                <th>RDA</th>
-                <th>Commessa Collegata</th>
-                <th>Stato</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyAttrezzature">
-              <tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Nessuna attrezzatura presente per il progetto attivo.</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="modal-bottom">
+        <button type="button" onclick="applicaCalcoloSegmenti()" class="btn-green">Applica Valori al Codice</button>
       </div>
-    </section>
+    </div>
+  </div>
 
-    <!-- TAB 5: ARCHIVI & MATERIALI -->
-    <section id="tab-archivi" class="tab-panel hidden">
-      <div class="egla-card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">Ricerca Archivio Prodotti (15 Digit) &amp; Configurazione Materiali</h3>
-            <p class="card-desc">Consultazione rapida su dati importati da Firestore (`archivio_prodotti` e `config_app/materiali`).</p>
-          </div>
-          <input type="text" id="inputFiltroArchivio" placeholder="Cerca per codice o descrizione..." style="max-width:280px;padding:8px 12px;border:1px solid var(--border-card);border-radius:8px;font-size:0.82rem;" />
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table class="egla-table">
-            <thead>
-              <tr>
-                <th>Codice</th>
-                <th>Categoria</th>
-                <th>Descrizione</th>
-                <th>Peso</th>
-                <th>UM</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyArchivioProdotti">
-              <tr><td colspan="5" style="color:var(--text-muted);text-align:center;">Caricamento archivio...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -742,7 +1002,6 @@
       doc,
       getDoc,
       getDocs,
-      setDoc,
       collection,
       writeBatch
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -761,6 +1020,425 @@
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
+    const DB_CONFIG = {
+      tipologie: [],
+      materiali: [],
+      clienti: [],
+      fornitori: []
+    };
+
+    const state = {
+      user: null,
+      prodottiMap: {},
+      progettiMap: {},
+      attrezzatureCommesseMap: {},
+      progettoAttivo: null,
+      variantiFiltrate: [],
+      conteggioStampi: 0
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function slugId(s) {
+      return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    }
+
+    function cleanDocId(s) {
+      return String(s || "").trim().toUpperCase().replace(/\//g, "_");
+    }
+
+    // Navigazione laterale 1-7
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.sec;
+        document.querySelectorAll("section.section-card").forEach((sec) => {
+          sec.classList.toggle("hidden", sec.id !== target);
+        });
+        if (target === "sec-3") renderBom();
+        if (target === "sec-4") renderCicli();
+        if (target === "sec-5") renderRiepilogoCicli();
+        if (target === "sec-7") renderCommesseRda();
+      });
+    });
+
+    // Auth
+    document.getElementById("btnLogin").addEventListener("click", async () => {
+      try { await signInWithPopup(auth, provider); } catch (e) { showToast(e.message); }
+    });
+    document.getElementById("btnLogout").addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      state.user = user;
+      const pill = document.getElementById("userEmailPill");
+      const btnIn = document.getElementById("btnLogin");
+      const btnOut = document.getElementById("btnLogout");
+      if (user) {
+        pill.textContent = user.email || "Connesso";
+        btnIn.classList.add("hidden");
+        btnOut.classList.remove("hidden");
+        await caricaConfigurazioniFirestore();
+      } else {
+        pill.textContent = "Non connesso";
+        btnIn.classList.remove("hidden");
+        btnOut.classList.add("hidden");
+        document.getElementById("configStatusBadge").textContent = "● Accedi per caricare config";
+      }
+    });
+
+    async function caricaConfigurazioniFirestore() {
+      const badge = document.getElementById("configStatusBadge");
+      badge.textContent = "● Caricamento configurazioni...";
+      try {
+        const [docMat, docTip, docCli, docForn, snapProd, snapProj, snapAttr] = await Promise.all([
+          getDoc(doc(db, "config_app", "materiali")),
+          getDoc(doc(db, "config_app", "tipologie")),
+          getDoc(doc(db, "config_app", "clienti")),
+          getDoc(doc(db, "config_app", "fornitori")),
+          getDocs(collection(db, "archivio_prodotti")),
+          getDocs(collection(db, "progetti_industrializzazione")),
+          getDocs(collection(db, "attrezzature_commesse"))
+        ]);
+
+        DB_CONFIG.materiali = docMat.exists() ? (docMat.data().items || []) : [];
+        const rawTip = docTip.exists() ? (docTip.data().items || []) : [];
+        DB_CONFIG.tipologie = rawTip.map((t) => Array.isArray(t) ? t : [t.categoria, t.codice, t.descrizione]);
+        DB_CONFIG.clienti = docCli.exists() ? (docCli.data().items || []) : [];
+        DB_CONFIG.fornitori = docForn.exists() ? (docForn.data().items || []) : [];
+
+        state.prodottiMap = {};
+        snapProd.forEach((d) => { state.prodottiMap[d.id] = d.data(); });
+
+        state.progettiMap = {};
+        snapProj.forEach((d) => { state.progettiMap[d.id] = d.data(); });
+
+        state.attrezzatureCommesseMap = {};
+        snapAttr.forEach((d) => { state.attrezzatureCommesseMap[d.id] = d.data(); });
+
+        popolaClientiModal();
+        popolaSelectMacro();
+        popolaMatFam();
+        badge.textContent = `✓ Config: ${DB_CONFIG.materiali.length} Mat. caricati`;
+      } catch (e) {
+        badge.textContent = "● Errore config";
+        showToast("Errore Firestore: " + e.message);
+      }
+    }
+
+    function popolaClientiModal() {
+      const sel = document.getElementById("modalSelCliente");
+      sel.innerHTML = '<option value="">-- Seleziona Cliente --</option>';
+      DB_CONFIG.clienti.forEach((c) => {
+        const opt = document.createElement("option");
+        const val = c.codice ? `[${c.codice}] ${c.nome}` : c.nome;
+        opt.value = val;
+        opt.textContent = val;
+        sel.appendChild(opt);
+      });
+    }
+
+    // Modal Nuovo Progetto
+    const modalProj = document.getElementById("modalNuovoProgetto");
+    document.getElementById("btnIniziaNuovoProgetto").addEventListener("click", () => {
+      modalProj.classList.remove("hidden");
+    });
+    document.getElementById("btnCloseModalProj").addEventListener("click", () => modalProj.classList.add("hidden"));
+    document.getElementById("btnAnnullaModalProj").addEventListener("click", () => modalProj.classList.add("hidden"));
+
+    document.getElementById("btnAddClienteModal").addEventListener("click", () => {
+      const nome = prompt("Nome nuovo cliente:");
+      if (!nome) return;
+      const codice = (prompt("Codice cliente (opzionale):") || "").trim().toUpperCase();
+      const label = codice ? `[${codice}] ${nome.trim()}` : nome.trim();
+      DB_CONFIG.clienti.push({ codice, nome: nome.trim() });
+      popolaClientiModal();
+      document.getElementById("modalSelCliente").value = label;
+    });
+
+    document.getElementById("btnConfermaCreaProgetto").addEventListener("click", () => {
+      const cliente = document.getElementById("modalSelCliente").value.trim();
+      const nomeProgetto = document.getElementById("modalInpProgetto").value.trim().toUpperCase();
+      if (!nomeProgetto) {
+        showToast("Inserisci o seleziona un nome progetto");
+        return;
+      }
+      const id = `${slugId(cliente || "generico")}__${slugId(nomeProgetto)}`;
+      state.progettoAttivo = {
+        id,
+        cliente: cliente || "NON SPECIFICATO",
+        nomeProgetto,
+        urlCartellaDrive: "",
+        componenti: [],
+        attrezzature: {}
+      };
+      modalProj.classList.add("hidden");
+      attivaWorkspaceProgetto();
+    });
+
+    function attivaWorkspaceProgetto() {
+      document.getElementById("noProjectCard").classList.add("hidden");
+      document.getElementById("activeProjectWorkspace").classList.remove("hidden");
+      document.getElementById("bannerNomeProgetto").textContent = state.progettoAttivo.nomeProgetto;
+      document.getElementById("bannerCliente").textContent = state.progettoAttivo.cliente;
+      document.getElementById("inpRiepilogoNome").value = state.progettoAttivo.nomeProgetto;
+      document.getElementById("inpRiepilogoDrive").value = state.progettoAttivo.urlCartellaDrive || "";
+      renderStampiBox();
+      renderBom();
+      renderCicli();
+      renderCommesseRda();
+    }
+
+    document.getElementById("btnCaricaProgetto").addEventListener("click", () => {
+      const elenco = Object.values(state.progettiMap);
+      if (!elenco.length) { showToast("Nessun progetto salvato su Firestore"); return; }
+      const nomi = elenco.map((p, i) => `${i + 1}: ${p.nomeProgetto} (${p.cliente || ""})`).join("
+");
+      const scelta = prompt("Inserisci il numero del progetto da caricare:
+" + nomi);
+      const idx = parseInt(scelta, 10) - 1;
+      if (isNaN(idx) || !elenco[idx]) return;
+      const p = elenco[idx];
+      state.progettoAttivo = {
+        id: p.id,
+        cliente: p.cliente || "",
+        nomeProgetto: p.nomeProgetto || "",
+        urlCartellaDrive: p.urlCartellaDrive || "",
+        componenti: Array.isArray(p.componenti) ? JSON.parse(JSON.stringify(p.componenti)) : [],
+        attrezzature: p.attrezzature ? JSON.parse(JSON.stringify(p.attrezzature)) : {}
+      };
+      attivaWorkspaceProgetto();
+      showToast("Progetto caricato: " + p.nomeProgetto);
+    });
+
+    document.getElementById("btnSbloccaCodice").addEventListener("click", () => {
+      const inp = document.getElementById("inpCodiceProdotto");
+      inp.classList.remove("input-dashed");
+      inp.focus();
+    });
+
+    /* ==========================================
+     * LOGICA CONFIGURATORE 15 DIGIT (PRODOTTO)
+     * ========================================== */
+    window.apriConfiguratore = function () {
+      popolaSelectMacro();
+      popolaMatFam();
+      document.getElementById("modalConfiguratore").classList.remove("hidden");
+    };
+
+    window.chiudiConfiguratore = function () {
+      document.getElementById("modalConfiguratore").classList.add("hidden");
+    };
+
+    document.getElementById("btnCreaCodiceProdotto").addEventListener("click", window.apriConfiguratore);
+
+    function popolaSelectMacro() {
+      const selMacro = document.getElementById("cfgMacro");
+      selMacro.innerHTML = '<option value="">-- Seleziona Macro Famiglia --</option>';
+      DB_CONFIG.tipologie
+        .filter((t) => String(t[0] || "").trim() === "MacroFamiglia")
+        .forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m[1];
+          opt.textContent = `${m[2]} (${m[1]})`;
+          selMacro.appendChild(opt);
+        });
+      const optAcc = document.createElement("option");
+      optAcc.value = "ACC";
+      optAcc.textContent = "Componenti Accessori (ACC)";
+      selMacro.appendChild(optAcc);
+    }
+
+    window.onMacroChange = function () {
+      const macro = document.getElementById("cfgMacro").value;
+      const selFornitura = document.getElementById("cfgFornitura");
+      const selTipo = document.getElementById("cfgTipo");
+      const boxQuota1 = document.getElementById("boxQuota1");
+      const lblQuota1 = document.getElementById("lblQuota1");
+      const boxLunghezza = document.getElementById("boxLunghezza");
+      const boxQuota2 = document.getElementById("boxQuota2");
+      const lblQuota2 = document.getElementById("lblQuota2");
+      const boxH = document.getElementById("boxAltezzaPacco");
+      const boxLav = document.getElementById("boxLavorazione");
+      const lblLav = document.getElementById("lblLavorazione");
+
+      selFornitura.disabled = !macro;
+      selFornitura.value = "";
+      selTipo.innerHTML = '<option value="">-- Prima scegli Fornitura --</option>';
+      selTipo.disabled = true;
+      boxLunghezza.classList.add("hidden");
+
+      if (macro === "ACC") {
+        boxQuota1.classList.remove("hidden");
+        lblQuota1.textContent = "DIAMETRO / LARGHEZZA (MM) *";
+        boxQuota2.classList.remove("hidden");
+        lblQuota2.textContent = "LUNGHEZZA (MM) *";
+        boxH.classList.add("hidden");
+        boxLav.classList.remove("hidden");
+        lblLav.textContent = "TIPO ACCESSORIO *";
+      } else if (macro === "LAM") {
+        boxQuota1.classList.remove("hidden");
+        lblQuota1.textContent = "Ø ESTERNO / LARG. MAX (MM) *";
+        boxQuota2.classList.remove("hidden");
+        lblQuota2.textContent = "Ø INTERNO / FORO ASSE (MM) *";
+        boxH.classList.add("hidden");
+        boxLav.classList.remove("hidden");
+        lblLav.textContent = "IMPACCAGGIO / N° CHIAVETTE *";
+      } else if (macro === "PAC") {
+        boxQuota1.classList.remove("hidden");
+        lblQuota1.textContent = "Ø ESTERNO / LUNGHEZZA (MM) *";
+        boxQuota2.classList.remove("hidden");
+        lblQuota2.textContent = "Ø INTERNO (MM)";
+        boxH.classList.remove("hidden");
+        boxLav.classList.remove("hidden");
+        lblLav.textContent = "IMPACCAGGIO / PRESSOFUSIONE *";
+      } else if (macro === "DIS") {
+        boxQuota1.classList.remove("hidden");
+        lblQuota1.textContent = "Ø ESTERNO DISCO (MM) *";
+        boxQuota2.classList.remove("hidden");
+        lblQuota2.textContent = "Ø FORO ASSE (MM) *";
+        boxH.classList.add("hidden");
+        boxLav.classList.remove("hidden");
+        lblLav.textContent = "N° CHIAVETTE FORO ASSE *";
+      } else if (macro === "NAS") {
+        boxQuota1.classList.remove("hidden");
+        lblQuota1.textContent = "LARGHEZZA COILS (MM) *";
+        boxQuota2.classList.add("hidden");
+        boxH.classList.add("hidden");
+        boxLav.classList.add("hidden");
+      } else if (macro === "FOG") {
+        boxQuota1.classList.remove("hidden");
+        lblQuota1.textContent = "LARGHEZZA FORMATO (MM) *";
+        boxLunghezza.classList.remove("hidden");
+        boxQuota2.classList.add("hidden");
+        boxH.classList.add("hidden");
+        boxLav.classList.add("hidden");
+      }
+      popolaMenuLavorazioni();
+      aggiornaCalcoloCodice();
+    };
+
+    window.onFornituraChange = function () {
+      const macro = document.getElementById("cfgMacro").value;
+      const fornitura = document.getElementById("cfgFornitura").value;
+      const selTipo = document.getElementById("cfgTipo");
+      selTipo.innerHTML = '<option value="">-- Seleziona Tipo --</option>';
+      if (!macro || !fornitura) { selTipo.disabled = true; return; }
+      selTipo.disabled = false;
+
+      if (macro === "ACC") {
+        selTipo.innerHTML = '<option value="A">Accessori Pacco [A]</option><option value="Z">Testate / Accessori [Z]</option>';
+        selTipo.value = "A";
+        popolaMenuLavorazioni();
+        aggiornaCalcoloCodice();
+        return;
+      }
+
+      const catMap = { LAM: "TipoLamierino", PAC: "TipoPacco", DIS: "TipoDisco", NAS: "TipoNastro", FOG: "TipoFoglio" };
+      const cat = catMap[macro] || "TipoPacco";
+      DB_CONFIG.tipologie
+        .filter((t) => String(t[0] || "").trim().toLowerCase() === cat.toLowerCase())
+        .forEach((t) => {
+          const isCL = String(t[2] || "").toUpperCase().includes("C/L");
+          if ((fornitura === "C" && isCL) || (fornitura === "F" && !isCL)) {
+            const opt = document.createElement("option");
+            opt.value = t[1];
+            opt.textContent = `${t[2]} [${t[1]}]`;
+            selTipo.appendChild(opt);
+          }
+        });
+      popolaMenuLavorazioni();
+      aggiornaCalcoloCodice();
+    };
+
+    window.onTipoChange = function () {
+      const tipo = document.getElementById("cfgTipo").value;
+      const boxPasso = document.getElementById("boxPasso");
+      if (tipo === "U" || tipo === "I") boxPasso.classList.remove("hidden");
+      else boxPasso.classList.add("hidden");
+      popolaMenuLavorazioni();
+      aggiornaCalcoloCodice();
+    };
+
+    function popolaMenuLavorazioni() {
+      const macro = document.getElementById("cfgMacro").value;
+      const tipo = document.getElementById("cfgTipo").value;
+      const selLav = document.getElementById("cfgLavorazione");
+      selLav.innerHTML = '<option value="0">0 - Nessuna / Standard</option>';
+
+      if (tipo === "A" || macro === "ACC") {
+        selLav.innerHTML = '<option value="_">-- Seleziona --</option>';
+        [["B","Bussola"],["G","Graffa"],["T","Tirante"],["C","Chiodo"],["P","Ponticello"],["A","Barra"],["D","Distanziale"],["E","Perno"]].forEach(([v, txt]) => {
+          const opt = document.createElement("option");
+          opt.value = v;
+          opt.textContent = `${v} - ${txt}`;
+          selLav.appendChild(opt);
+        });
+        return;
+      }
+
+      let catLav = "";
+      if (macro === "DIS") catLav = "Chiavette";
+      else if (macro === "LAM") catLav = ["R", "G"].includes(tipo) ? "Chiavette" : "ImpaccaggioStatore";
+      else if (macro === "PAC") catLav = ["R", "G"].includes(tipo) ? "ImpaccaggioRotore" : "ImpaccaggioStatore";
+
+      if (catLav) {
+        DB_CONFIG.tipologie
+          .filter((t) => String(t[0] || "").trim().toLowerCase() === catLav.toLowerCase())
+          .forEach((l) => {
+            const opt = document.createElement("option");
+            opt.value = l[1];
+            opt.textContent = `${l[1]} - ${l[2]}`;
+            selLav.appendChild(opt);
+          });
+      }
+    }
+
+    function formatNumberPad(val, length) {
+      if (!val || String(val).trim() === "") return "_".repeat(length);
+      const num = parseFloat(String(val).replace(",", "."));
+      const rounded = isNaN(num) ? 0 : Math.round(num);
+      return String(rounded).padStart(length, "0").slice(-length);
+    }
+
+    window.aggiornaCalcoloCodice = function () {
+      const macro = document.getElementById("cfgMacro").value;
+      const tipo = document.getElementById("cfgTipo").value || "_";
+      const q1 = document.getElementById("cfgQuota1").value;
+      const q2 = document.getElementById("cfgQuota2").value;
+      const h = document.getElementById("cfgH").value;
+      const lav = document.getElementById("cfgLavorazione").value || "_";
+      const mat = document.getElementById("cfgCodMateriale").value || "____";
+      let prog = (document.getElementById("cfgProg").value || "").trim().toUpperCase();
+      if (!prog || prog === "." || prog === "..") prog = "00";
+      else if (prog.length === 1) prog = "0" + prog;
+
+      let codice = "_______________";
+      if (tipo === "A" || macro === "ACC") {
+        const pref = (tipo === "A" || tipo === "Z") ? tipo : "A";
+        codice = `${pref}${formatNumberPad(q1, 4)}${prog}A${formatNumberPad(q2, 3)}${mat}`;
+      } else if (macro === "LAM" || macro === "DIS") {
+        codice = `${tipo}${formatNumberPad(q1, 4)}${formatNumberPad(q2, 3)}${lav}${prog}${mat}`;
+      } else if (macro === "PAC") {
+        const hPad = (h && h.length === 3) ? h.toUpperCase() : formatNumberPad(h, 3);
+        codice = `${tipo}${formatNumberPad(q1, 4)}${prog}${lav}${hPad}${mat}`;
+      } else if (macro === "NAS") {
+        codice = `${tipo}${formatNumberPad(q1, 4)}${prog}${mat}`;
+      } else if (macro === "FOG") {
+        codice = `${tipo}${formatNumberPad(q1, 4)}0${prog}${mat}`;
+      }
+
+      document.getElementById("anteprimaCodice").textContent = codice;
+    };
+
+    // Materiale 5 step
     const VAL_SPESSORI = {
       "0": 0.35, "1": 0.50, "2": 0.65, "3": 0.70,
       "4": 0.25, "5": 1.00, "6": 1.50, "7": 2.00,
@@ -771,478 +1449,185 @@
       "X": 0.20, "Y": 0.27, "R": 18.00
     };
 
-    const FAMIGLIE_STANDARD = [
-      { id: "I", label: "I - AI - Acciaio Inox" },
-      { id: "L", label: "L - AL - Alluminio" },
-      { id: "R", label: "R - CU - Rame" },
-      { id: "O", label: "O - CUZN - Ottone" },
-      { id: "D", label: "D - DC01 - Ferro nudo (Standard)" },
-      { id: "M", label: "M - DOMEX - Acciaio Domex" },
-      { id: "A", label: "A - MAG - Magnetico Nudo" },
-      { id: "F", label: "F - MGV - Magnetico Isolato" },
-      { id: "S", label: "S - MGVS - Isolato Saldabile" },
-      { id: "B", label: "B - MGVSI - Backlack" },
-      { id: "P", label: "P - PRES - Presspan" },
-      { id: "N", label: "N - SP - Semiprocessati" },
-      { id: "V", label: "V - Vetroresina" },
-      { id: "W", label: "W - Lamiera Strutturale" }
-    ];
-
-    const state = {
-      user: null,
-      tipologie: [],
-      materiali: [],
-      clienti: [],
-      fornitori: [],
-      prodottiMap: {},
-      progettiMap: {},
-      attrezzatureCommesseMap: {},
-      variantiFiltrate: [],
-      progettoCorrente: {
-        id: "",
-        cliente: "",
-        nomeProgetto: "",
-        urlCartellaDrive: "",
-        componenti: [],
-        attrezzature: {}
-      }
-    };
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      setTimeout(() => el.classList.remove("show"), 2600);
-    }
-
-    function slugify(str) {
-      return String(str || "")
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_+|_+$/g, "");
-    }
-
-    function sanitizeDocId(str) {
-      return String(str || "").trim().toUpperCase().replace(/\//g, "_");
-    }
-
-    // Tabs navigation
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const targetId = btn.dataset.tab;
-        document.querySelectorAll(".tab-panel").forEach((p) => {
-          p.classList.toggle("hidden", p.id !== targetId);
-        });
-      });
-    });
-
-    // Auth
-    document.getElementById("btnGoogleLogin").addEventListener("click", async () => {
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (e) {
-        showToast("Errore accesso: " + e.message);
-      }
-    });
-
-    document.getElementById("btnGoogleLogout").addEventListener("click", async () => {
-      await signOut(auth);
-    });
-
-    onAuthStateChanged(auth, async (user) => {
-      state.user = user;
-      const lbl = document.getElementById("authUserLabel");
-      const btnIn = document.getElementById("btnGoogleLogin");
-      const btnOut = document.getElementById("btnGoogleLogout");
-      const btnSaveProj = document.getElementById("btnSalvaProgetto");
-
-      if (user) {
-        lbl.textContent = user.email || user.displayName || "Connesso";
-        btnIn.classList.add("hidden");
-        btnOut.classList.remove("hidden");
-        btnSaveProj.disabled = false;
-        await caricaDatiInizialiFirestore();
-      } else {
-        lbl.textContent = "Non connesso";
-        btnIn.classList.remove("hidden");
-        btnOut.classList.add("hidden");
-        btnSaveProj.disabled = true;
-        document.getElementById("dbSyncStatus").textContent = "Accedi con Google per caricare";
-      }
-    });
-
-    // Caricamento parallelo senza query N+1
-    async function caricaDatiInizialiFirestore() {
-      const statusEl = document.getElementById("dbSyncStatus");
-      statusEl.textContent = "Sincronizzazione in corso...";
-      try {
-        const [
-          docMat,
-          docTip,
-          docCli,
-          docForn,
-          snapProd,
-          snapProj,
-          snapAttrComm
-        ] = await Promise.all([
-          getDoc(doc(db, "config_app", "materiali")),
-          getDoc(doc(db, "config_app", "tipologie")),
-          getDoc(doc(db, "config_app", "clienti")),
-          getDoc(doc(db, "config_app", "fornitori")),
-          getDocs(collection(db, "archivio_prodotti")),
-          getDocs(collection(db, "progetti_industrializzazione")),
-          getDocs(collection(db, "attrezzature_commesse"))
-        ]);
-
-        state.materiali = docMat.exists() ? (docMat.data().items || []) : [];
-        state.tipologie = docTip.exists() ? (docTip.data().items || []) : [];
-        state.clienti = docCli.exists() ? (docCli.data().items || []) : [];
-        state.fornitori = docForn.exists() ? (docForn.data().items || []) : [];
-
-        state.prodottiMap = {};
-        snapProd.forEach((d) => {
-          state.prodottiMap[d.id] = d.data();
-        });
-
-        state.progettiMap = {};
-        snapProj.forEach((d) => {
-          state.progettiMap[d.id] = d.data();
-        });
-
-        state.attrezzatureCommesseMap = {};
-        snapAttrComm.forEach((d) => {
-          state.attrezzatureCommesseMap[d.id] = d.data();
-        });
-
-        popolaControlliIniziali();
-        renderArchivioProdotti();
-        statusEl.textContent = `Firestore OK (${Object.keys(state.progettiMap).length} progetti)`;
-      } catch (e) {
-        statusEl.textContent = "Errore caricamento";
-        showToast("Errore Firestore: " + e.message);
-      }
-    }
-
-    function popolaControlliIniziali() {
-      const selCli = document.getElementById("selCliente");
-      selCli.innerHTML = '<option value="">-- Seleziona Cliente --</option>';
-      state.clienti.forEach((c) => {
-        const opt = document.createElement("option");
-        opt.value = c.nome;
-        opt.textContent = `${c.codice ? c.codice + " - " : ""}${c.nome}`;
-        selCli.appendChild(opt);
-      });
-
-      const selProj = document.getElementById("selProgettoEsistente");
-      selProj.innerHTML = '<option value="">-- Carica Progetto --</option>';
-      Object.values(state.progettiMap)
-        .sort((a, b) => String(a.nomeProgetto || "").localeCompare(String(b.nomeProgetto || "")))
-        .forEach((p) => {
-          const opt = document.createElement("option");
-          opt.value = p.id;
-          opt.textContent = `${p.cliente || "Senza Cliente"} — ${p.nomeProgetto || p.id}`;
-          selProj.appendChild(opt);
-        });
-
-      const selMacro = document.getElementById("cfgMacro");
-      selMacro.innerHTML = '<option value="">-- Seleziona Macro Famiglia --</option>';
-      state.tipologie
-        .filter((t) => String(t.categoria || "").trim() === "MacroFamiglia")
-        .forEach((m) => {
-          const opt = document.createElement("option");
-          opt.value = m.codice;
-          opt.textContent = `${m.descrizione} (${m.codice})`;
-          selMacro.appendChild(opt);
-        });
-      const optAcc = document.createElement("option");
-      optAcc.value = "ACC";
-      optAcc.textContent = "Componenti Accessori (ACC)";
-      selMacro.appendChild(optAcc);
-
+    function popolaMatFam() {
       const selFam = document.getElementById("cfgMatFam");
       selFam.innerHTML = '<option value="">-- Seleziona Famiglia --</option>';
-      FAMIGLIE_STANDARD.forEach((f) => {
+      [
+        { id: "I", label: "I - AI - Acciaio Inox" },
+        { id: "L", label: "L - AL - Alluminio" },
+        { id: "R", label: "R - CU - Rame" },
+        { id: "O", label: "O - CUZN - Ottone" },
+        { id: "D", label: "D - DC01 - Ferro nudo (Standard)" },
+        { id: "M", label: "M - DOMEX - Acciaio Domex" },
+        { id: "A", label: "A - MAG - Magnetico Nudo" },
+        { id: "F", label: "F - MGV - Magnetico Isolato" },
+        { id: "S", label: "S - MGVS - Isolato Saldabile" },
+        { id: "B", label: "B - MGVSI - Backlack" },
+        { id: "P", label: "P - PRES - Presspan" },
+        { id: "N", label: "N - SP - Semiprocessati" },
+        { id: "V", label: "V - Vetroresina" },
+        { id: "W", label: "W - Lamiera Strutturale" }
+      ].forEach((f) => {
         const opt = document.createElement("option");
         opt.value = f.id;
         opt.textContent = f.label;
         selFam.appendChild(opt);
       });
 
-      popolaSpessoriConfiguratore();
-      aggiornaTipiELavorazioni();
-    }
-
-    function popolaSpessoriConfiguratore() {
       const selSpess = document.getElementById("cfgMatSpess");
       selSpess.innerHTML = '<option value="">-- Seleziona Spessore --</option>';
       const esclusi = ["$", "£", "W", "&", "M", "T"];
       const mapSpess = new Map();
-
-      state.materiali.forEach((m) => {
+      DB_CONFIG.materiali.forEach((m) => {
         if (!m.codice || m.codice.length < 2) return;
         const ch = m.codice.charAt(1).toUpperCase();
         if (esclusi.includes(ch)) return;
         const grezzo = String(m.spessore || "").toUpperCase();
-        let valNum;
-        let label;
-        if (grezzo.includes("NA")) {
-          valNum = -1;
-          label = "Nessuno (NA)";
-        } else {
+        let valNum, label;
+        if (grezzo.includes("NA")) { valNum = -1; label = "Nessuno (NA)"; }
+        else {
           valNum = VAL_SPESSORI[ch];
           if (valNum === undefined) {
-            const parsed = parseFloat(grezzo.replace(",", ".").replace(/[^\d.-]/g, ""));
-            if (!isNaN(parsed)) valNum = parsed;
+            const p = parseFloat(grezzo.replace(",", ".").replace(/[^\d.-]/g, ""));
+            if (!isNaN(p)) valNum = p;
           }
-          if (valNum !== undefined) {
-            label = `${valNum.toFixed(2).replace(".", ",")} mm`;
-          }
+          if (valNum !== undefined) label = `${valNum.toFixed(2).replace(".", ",")} mm`;
         }
-        if (label && !mapSpess.has(ch)) {
-          mapSpess.set(ch, { char: ch, testo: label, val: valNum });
-        }
+        if (label && !mapSpess.has(ch)) mapSpess.set(ch, { char: ch, testo: label, val: valNum });
       });
-
-      Array.from(mapSpess.values())
-        .sort((a, b) => a.val - b.val)
-        .forEach((item) => {
-          const opt = document.createElement("option");
-          opt.value = item.char;
-          opt.textContent = `${item.char} - ${item.testo}`;
-          selSpess.appendChild(opt);
-        });
+      Array.from(mapSpess.values()).sort((a, b) => a.val - b.val).forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.char;
+        opt.textContent = `${item.char} - ${item.testo}`;
+        selSpess.appendChild(opt);
+      });
     }
 
-    function aggiornaTipiELavorazioni() {
-      const macro = document.getElementById("cfgMacro").value;
-      const fornitura = document.getElementById("cfgFornitura").value;
-      const selTipo = document.getElementById("cfgTipo");
-      selTipo.innerHTML = '<option value="">-- Seleziona Tipo --</option>';
-
-      if (macro === "ACC") {
-        selTipo.innerHTML = '<option value="A">Accessori Pacco [A]</option><option value="Z">Testate / Accessori [Z]</option>';
-      } else if (macro) {
-        const catMap = { LAM: "TipoLamierino", PAC: "TipoPacco", DIS: "TipoDisco", NAS: "TipoNastro", FOG: "TipoFoglio" };
-        const cat = catMap[macro] || "TipoPacco";
-        state.tipologie
-          .filter((t) => String(t.categoria || "").trim().toLowerCase() === cat.toLowerCase())
-          .forEach((t) => {
-            const isCL = String(t.descrizione || "").toUpperCase().includes("C/L");
-            if ((fornitura === "C" && isCL) || (fornitura === "F" && !isCL)) {
-              const opt = document.createElement("option");
-              opt.value = t.codice;
-              opt.textContent = `${t.descrizione} [${t.codice}]`;
-              selTipo.appendChild(opt);
-            }
-          });
-      }
-
-      const selLav = document.getElementById("cfgLav");
-      selLav.innerHTML = '<option value="0">0 - Nessuna / Standard</option>';
-      const tipo = selTipo.value;
-      if (tipo === "A" || macro === "ACC") {
-        selLav.innerHTML = '<option value="_">-- Seleziona --</option>';
-        [["B","Bussola"],["G","Graffa"],["T","Tirante"],["C","Chiodo"],["P","Ponticello"],["A","Barra"],["D","Distanziale"],["E","Perno"]].forEach(([v, txt]) => {
-          const opt = document.createElement("option");
-          opt.value = v;
-          opt.textContent = `${v} - ${txt}`;
-          selLav.appendChild(opt);
-        });
-      } else {
-        let catLav = "";
-        if (macro === "DIS") catLav = "Chiavette";
-        else if (macro === "LAM") catLav = ["R", "G"].includes(tipo) ? "Chiavette" : "ImpaccaggioStatore";
-        else if (macro === "PAC") catLav = ["R", "G"].includes(tipo) ? "ImpaccaggioRotore" : "ImpaccaggioStatore";
-        if (catLav) {
-          state.tipologie
-            .filter((t) => String(t.categoria || "").trim().toLowerCase() === catLav.toLowerCase())
-            .forEach((l) => {
-              const opt = document.createElement("option");
-              opt.value = l.codice;
-              opt.textContent = `${l.codice} - ${l.descrizione}`;
-              selLav.appendChild(opt);
-            });
-        }
-      }
-
-      calcolaAnteprimaCodice();
-    }
-
-    function verificaBasiMateriale() {
+    window.verificaBasiMateriale = function () {
       const famChar = document.getElementById("cfgMatFam").value;
       const spessChar = document.getElementById("cfgMatSpess").value;
-      const selDesig = document.getElementById("cfgMatDesig");
-      const selIsol = document.getElementById("cfgMatIsol");
-      const selSpec = document.getElementById("cfgMatSpec");
-      const selSpessIsol = document.getElementById("cfgMatSpessIsol");
-      const selLati = document.getElementById("cfgMatLati");
-
-      [selDesig, selIsol, selSpec, selSpessIsol, selLati].forEach((el) => {
+      const errBox = document.getElementById("errCombinazioneMat");
+      document.getElementById("cfgCodMateriale").value = "____";
+      ["cfgMatDesig", "cfgMatIsol", "cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach((id) => {
+        const el = document.getElementById(id);
         el.innerHTML = '<option value="">-- Attendi --</option>';
         el.disabled = true;
       });
-      document.getElementById("cfgCodMat").value = "____";
+      errBox.classList.add("hidden");
+      if (!famChar || !spessChar) { aggiornaCalcoloCodice(); return; }
 
-      if (!famChar || !spessChar) {
-        calcolaAnteprimaCodice();
-        return;
-      }
-
-      const spessSelezionatoNum = VAL_SPESSORI[spessChar];
+      const spessNum = VAL_SPESSORI[spessChar];
       const prefix = famChar + spessChar;
-
-      state.variantiFiltrate = state.materiali.filter((m) => {
+      state.variantiFiltrate = DB_CONFIG.materiali.filter((m) => {
         if (!m.codice) return false;
-        const codUpper = m.codice.toUpperCase();
-        if (codUpper.startsWith(prefix)) return true;
-        if (codUpper.startsWith(famChar) && typeof spessSelezionatoNum === "number" && m.spessore) {
-          const spessRigaNum = parseFloat(String(m.spessore).replace(",", ".").replace(/[^\d.-]/g, ""));
-          if (!isNaN(spessRigaNum) && Math.abs(spessRigaNum - spessSelezionatoNum) < 0.001) {
-            return true;
-          }
+        const up = m.codice.toUpperCase();
+        if (up.startsWith(prefix)) return true;
+        if (up.startsWith(famChar) && typeof spessNum === "number" && m.spessore) {
+          const rNum = parseFloat(String(m.spessore).replace(",", ".").replace(/[^\d.-]/g, ""));
+          if (!isNaN(rNum) && Math.abs(rNum - spessNum) < 0.001) return true;
         }
         return false;
       });
 
+      if (!state.variantiFiltrate.length) { errBox.classList.remove("hidden"); aggiornaCalcoloCodice(); return; }
+
+      const selDesig = document.getElementById("cfgMatDesig");
       selDesig.disabled = false;
       selDesig.innerHTML = '<option value="">-- 1. Scegli --</option>';
       const visti = new Set();
       state.variantiFiltrate.forEach((m) => {
         const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
-        if (!visti.has(d)) {
-          visti.add(d);
-          selDesig.innerHTML += `<option value="${d}">${d}</option>`;
-        }
+        if (!visti.has(d)) { visti.add(d); selDesig.innerHTML += `<option value="${d}">${d}</option>`; }
       });
-      calcolaAnteprimaCodice();
-    }
+      aggiornaCalcoloCodice();
+    };
 
-    function padNum(val, len) {
-      if (!val || String(val).trim() === "") return "_".repeat(len);
-      const num = parseFloat(String(val).replace(",", "."));
-      const rounded = isNaN(num) ? 0 : Math.round(num);
-      return String(rounded).padStart(len, "0").slice(-len);
-    }
-
-    function calcolaAnteprimaCodice() {
-      const macro = document.getElementById("cfgMacro").value;
-      const tipo = document.getElementById("cfgTipo").value || "_";
-      const q1 = document.getElementById("cfgQ1").value;
-      const q2 = document.getElementById("cfgQ2").value;
-      const h = document.getElementById("cfgH").value;
-      const lav = document.getElementById("cfgLav").value || "_";
-      const mat = document.getElementById("cfgCodMat").value || "____";
-      let prog = (document.getElementById("cfgProg").value || "").trim().toUpperCase();
-      if (!prog || prog === "." || prog === "..") prog = "00";
-      else if (prog.length === 1) prog = "0" + prog;
-
-      let cod = "_______________";
-      if (tipo === "A" || macro === "ACC") {
-        cod = `${tipo === "Z" ? "Z" : "A"}${padNum(q1, 4)}${prog}A${padNum(q2, 3)}${mat}`;
-      } else if (macro === "LAM" || macro === "DIS") {
-        cod = `${tipo}${padNum(q1, 4)}${padNum(q2, 3)}${lav}${prog}${mat}`;
-      } else if (macro === "PAC") {
-        const hPad = h && h.length === 3 ? h.toUpperCase() : padNum(h, 3);
-        cod = `${tipo}${padNum(q1, 4)}${prog}${lav}${hPad}${mat}`;
-      } else if (macro === "NAS") {
-        cod = `${tipo}${padNum(q1, 4)}${prog}${mat}`;
-      } else if (macro === "FOG") {
-        cod = `${tipo}${padNum(q1, 4)}0${prog}${mat}`;
-      }
-
-      document.getElementById("anteprimaCodice15").textContent = cod;
-      const selTipo = document.getElementById("cfgTipo");
-      const nomeTipo = selTipo.options[selTipo.selectedIndex]?.text.split("[")[0].trim() || "Componente";
-      const desig = document.getElementById("cfgMatDesig").value || "";
-      document.getElementById("anteprimaDescrizione").value = `${nomeTipo} ${q1 ? "Ø" + q1 : ""} ${desig}`.trim();
-    }
-
-    ["cfgMacro", "cfgFornitura", "cfgTipo", "cfgLav"].forEach((id) => {
-      document.getElementById(id).addEventListener("change", aggiornaTipiELavorazioni);
-    });
-    ["cfgQ1", "cfgQ2", "cfgH", "cfgProg"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", calcolaAnteprimaCodice);
-    });
-    document.getElementById("cfgMatFam").addEventListener("change", verificaBasiMateriale);
-    document.getElementById("cfgMatSpess").addEventListener("change", verificaBasiMateriale);
-
-    document.getElementById("cfgMatDesig").addEventListener("change", () => {
+    window.onCambioDesignazione = function () {
       const valD = document.getElementById("cfgMatDesig").value;
       const selI = document.getElementById("cfgMatIsol");
+      document.getElementById("cfgCodMateriale").value = "____";
+      ["cfgMatIsol", "cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.innerHTML = '<option value="">-- Attendi --</option>';
+        el.disabled = true;
+      });
+      if (!valD) { aggiornaCalcoloCodice(); return; }
+      selI.disabled = false;
       selI.innerHTML = '<option value="">-- 2. Scegli --</option>';
-      selI.disabled = !valD;
-      if (!valD) return;
-      const setI = new Set();
+      const visti = new Set();
       state.variantiFiltrate.forEach((m) => {
         const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
         if (d === valD) {
           const iso = (m.tipoIsolamento || "ND").trim();
-          if (!setI.has(iso)) {
-            setI.add(iso);
-            selI.innerHTML += `<option value="${iso}">${iso}</option>`;
-          }
+          if (!visti.has(iso)) { visti.add(iso); selI.innerHTML += `<option value="${iso}">${iso}</option>`; }
         }
       });
-      calcolaAnteprimaCodice();
-    });
+      aggiornaCalcoloCodice();
+    };
 
-    document.getElementById("cfgMatIsol").addEventListener("change", () => {
+    window.onCambioIsolamento = function () {
       const valD = document.getElementById("cfgMatDesig").value;
       const valI = document.getElementById("cfgMatIsol").value;
       const selS = document.getElementById("cfgMatSpec");
+      document.getElementById("cfgCodMateriale").value = "____";
+      ["cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.innerHTML = '<option value="">-- Attendi --</option>';
+        el.disabled = true;
+      });
+      if (!valI) { aggiornaCalcoloCodice(); return; }
+      selS.disabled = false;
       selS.innerHTML = '<option value="">-- 3. Scegli --</option>';
-      selS.disabled = !valI;
-      if (!valI) return;
-      const setS = new Set();
+      const visti = new Set();
       state.variantiFiltrate.forEach((m) => {
         const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
         const iso = (m.tipoIsolamento || "ND").trim();
         if (d === valD && iso === valI) {
           const sp = (m.caratteristicaSpeciale || "Standard").trim();
-          if (!setS.has(sp)) {
-            setS.add(sp);
-            selS.innerHTML += `<option value="${sp}">${sp}</option>`;
-          }
+          if (!visti.has(sp)) { visti.add(sp); selS.innerHTML += `<option value="${sp}">${sp}</option>`; }
         }
       });
-    });
+    };
 
-    document.getElementById("cfgMatSpec").addEventListener("change", () => {
+    window.onCambioCaratteristica = function () {
       const valD = document.getElementById("cfgMatDesig").value;
       const valI = document.getElementById("cfgMatIsol").value;
       const valS = document.getElementById("cfgMatSpec").value;
       const selSI = document.getElementById("cfgMatSpessIsol");
+      document.getElementById("cfgCodMateriale").value = "____";
+      ["cfgMatSpessIsol", "cfgMatLati"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.innerHTML = '<option value="">-- Attendi --</option>';
+        el.disabled = true;
+      });
+      if (!valS) { aggiornaCalcoloCodice(); return; }
+      selSI.disabled = false;
       selSI.innerHTML = '<option value="">-- 4. Scegli --</option>';
-      selSI.disabled = !valS;
-      if (!valS) return;
-      const setSI = new Set();
+      const visti = new Set();
       state.variantiFiltrate.forEach((m) => {
         const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
         const iso = (m.tipoIsolamento || "ND").trim();
         const sp = (m.caratteristicaSpeciale || "Standard").trim();
         if (d === valD && iso === valI && sp === valS) {
           const si = (m.spessoreIsolamento || "ND").toString().trim();
-          if (!setSI.has(si)) {
-            setSI.add(si);
-            selSI.innerHTML += `<option value="${si}">${si}</option>`;
-          }
+          if (!visti.has(si)) { visti.add(si); selSI.innerHTML += `<option value="${si}">${si}</option>`; }
         }
       });
-    });
+    };
 
-    document.getElementById("cfgMatSpessIsol").addEventListener("change", () => {
+    window.onCambioSpessoreIsolamento = function () {
       const valD = document.getElementById("cfgMatDesig").value;
       const valI = document.getElementById("cfgMatIsol").value;
       const valS = document.getElementById("cfgMatSpec").value;
       const valSI = document.getElementById("cfgMatSpessIsol").value;
       const selL = document.getElementById("cfgMatLati");
+      document.getElementById("cfgCodMateriale").value = "____";
+      selL.innerHTML = '<option value="">-- Attendi --</option>';
+      selL.disabled = true;
+      if (!valSI) { aggiornaCalcoloCodice(); return; }
+      selL.disabled = false;
       selL.innerHTML = '<option value="">-- 5. Scegli --</option>';
-      selL.disabled = !valSI;
-      if (!valSI) return;
-      const setL = new Set();
+      const visti = new Set();
       state.variantiFiltrate.forEach((m) => {
         const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
         const iso = (m.tipoIsolamento || "ND").trim();
@@ -1250,457 +1635,551 @@
         const si = (m.spessoreIsolamento || "ND").toString().trim();
         if (d === valD && iso === valI && sp === valS && si === valSI) {
           const lati = (m.latiIsolamento || "ND").toString().trim();
-          if (!setL.has(lati)) {
-            setL.add(lati);
-            selL.innerHTML += `<option value="${lati}" data-codice="${m.codice}">${lati}</option>`;
-          }
+          if (!visti.has(lati)) { visti.add(lati); selL.innerHTML += `<option value="${lati}" data-codice="${m.codice}">${lati}</option>`; }
         }
       });
-    });
+    };
 
-    document.getElementById("cfgMatLati").addEventListener("change", () => {
+    window.onCambioLati = function () {
       const selL = document.getElementById("cfgMatLati");
       const codMat = selL.options[selL.selectedIndex]?.getAttribute("data-codice") || "____";
-      document.getElementById("cfgCodMat").value = codMat.padEnd(4, "_");
-      calcolaAnteprimaCodice();
-    });
+      document.getElementById("cfgCodMateriale").value = codMat.padEnd(4, "_");
+      aggiornaCalcoloCodice();
+    };
 
-    document.getElementById("btnAggiungiComponente").addEventListener("click", () => {
-      const codice = document.getElementById("anteprimaCodice15").textContent.trim();
-      const descrizione = document.getElementById("anteprimaDescrizione").value.trim();
-      if (!codice || codice.includes("_")) {
-        showToast("Completa tutti i campi del codice 15 digit");
+    window.applicaCodiceGenerato = function () {
+      const cod = document.getElementById("anteprimaCodice").textContent.trim();
+      if (cod.includes("_")) {
+        alert("Completa tutti i parametri per completare il codice a 15 cifre.");
         return;
       }
-      state.progettoCorrente.componenti.push({
+      if (state.prodottiMap[cleanDocId(cod)]) {
+        if (!confirm(`Il codice ${cod} è già presente in archivio. Vuoi usarlo comunque?`)) return;
+      }
+      const inpCod = document.getElementById("inpCodiceProdotto");
+      inpCod.value = cod;
+      inpCod.classList.remove("input-dashed");
+
+      const selTipo = document.getElementById("cfgTipo");
+      const nomeTipo = selTipo.options[selTipo.selectedIndex]?.text.split("[")[0].trim() || "Componente";
+      const q1 = document.getElementById("cfgQuota1").value;
+      const q2 = document.getElementById("cfgQuota2").value;
+      const h = document.getElementById("cfgH").value;
+      const cave = document.getElementById("inpNumeroCave").value.trim();
+      const strCave = cave ? ` ${cave}C` : "";
+      const macro = document.getElementById("cfgMacro").value;
+
+      let descr = `${nomeTipo} Ø${q1 || "0"}${q2 ? "x" + q2 : ""}${strCave}`;
+      if (macro === "PAC") descr = `${nomeTipo} Ø${q1 || "0"}${q2 ? "x" + q2 : ""} H${h || "0"}mm${strCave}`;
+      document.getElementById("inpDescrizioneProdotto").value = descr.trim();
+      chiudiConfiguratore();
+    };
+
+    window.apriCalcolatoreSegmenti = function (e) {
+      if (e) e.preventDefault();
+      document.getElementById("modalCalcolatoreSegmenti").classList.remove("hidden");
+    };
+
+    window.applicaCalcoloSegmenti = function () {
+      const dEst = parseFloat(document.getElementById("calcSegDEst").value);
+      const dInt = parseFloat(document.getElementById("calcSegDInt").value);
+      const num = parseInt(document.getElementById("calcSegNum").value, 10);
+      if (!dEst || !dInt || !num || num <= 0 || dEst <= dInt) {
+        alert("Inserisci valori validi con Ø Esterno > Ø Interno e N° Segmenti > 0.");
+        return;
+      }
+      const r1 = dInt / 2.0;
+      const r2 = dEst / 2.0;
+      const theta = Math.PI / num;
+      const d = r1 * (1 - Math.cos(theta)) - r2 * (1 - Math.cos(Math.asin((r1 / r2) * Math.sin(theta))));
+      const radialThickness = (dEst - dInt) / 2.0;
+      const passo = radialThickness + d;
+      const lista = 2 * r2 * Math.sin(theta);
+
+      document.getElementById("cfgQuota1").value = Math.round(lista);
+      document.getElementById("cfgQuota2").value = Math.round(radialThickness);
+      document.getElementById("cfgPasso").value = passo.toFixed(2);
+      document.getElementById("modalCalcolatoreSegmenti").classList.add("hidden");
+      aggiornaCalcoloCodice();
+    };
+
+    /* ==========================================
+     * LOGICA CONFIGURATORE STAMPI / ATTREZZATURE
+     * ========================================== */
+    window.apriConfiguratoreStampo = function () {
+      document.getElementById("modalConfiguratoreStampo").classList.remove("hidden");
+    };
+
+    window.chiudiConfiguratoreStampo = function () {
+      document.getElementById("modalConfiguratoreStampo").classList.add("hidden");
+      document.getElementById("cfgMacroStampo").value = "";
+      document.getElementById("step2Stampo").classList.add("hidden");
+      document.getElementById("contenitoreOpzioniStampo").innerHTML = "";
+      document.getElementById("anteprimaCodiceStampo").textContent = "_____________";
+    };
+
+    document.getElementById("btnCreaCodiceStampo").addEventListener("click", window.apriConfiguratoreStampo);
+
+    window.onMacroStampoChange = function () {
+      const macro = document.getElementById("cfgMacroStampo").value;
+      const step2 = document.getElementById("step2Stampo");
+      const cont = document.getElementById("contenitoreOpzioniStampo");
+      if (!macro) { step2.classList.add("hidden"); cont.innerHTML = ""; return; }
+      step2.classList.remove("hidden");
+
+      if (macro === "STAMPO") {
+        cont.innerHTML = `
+          <div>
+            <label class="field-label">Proprietà (Digit 1) *</label>
+            <select id="cfgProprietaStampo" class="input-box" onchange="aggiornaInterfacciaStampi()">
+              <option value="">-- Scegli --</option>
+              <option value="C">C - Cliente</option>
+              <option value="E">E - Euroslot</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Tipo Stampo (Digit 2) *</label>
+            <select id="cfgTipoStampo" class="input-box" onchange="aggiornaInterfacciaStampi()">
+              <option value="">-- Scegli --</option>
+              <option value="D">D - Tranciatura disco/quadrotto</option>
+              <option value="B">B - Tranciatura a blocco</option>
+              <option value="T">T - Tranciatura a Passo</option>
+              <option value="P">P - Punzonatura</option>
+              <option value="R">R - Ripresa</option>
+              <option value="S">S - Pressofusione</option>
+              <option value="M">M - Montanti e Piani Dedicati</option>
+              <option value="K">K - Montante di Punzonatura</option>
+            </select>
+          </div>
+          <div id="step3Dinamico" style="grid-column: 1 / -1;" class="grid-4 hidden"></div>
+        `;
+      } else {
+        cont.innerHTML = `
+          <div>
+            <label class="field-label">Tipo (Digit 1) *</label>
+            <select id="cfgTipoAttrezzatura" class="input-box" onchange="onTipoAttrezzaturaChange()">
+              <option value="">-- Scegli --</option>
+              <option value="H">H - Impaccaggio / Spine</option>
+              <option value="K">K - Kit</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Categoria (Digit 2) *</label>
+            <select id="cfgCategoriaAttrezzatura" class="input-box" onchange="aggiornaInterfacciaAttrezzature()" disabled>
+              <option value="">-- Prima scegli Tipo --</option>
+            </select>
+          </div>
+          <div id="step3DinamicoAttr" style="grid-column: 1 / -1;" class="hidden"></div>
+        `;
+      }
+      calcolaAnteprimaStampo();
+    };
+
+    window.onTipoAttrezzaturaChange = function () {
+      const tipo = document.getElementById("cfgTipoAttrezzatura").value;
+      const catSel = document.getElementById("cfgCategoriaAttrezzatura");
+      document.getElementById("step3DinamicoAttr").classList.add("hidden");
+      if (!tipo) { catSel.disabled = true; catSel.innerHTML = '<option value="">-- Prima scegli Tipo --</option>'; return; }
+      catSel.disabled = false;
+      if (tipo === "H") {
+        catSel.innerHTML = '<option value="">-- Scegli --</option><option value="INT">Interno - Spine e Attrezzature</option><option value="TERZISTA">Terzista - Impaccaggio (14 cifre)</option>';
+      } else {
+        catSel.innerHTML = '<option value="">-- Scegli --</option><option value="P">P - Kit Punzonatura</option>';
+      }
+      calcolaAnteprimaStampo();
+    };
+
+    window.aggiornaInterfacciaStampi = function () {
+      const prop = document.getElementById("cfgProprietaStampo")?.value;
+      const tipo = document.getElementById("cfgTipoStampo")?.value;
+      const d3 = document.getElementById("step3Dinamico");
+      if (!prop || !tipo) { d3.classList.add("hidden"); calcolaAnteprimaStampo(); return; }
+      d3.classList.remove("hidden");
+
+      if (["D", "B", "T"].includes(tipo)) {
+        d3.innerHTML = `
+          <div><label class="field-label">Ø Disco (Dig 3-6) *</label><input type="number" id="stDimensione" class="input-box mono" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="field-label">Cliente (Dig 7) *</label><input type="text" id="stCliente" class="input-box mono" maxlength="1" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="field-label">Ripetizione (Dig 8) *</label><input type="number" id="stRipetizione" class="input-box mono" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="field-label">Tipo Disco (Dig 9) *</label><select id="stTipoDisco" class="input-box" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="S">S - Disco statore</option><option value="R">R - Disco rotore</option><option value="L">L - Lamella lineare</option><option value="P">P - Lamierino Polo</option><option value="Q">Q - Disco/Quadrotto</option><option value="T">T - Disco Stacco</option><option value="W">W - ST+RT Finiti</option><option value="Z">Z - A blocco cave</option></select></div>
+          <div><label class="field-label">Foro Asse (Dig 10) *</label><select id="stForo" class="input-box" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="0">0 - Senza foro</option><option value="1">1 - Con foro</option></select></div>
+          <div><label class="field-label">Accessori (Dig 11) *</label><select id="stAcc" class="input-box" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="0">0 - Senza acc.</option><option value="1">1 - Con acc.</option></select></div>
+        `;
+      } else {
+        d3.innerHTML = `
+          <div><label class="field-label">Rif./Commessa (4) *</label><input type="text" id="stCommessa" class="input-box mono" maxlength="4" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="field-label">Cliente (1 lett) *</label><input type="text" id="stCliente" class="input-box mono" maxlength="1" oninput="calcolaAnteprimaStampo()" /></div>
+          <div><label class="field-label">Progressivo *</label><input type="number" id="stRipetizione" class="input-box mono" oninput="calcolaAnteprimaStampo()" /></div>
+        `;
+      }
+      calcolaAnteprimaStampo();
+    };
+
+    window.aggiornaInterfacciaAttrezzature = function () {
+      const tipo = document.getElementById("cfgTipoAttrezzatura")?.value;
+      const cat = document.getElementById("cfgCategoriaAttrezzatura")?.value;
+      const d3 = document.getElementById("step3DinamicoAttr");
+      if (!tipo || !cat) { d3.classList.add("hidden"); calcolaAnteprimaStampo(); return; }
+      d3.classList.remove("hidden");
+
+      if (tipo === "H" && cat === "TERZISTA") {
+        const optsForn = (DB_CONFIG.fornitori || []).map((f) => {
+          const nome = typeof f === "string" ? f : (f.nome || f.codice || "");
+          return `<option value="${nome}">${nome}</option>`;
+        }).join("");
+        d3.innerHTML = `
+          <div class="grid-4">
+            <div><label class="field-label">Fornitore (Dig 2-4) *</label><select id="hFornitoreSelect" class="input-box" onchange="calcolaAnteprimaStampo()"><option value="">-- Seleziona --</option>${optsForn}</select></div>
+            <div><label class="field-label">Ø Interno (Dig 5-7) *</label><input type="number" id="hDiametro" class="input-box mono" placeholder="es. 090" oninput="calcolaAnteprimaStampo()" /></div>
+            <div><label class="field-label">Tipo Prodotto (12-13) *</label><select id="hTipoProdotto" class="input-box" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="ST">ST</option><option value="RT">RT</option><option value="TG">TG</option><option value="SG">SG</option></select></div>
+            <div><label class="field-label">Tipo Lav. (Dig 14) *</label><select id="hTipoLavorazione" class="input-box" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="S">S - Saldato</option><option value="B">B - Backlack</option><option value="N">N - Rilavorazione</option><option value="T">T - Brocciatura</option></select></div>
+          </div>
+        `;
+      } else {
+        d3.innerHTML = `
+          <div class="grid-4">
+            <div><label class="field-label">Componente (Dig 2-3) *</label><select id="attrImpTipo" class="input-box" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="SS">SS - Spina Statore</option><option value="SR">SR - Spina Rotore</option><option value="SL">SL - Spina Lamelle</option><option value="CH">CH - Chiavetta</option><option value="LA">LA - Lardone</option><option value="AP">AP - Anello Pressione</option></select></div>
+            <div><label class="field-label">1° Dim. *</label><input type="number" id="attrImpDim1" class="input-box mono" oninput="calcolaAnteprimaStampo()" /></div>
+            <div><label class="field-label">2° Dim. *</label><input type="number" id="attrImpDim2" class="input-box mono" oninput="calcolaAnteprimaStampo()" /></div>
+            <div><label class="field-label">Variante (2 char) *</label><input type="text" id="attrImpVar" class="input-box mono" maxlength="2" oninput="calcolaAnteprimaStampo()" /></div>
+          </div>
+        `;
+      }
+      calcolaAnteprimaStampo();
+    };
+
+    window.calcolaAnteprimaStampo = function () {
+      const macro = document.getElementById("cfgMacroStampo")?.value;
+      let codice = "_____________";
+
+      if (macro === "STAMPO") {
+        const prop = document.getElementById("cfgProprietaStampo")?.value || "_";
+        const tipo = document.getElementById("cfgTipoStampo")?.value || "_";
+        if (["D", "B", "T"].includes(tipo)) {
+          const dimRaw = document.getElementById("stDimensione")?.value || "";
+          const dim = dimRaw ? dimRaw.padStart(4, "0").slice(0, 4) : "____";
+          const cli = (document.getElementById("stCliente")?.value || "_").toUpperCase().slice(0, 1);
+          const rip = (document.getElementById("stRipetizione")?.value || "_").slice(0, 1);
+          const disco = document.getElementById("stTipoDisco")?.value || "_";
+          const foro = document.getElementById("stForo")?.value || "_";
+          const acc = document.getElementById("stAcc")?.value || "_";
+          codice = `${prop}${tipo}${dim}${cli}${rip}${disco}${foro}${acc}`;
+        } else {
+          const comm = (document.getElementById("stCommessa")?.value || "").padEnd(4, "_").slice(0, 4).toUpperCase();
+          const cli = (document.getElementById("stCliente")?.value || "_").toUpperCase().slice(0, 1);
+          const rip = (document.getElementById("stRipetizione")?.value || "_").slice(0, 1);
+          codice = `${prop}${tipo}${comm}${cli}${rip}00`;
+        }
+      } else if (macro === "ATTREZZATURA") {
+        const tipo = document.getElementById("cfgTipoAttrezzatura")?.value || "_";
+        const cat = document.getElementById("cfgCategoriaAttrezzatura")?.value || "_";
+        if (tipo === "H" && cat === "TERZISTA") {
+          const forn = document.getElementById("hFornitoreSelect")?.value || "";
+          const sigla = forn ? forn.substring(0, 3).toUpperCase().padEnd(3, "_") : "___";
+          const diamRaw = document.getElementById("hDiametro")?.value || "";
+          const diam = diamRaw ? diamRaw.padStart(3, "0").slice(0, 3) : "___";
+          const tProd = document.getElementById("hTipoProdotto")?.value || "__";
+          const tLav = document.getElementById("hTipoLavorazione")?.value || "_";
+          codice = `H${sigla}${diam}0001${tProd}${tLav}`;
+        } else {
+          const t = document.getElementById("attrImpTipo")?.value || "__";
+          const d1Raw = document.getElementById("attrImpDim1")?.value || "";
+          const d1 = d1Raw ? d1Raw.padStart(3, "0").slice(0, 3) : "___";
+          const d2Raw = document.getElementById("attrImpDim2")?.value || "";
+          const d2 = d2Raw ? d2Raw.padStart(4, "0").slice(0, 4) : "____";
+          const v = (document.getElementById("attrImpVar")?.value || "").toUpperCase().padEnd(2, "_").slice(0, 2);
+          codice = `${tipo}${t}${d1}${d2}___${v}`;
+        }
+      }
+      document.getElementById("anteprimaCodiceStampo").textContent = codice;
+    };
+
+    window.applicaCodiceStampo = function () {
+      const cod = document.getElementById("anteprimaCodiceStampo").textContent.trim();
+      if (cod.includes("_")) {
+        alert("Compila tutti i parametri per completare la codifica.");
+        return;
+      }
+      aggiungiRigaStampo(cod);
+      chiudiConfiguratoreStampo();
+    };
+
+    function aggiungiRigaStampo(valore = "") {
+      if (!state.progettoAttivo) return;
+      const clean = cleanDocId(valore);
+      if (clean) {
+        state.progettoAttivo.attrezzature[clean] = state.progettoAttivo.attrezzature[clean] || {
+          codice: clean,
+          descrizione: "",
+          rda: "",
+          commessa: ""
+        };
+      }
+      renderStampiBox();
+      renderCommesseRda();
+    }
+
+    document.getElementById("btnAddStampoManuale").addEventListener("click", () => {
+      if (!state.progettoAttivo) return;
+      const codRaw = prompt("Inserisci codice stampo / attrezzatura:");
+      if (!codRaw) return;
+      const desc = prompt("Descrizione attrezzatura:") || "";
+      const codId = cleanDocId(codRaw);
+      state.progettoAttivo.attrezzature[codId] = {
+        codice: codId,
+        descrizione: desc.trim(),
+        rda: "",
+        commessa: ""
+      };
+      renderStampiBox();
+      renderCommesseRda();
+    });
+
+    function renderStampiBox() {
+      const box = document.getElementById("containerElencoStampi");
+      const empty = document.getElementById("msgNessunStampo");
+      const list = Object.values(state.progettoAttivo?.attrezzature || {});
+      if (!list.length) {
+        box.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+      box.innerHTML = list.map((s, idx) => `
+        <div class="stamp-row-card">
+          <span class="stamp-num-badge">${idx + 1}</span>
+          <span class="mono" style="font-weight:700;color:var(--accent-blue);">${s.codice}</span>
+          <span style="font-size:0.76rem;color:var(--muted);flex:1;">${s.descrizione || ""}</span>
+          <button type="button" class="btn-link-edit" data-rm-st="${s.codice}">✕</button>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("button[data-rm-st]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          delete state.progettoAttivo.attrezzature[btn.dataset.rmSt];
+          renderStampiBox();
+          renderCommesseRda();
+        });
+      });
+    }
+
+    // Aggiungi componente a Distinta Base
+    document.getElementById("btnAggiungiComponenteLista").addEventListener("click", () => {
+      if (!state.progettoAttivo) return;
+      const codice = document.getElementById("inpCodiceProdotto").value.trim().toUpperCase();
+      const descrizione = document.getElementById("inpDescrizioneProdotto").value.trim();
+      if (!codice) { showToast("Inserisci o genera prima il Codice Prodotto"); return; }
+
+      state.progettoAttivo.componenti.push({
         codice,
         descrizione,
-        padre: "",
-        qta: 1,
-        peso: 0,
+        fase: document.getElementById("inpFaseStrutt").value.trim(),
+        posizione: document.getElementById("inpPosizione").value.trim(),
+        disegno: document.getElementById("inpCodiceDisegno").value.trim(),
+        areaNetta: document.getElementById("inpAreaNetta").value.trim(),
+        peso: parseFloat(document.getElementById("inpPesoNetto").value.replace(",", ".")) || 0,
+        numeroCave: document.getElementById("inpNumeroCave").value.trim(),
+        tecnologia: document.getElementById("selTecnologiaAssemblaggio").value,
+        note: document.getElementById("inpNote").value.trim(),
         cicli: []
       });
-      renderBomECicli();
+      renderBom();
+      renderCicli();
       showToast(`Aggiunto ${codice} alla Distinta Base`);
     });
 
-    document.getElementById("btnAggiungiRigaBomManuale").addEventListener("click", () => {
-      const cod = prompt("Codice componente:");
-      if (!cod) return;
-      const desc = prompt("Descrizione componente:") || "";
-      state.progettoCorrente.componenti.push({
-        codice: cod.trim().toUpperCase(),
-        descrizione: desc.trim(),
-        padre: "",
-        qta: 1,
-        peso: 0,
-        cicli: []
-      });
-      renderBomECicli();
-    });
-
-    function renderBomECicli() {
-      const tbodyBom = document.getElementById("tbodyBom");
-      const selCompCiclo = document.getElementById("selComponenteCiclo");
-      const comps = state.progettoCorrente.componenti || [];
-
+    function renderBom() {
+      const tbody = document.getElementById("tbodyBom");
+      const comps = state.progettoAttivo?.componenti || [];
       if (!comps.length) {
-        tbodyBom.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted);text-align:center;">Nessun componente nel progetto.</td></tr>';
-        selCompCiclo.innerHTML = '<option value="">-- Nessun componente --</option>';
-        renderFasiCiclo();
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);">Nessun componente inserito.</td></tr>';
         return;
       }
-
-      tbodyBom.innerHTML = comps.map((c, idx) => `
+      tbody.innerHTML = comps.map((c, i) => `
         <tr>
-          <td class="mono">${idx + 1}</td>
-          <td class="mono" style="font-weight:700;color:var(--egla-blu-1);">${c.codice}</td>
+          <td class="mono" style="font-weight:700;">${c.codice}</td>
           <td>${c.descrizione || ""}</td>
-          <td><input type="text" value="${c.padre || ""}" data-bom-idx="${idx}" data-bom-field="padre" class="mono" style="width:130px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-          <td><input type="number" step="any" value="${c.qta ?? 1}" data-bom-idx="${idx}" data-bom-field="qta" style="width:76px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-          <td><input type="number" step="any" value="${c.peso ?? 0}" data-bom-idx="${idx}" data-bom-field="peso" style="width:86px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-          <td><button class="btn btn-outline" type="button" data-del-bom="${idx}">Rimuovi</button></td>
+          <td class="mono">${c.fase || ""}</td>
+          <td class="mono">${c.posizione || ""}</td>
+          <td class="mono">${c.disegno || ""}</td>
+          <td class="mono">${c.peso ?? 0}</td>
+          <td><button class="btn-light" type="button" data-rm-bom="${i}">Rimuovi</button></td>
         </tr>
       `).join("");
 
-      tbodyBom.querySelectorAll("input[data-bom-idx]").forEach((inp) => {
-        inp.addEventListener("change", (e) => {
-          const i = Number(e.target.dataset.bomIdx);
-          const f = e.target.dataset.bomField;
-          comps[i][f] = f === "qta" || f === "peso" ? Number(e.target.value) || 0 : e.target.value.trim();
+      tbody.querySelectorAll("button[data-rm-bom]").forEach((b) => {
+        b.addEventListener("click", () => {
+          comps.splice(Number(b.dataset.rmBom), 1);
+          renderBom();
+          renderCicli();
         });
       });
-
-      tbodyBom.querySelectorAll("button[data-del-bom]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          const i = Number(e.target.dataset.delBom);
-          comps.splice(i, 1);
-          renderBomECicli();
-        });
-      });
-
-      const prevSel = selCompCiclo.value;
-      selCompCiclo.innerHTML = comps.map((c, idx) => `<option value="${idx}">${c.codice} — ${c.descrizione || ""}</option>`).join("");
-      if (prevSel && comps[Number(prevSel)]) selCompCiclo.value = prevSel;
-      renderFasiCiclo();
     }
 
-    document.getElementById("selComponenteCiclo").addEventListener("change", renderFasiCiclo);
-
-    function renderFasiCiclo() {
-      const tbodyCicli = document.getElementById("tbodyCicli");
-      const idx = Number(document.getElementById("selComponenteCiclo").value);
-      const comp = state.progettoCorrente.componenti[idx];
-      if (!comp) {
-        tbodyCicli.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Seleziona un componente per gestire le fasi di ciclo.</td></tr>';
+    function renderCicli() {
+      const sel = document.getElementById("selCompCiclo");
+      const comps = state.progettoAttivo?.componenti || [];
+      sel.innerHTML = comps.map((c, idx) => `<option value="${idx}">${c.codice} — ${c.descrizione || ""}</option>`).join("");
+      const idx = Number(sel.value) || 0;
+      const comp = comps[idx];
+      const tbody = document.getElementById("tbodyCicli");
+      if (!comp || !Array.isArray(comp.cicli) || !comp.cicli.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Nessuna fase presente.</td></tr>';
         return;
       }
-      if (!Array.isArray(comp.cicli)) comp.cicli = [];
-      if (!comp.cicli.length) {
-        tbodyCicli.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Nessuna fase inserita per questo componente.</td></tr>';
-        return;
-      }
-
-      tbodyCicli.innerHTML = comp.cicli.map((f, fIdx) => `
+      tbody.innerHTML = comp.cicli.map((f, fi) => `
         <tr>
-          <td class="mono">${(fIdx + 1) * 10}</td>
-          <td><input type="text" value="${f.centroLavoro || ""}" data-f-idx="${fIdx}" data-f-field="centroLavoro" class="mono" style="width:110px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-          <td><input type="text" value="${f.operazione || ""}" data-f-idx="${fIdx}" data-f-field="operazione" style="width:240px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-          <td><input type="number" step="any" value="${f.tempoAttrezzaggio ?? 0}" data-f-idx="${fIdx}" data-f-field="tempoAttrezzaggio" style="width:90px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-          <td><input type="number" step="any" value="${f.tempoCiclo ?? 0}" data-f-idx="${fIdx}" data-f-field="tempoCiclo" style="width:90px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-          <td><button class="btn btn-outline" type="button" data-del-fase="${fIdx}">Elimina</button></td>
+          <td class="mono">${(fi + 1) * 10}</td>
+          <td><input type="text" class="input-box mono" value="${f.centroLavoro || ""}" data-fi="${fi}" data-ff="centroLavoro" style="width:110px;" /></td>
+          <td><input type="text" class="input-box" value="${f.operazione || ""}" data-fi="${fi}" data-ff="operazione" /></td>
+          <td><input type="number" step="any" class="input-box mono" value="${f.tempoAttrezzaggio ?? 0}" data-fi="${fi}" data-ff="tempoAttrezzaggio" style="width:90px;" /></td>
+          <td><input type="number" step="any" class="input-box mono" value="${f.tempoCiclo ?? 0}" data-fi="${fi}" data-ff="tempoCiclo" style="width:90px;" /></td>
+          <td><button class="btn-light" type="button" data-del-f="${fi}">Elimina</button></td>
         </tr>
       `).join("");
 
-      tbodyCicli.querySelectorAll("input[data-f-idx]").forEach((inp) => {
+      tbody.querySelectorAll("input[data-fi]").forEach((inp) => {
         inp.addEventListener("change", (e) => {
-          const fi = Number(e.target.dataset.fIdx);
-          const ff = e.target.dataset.fField;
-          comp.cicli[fi][ff] = ff.startsWith("tempo") ? Number(e.target.value) || 0 : e.target.value.trim();
+          const fi = Number(e.target.dataset.fi);
+          const ff = e.target.dataset.ff;
+          comp.cicli[fi][ff] = ff.startsWith("tempo") ? (parseFloat(e.target.value) || 0) : e.target.value.trim();
         });
       });
-
-      tbodyCicli.querySelectorAll("button[data-del-fase]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          const fi = Number(e.target.dataset.delFase);
-          comp.cicli.splice(fi, 1);
-          renderFasiCiclo();
+      tbody.querySelectorAll("button[data-del-f]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          comp.cicli.splice(Number(btn.dataset.delF), 1);
+          renderCicli();
         });
       });
     }
 
-    document.getElementById("btnAddFaseCiclo").addEventListener("click", () => {
-      const idx = Number(document.getElementById("selComponenteCiclo").value);
-      const comp = state.progettoCorrente.componenti[idx];
-      if (!comp) {
-        showToast("Seleziona prima un componente");
-        return;
-      }
+    document.getElementById("selCompCiclo").addEventListener("change", renderCicli);
+
+    document.getElementById("btnAddFase").addEventListener("click", () => {
+      const comps = state.progettoAttivo?.componenti || [];
+      const idx = Number(document.getElementById("selCompCiclo").value) || 0;
+      const comp = comps[idx];
+      if (!comp) { showToast("Aggiungi prima un componente"); return; }
       if (!Array.isArray(comp.cicli)) comp.cicli = [];
-      comp.cicli.push({
-        seq: (comp.cicli.length + 1) * 10,
-        centroLavoro: "",
-        operazione: "",
-        tempoAttrezzaggio: 0,
-        tempoCiclo: 0
-      });
-      renderFasiCiclo();
+      comp.cicli.push({ centroLavoro: "", operazione: "", tempoAttrezzaggio: 0, tempoCiclo: 0 });
+      renderCicli();
     });
 
-    // Copia i cicli nella collezione `cicli` usata da cicli.html ({ES|ET|AL}_{codice})
-    document.getElementById("btnSyncCicliFirestore").addEventListener("click", async () => {
-      if (!state.user) {
-        showToast("Accedi con Google prima di sincronizzare");
-        return;
-      }
-      const stab = document.getElementById("selectStabilimento").value;
-      const compsConCicli = state.progettoCorrente.componenti.filter((c) => Array.isArray(c.cicli) && c.cicli.length > 0);
-      if (!compsConCicli.length) {
-        showToast("Nessun ciclo presente nei componenti del progetto");
-        return;
-      }
-
-      try {
-        const batch = writeBatch(db);
-        compsConCicli.forEach((c) => {
-          const docId = `${stab}_${sanitizeDocId(c.codice)}`;
-          const righe = c.cicli.map((f, i) => ({
+    document.getElementById("btnSyncCicli").addEventListener("click", async () => {
+      if (!state.user) { showToast("Accedi prima"); return; }
+      const stab = document.getElementById("selStabCicli").value;
+      const comps = (state.progettoAttivo?.componenti || []).filter((c) => Array.isArray(c.cicli) && c.cicli.length > 0);
+      if (!comps.length) { showToast("Nessun ciclo da inviare"); return; }
+      const batch = writeBatch(db);
+      comps.forEach((c) => {
+        const docId = `${stab}_${cleanDocId(c.codice)}`;
+        batch.set(doc(db, "cicli", docId), {
+          codicePrincipale: c.codice,
+          descrizione: c.descrizione || "",
+          stabilimento: stab,
+          righe: c.cicli.map((f, i) => ({
             seq: (i + 1) * 10,
             centroLavoro: f.centroLavoro || "",
             operazione: f.operazione || "",
             tempoAttrezzaggio: Number(f.tempoAttrezzaggio) || 0,
             tempoCiclo: Number(f.tempoCiclo) || 0,
             stabilimento: stab
-          }));
-          batch.set(doc(db, "cicli", docId), {
-            codicePrincipale: c.codice,
-            descrizione: c.descrizione || "",
-            stabilimento: stab,
-            righe,
-            origine: "industrializzazione",
-            aggiornatoIl: new Date().toISOString(),
-            aggiornatoDa: state.user.email || ""
-          }, { merge: true });
-        });
-        await batch.commit();
-        showToast(`Sincronizzati ${compsConCicli.length} cicli in 'cicli' (${stab})`);
-      } catch (e) {
-        showToast("Errore sync cicli: " + e.message);
-      }
+          })),
+          aggiornatoIl: new Date().toISOString()
+        }, { merge: true });
+      });
+      await batch.commit();
+      showToast(`Sincronizzati ${comps.length} cicli (${stab})`);
     });
 
-    // Attrezzature & Commesse (incluse aggiunte a mano)
-    document.getElementById("btnAddAttrezzaturaManuale").addEventListener("click", () => {
-      const codRaw = prompt("Codice Attrezzatura / Stampo:");
-      if (!codRaw) return;
-      const cod = sanitizeDocId(codRaw);
-      const desc = prompt("Descrizione attrezzatura:") || "";
-      const costr = prompt("Costruttore / Fornitore:") || "";
-      const rda = prompt("RDA:") || "";
-      const commessa = prompt("Commessa collegata (opzionale):") || "";
+    function renderRiepilogoCicli() {
+      const box = document.getElementById("riepilogoCicliContainer");
+      const comps = state.progettoAttivo?.componenti || [];
+      if (!comps.length) { box.textContent = "Nessun ciclo configurato al momento."; return; }
+      box.innerHTML = comps.map((c) => `<div style="padding:8px 0;border-bottom:1px solid #e2e8f0;"><strong class="mono">${c.codice}</strong> — ${c.descrizione || ""} (${(c.cicli || []).length} fasi)</div>`).join("");
+    }
 
-      state.progettoCorrente.attrezzature[cod] = {
-        codice: cod,
-        descrizione: desc.trim(),
-        costruttore: costr.trim(),
-        rda: rda.trim(),
-        commessa: commessa.trim(),
-        manuale: true
-      };
-      renderAttrezzature();
-    });
-
-    function renderAttrezzature() {
-      const tbody = document.getElementById("tbodyAttrezzature");
-      const entries = Object.entries(state.progettoCorrente.attrezzature || {});
+    function renderCommesseRda() {
+      const tbody = document.getElementById("tbodyCommesseRda");
+      const entries = Object.entries(state.progettoAttivo?.attrezzature || {});
       if (!entries.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Nessuna attrezzatura associata al progetto.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);">Nessuna attrezzatura presente.</td></tr>';
         return;
       }
-
       tbody.innerHTML = entries.map(([cod, att]) => {
         const ponte = state.attrezzatureCommesseMap[cod] || {};
-        const commVal = att.commessa || ponte.commessa || "";
-        const rdaVal = att.rda || ponte.rda || "";
-        const costrVal = att.costruttore || ponte.costruttore || "";
         return `
           <tr>
-            <td class="mono" style="font-weight:700;color:var(--egla-blu-1);">${cod}</td>
-            <td><input type="text" value="${att.descrizione || ""}" data-att-cod="${cod}" data-att-f="descrizione" style="width:200px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-            <td><input type="text" value="${costrVal}" data-att-cod="${cod}" data-att-f="costruttore" style="width:140px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-            <td><input type="text" value="${rdaVal}" data-att-cod="${cod}" data-att-f="rda" class="mono" style="width:110px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-            <td><input type="text" value="${commVal}" data-att-cod="${cod}" data-att-f="commessa" class="mono" placeholder="Auto / Codice Commessa" style="width:150px;padding:4px 6px;border:1px solid var(--border-card);border-radius:6px;" /></td>
-            <td><span class="badge ${commVal ? "badge-ok" : "badge-info"}">${commVal ? "Collegata" : "In attesa commessa"}</span></td>
+            <td class="mono" style="font-weight:700;">${cod}</td>
+            <td>${att.descrizione || ponte.descrizione || ""}</td>
+            <td><input type="text" class="input-box mono" value="${att.rda || ponte.rda || ""}" data-ac="${cod}" data-af="rda" /></td>
+            <td><input type="text" class="input-box mono" value="${att.commessa || ponte.commessa || ""}" data-ac="${cod}" data-af="commessa" /></td>
           </tr>
         `;
       }).join("");
 
-      tbody.querySelectorAll("input[data-att-cod]").forEach((inp) => {
+      tbody.querySelectorAll("input[data-ac]").forEach((inp) => {
         inp.addEventListener("change", (e) => {
-          const c = e.target.dataset.attCod;
-          const f = e.target.dataset.attF;
-          if (!state.progettoCorrente.attrezzature[c]) state.progettoCorrente.attrezzature[c] = { codice: c };
-          state.progettoCorrente.attrezzature[c][f] = e.target.value.trim();
+          state.progettoAttivo.attrezzature[e.target.dataset.ac][e.target.dataset.af] = e.target.value.trim();
         });
       });
     }
 
-    document.getElementById("btnSalvaAttrezzature").addEventListener("click", async () => {
-      if (!state.user) {
-        showToast("Accedi con Google per salvare");
-        return;
-      }
-      const entries = Object.entries(state.progettoCorrente.attrezzature || {});
-      if (!entries.length) {
-        showToast("Nessuna attrezzatura da salvare");
-        return;
-      }
-      try {
-        const batch = writeBatch(db);
-        entries.forEach(([cod, att]) => {
-          const docId = sanitizeDocId(cod);
-          const payload = {
-            codice: docId,
-            descrizione: att.descrizione || "",
-            costruttore: att.costruttore || "",
-            rda: att.rda || "",
-            commessa: att.commessa || "",
-            progettoId: state.progettoCorrente.id || "",
-            cliente: state.progettoCorrente.cliente || "",
-            aggiornatoIl: new Date().toISOString()
-          };
-          batch.set(doc(db, "attrezzature_commesse", docId), payload, { merge: true });
-          batch.set(doc(db, "archivio_stampi", docId), payload, { merge: true });
-          state.attrezzatureCommesseMap[docId] = payload;
-        });
-        await batch.commit();
-        renderAttrezzature();
-        showToast(`Salvate ${entries.length} attrezzature collegate alle commesse`);
-      } catch (e) {
-        showToast("Errore salvataggio attrezzature: " + e.message);
-      }
-    });
+    async function salvaTuttoInBatch() {
+      if (!state.user || !state.progettoAttivo) { showToast("Accedi e apri un progetto"); return; }
+      const p = state.progettoAttivo;
+      p.nomeProgetto = document.getElementById("inpRiepilogoNome").value.trim() || p.nomeProgetto;
+      p.urlCartellaDrive = document.getElementById("inpRiepilogoDrive").value.trim();
+      document.getElementById("bannerNomeProgetto").textContent = p.nomeProgetto;
 
-    // Progetti: selezione, nuovo e salvataggio batch
-    document.getElementById("selProgettoEsistente").addEventListener("change", (e) => {
-      const id = e.target.value;
-      if (!id || !state.progettiMap[id]) return;
-      const p = state.progettiMap[id];
-      state.progettoCorrente = {
+      const batch = writeBatch(db);
+      const docPayload = {
         id: p.id,
-        cliente: p.cliente || "",
-        nomeProgetto: p.nomeProgetto || "",
-        urlCartellaDrive: p.urlCartellaDrive || "",
-        componenti: Array.isArray(p.componenti) ? JSON.parse(JSON.stringify(p.componenti)) : [],
-        attrezzature: p.attrezzature ? JSON.parse(JSON.stringify(p.attrezzature)) : {}
-      };
-      document.getElementById("selCliente").value = state.progettoCorrente.cliente;
-      document.getElementById("inputNomeProgetto").value = state.progettoCorrente.nomeProgetto;
-      document.getElementById("inputCartellaDrive").value = state.progettoCorrente.urlCartellaDrive;
-      renderBomECicli();
-      renderAttrezzature();
-      showToast(`Caricato progetto: ${state.progettoCorrente.nomeProgetto}`);
-    });
-
-    document.getElementById("btnNuovoProgetto").addEventListener("click", () => {
-      state.progettoCorrente = {
-        id: "",
-        cliente: document.getElementById("selCliente").value || "",
-        nomeProgetto: "",
-        urlCartellaDrive: "",
-        componenti: [],
-        attrezzature: {}
-      };
-      document.getElementById("selProgettoEsistente").value = "";
-      document.getElementById("inputNomeProgetto").value = "";
-      document.getElementById("inputCartellaDrive").value = "";
-      renderBomECicli();
-      renderAttrezzature();
-    });
-
-    document.getElementById("btnSalvaProgetto").addEventListener("click", async () => {
-      if (!state.user) return;
-      const cliente = document.getElementById("selCliente").value.trim();
-      const nomeProgetto = document.getElementById("inputNomeProgetto").value.trim();
-      const urlCartellaDrive = document.getElementById("inputCartellaDrive").value.trim();
-
-      if (!nomeProgetto) {
-        showToast("Inserisci il nome del progetto");
-        return;
-      }
-
-      const id = state.progettoCorrente.id || `${slugify(cliente || "generico")}__${slugify(nomeProgetto)}`;
-      state.progettoCorrente.id = id;
-      state.progettoCorrente.cliente = cliente;
-      state.progettoCorrente.nomeProgetto = nomeProgetto;
-      state.progettoCorrente.urlCartellaDrive = urlCartellaDrive;
-
-      try {
-        const batch = writeBatch(db);
-        const docProgetto = {
-          id,
-          cliente,
-          nomeProgetto,
-          urlCartellaDrive,
-          componenti: state.progettoCorrente.componenti,
-          attrezzature: state.progettoCorrente.attrezzature,
-          updatedAt: new Date().toISOString(),
-          updatedBy: state.user.email || ""
-        };
-        batch.set(doc(db, "progetti_industrializzazione", id), docProgetto, { merge: true });
-
-        // Aggiorna anche archivio_prodotti e attrezzature_commesse in batch unico
-        state.progettoCorrente.componenti.forEach((c) => {
-          if (!c.codice) return;
-          const pId = sanitizeDocId(c.codice);
-          batch.set(doc(db, "archivio_prodotti", pId), {
-            codice: c.codice,
-            descrizione: c.descrizione || "",
-            peso: String(c.peso ?? ""),
-            um: "Kg",
-            updatedAt: new Date().toISOString()
-          }, { merge: true });
-        });
-
-        Object.entries(state.progettoCorrente.attrezzature || {}).forEach(([cod, att]) => {
-          const aId = sanitizeDocId(cod);
-          batch.set(doc(db, "attrezzature_commesse", aId), {
-            codice: aId,
-            descrizione: att.descrizione || "",
-            costruttore: att.costruttore || "",
-            rda: att.rda || "",
-            commessa: att.commessa || "",
-            progettoId: id,
-            cliente,
-            aggiornatoIl: new Date().toISOString()
-          }, { merge: true });
-        });
-
-        await batch.commit();
-        state.progettiMap[id] = docProgetto;
-        popolaControlliIniziali();
-        document.getElementById("selProgettoEsistente").value = id;
-        showToast("Progetto salvato su Firestore");
-      } catch (e) {
-        showToast("Errore salvataggio progetto: " + e.message);
-      }
-    });
-
-    // Archivio Prodotti ricerca
-    function renderArchivioProdotti() {
-      const filtro = (document.getElementById("inputFiltroArchivio").value || "").trim().toUpperCase();
-      const tbody = document.getElementById("tbodyArchivioProdotti");
-      const rows = Object.values(state.prodottiMap)
-        .filter((p) => {
-          if (!filtro) return true;
-          return (p.codice || "").toUpperCase().includes(filtro) || (p.descrizione || "").toUpperCase().includes(filtro);
-        })
-        .slice(0, 80);
-
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);text-align:center;">Nessun record trovato.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = rows.map((p) => `
-        <tr>
-          <td class="mono" style="font-weight:700;color:var(--egla-blu-1);">${p.codice || ""}</td>
-          <td>${p.categoria || ""}</td>
-          <td>${p.descrizione || ""}</td>
-          <td class="mono">${p.peso || ""}</td>
-          <td>${p.um || ""}</td>
-        </tr>
-      `).join("");
-    }
-
-    document.getElementById("inputFiltroArchivio").addEventListener("input", renderArchivioProdotti);
-
-    // Archivia singolo codice generato
-    document.getElementById("btnRegistraArchivioProd").addEventListener("click", async () => {
-      if (!state.user) {
-        showToast("Accedi con Google per archiviare");
-        return;
-      }
-      const cod = document.getElementById("anteprimaCodice15").textContent.trim();
-      const desc = document.getElementById("anteprimaDescrizione").value.trim();
-      if (!cod || cod.includes("_")) {
-        showToast("Codice incompleto");
-        return;
-      }
-      const docId = sanitizeDocId(cod);
-      const record = {
-        codice: cod,
-        categoria: document.getElementById("cfgMacro").value || "",
-        descrizione: desc,
-        peso: "",
-        um: "Pz",
+        cliente: p.cliente,
+        nomeProgetto: p.nomeProgetto,
+        urlCartellaDrive: p.urlCartellaDrive,
+        componenti: p.componenti,
+        attrezzature: p.attrezzature,
         updatedAt: new Date().toISOString()
       };
-      await setDoc(doc(db, "archivio_prodotti", docId), record, { merge: true });
-      state.prodottiMap[docId] = record;
-      renderArchivioProdotti();
-      showToast(`Codice ${cod} archiviato`);
-    });
+      batch.set(doc(db, "progetti_industrializzazione", p.id), docPayload, { merge: true });
+
+      (p.componenti || []).forEach((c) => {
+        if (!c.codice) return;
+        const pid = cleanDocId(c.codice);
+        batch.set(doc(db, "archivio_prodotti", pid), {
+          codice: c.codice,
+          descrizione: c.descrizione || "",
+          peso: String(c.peso ?? ""),
+          um: "Kg",
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      });
+
+      Object.entries(p.attrezzature || {}).forEach(([cod, att]) => {
+        const aid = cleanDocId(cod);
+        const apayload = {
+          codice: aid,
+          descrizione: att.descrizione || "",
+          rda: att.rda || "",
+          commessa: att.commessa || "",
+          progettoId: p.id,
+          cliente: p.cliente,
+          aggiornatoIl: new Date().toISOString()
+        };
+        batch.set(doc(db, "attrezzature_commesse", aid), apayload, { merge: true });
+        batch.set(doc(db, "archivio_stampi", aid), apayload, { merge: true });
+        state.attrezzatureCommesseMap[aid] = apayload;
+      });
+
+      await batch.commit();
+      state.progettiMap[p.id] = docPayload;
+      showToast("Salvato su Firestore");
+    }
+
+    document.getElementById("btnEsportaSheet").addEventListener("click", salvaTuttoInBatch);
+    document.getElementById("btnSalvaTuttoBatch").addEventListener("click", salvaTuttoInBatch);
+    document.getElementById("btnSalvaCommesseRda").addEventListener("click", salvaTuttoInBatch);
   </script>
 </body>
 </html>
