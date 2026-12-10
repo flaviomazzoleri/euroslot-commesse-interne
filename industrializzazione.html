@@ -281,7 +281,7 @@
     table.tbl td { padding: 8px 10px; border: 1px solid #e2e8f0; }
 
     .bom-box { border: 2px solid var(--primary); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
-    .bom-head { background: var(--primary); color: #fff; padding: 10px 14px; font-weight: 800; font-size: 0.84rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .bom-head { background: var(--primary); color: #fff; padding: 10px 14px; font-weight: 800; font-size: 0.84rem; }
     .bom-box-alt { border-color: #b45309; }
     .bom-head-alt { background: #b45309; }
 
@@ -397,7 +397,6 @@
       <main class="content-area">
         <form id="mainForm" onsubmit="event.preventDefault();">
 
-          <!-- STEP 1: ANAGRAFICA -->
           <div id="step1" class="step-panel">
             <div id="bannerRichiestaProgetto" class="banner-empty">
               <h2>Nessun progetto attivo</h2>
@@ -636,7 +635,6 @@
             </div>
           </div>
 
-          <!-- STEP 2: RIEPILOGO PROGETTO -->
           <div id="step2" class="step-panel hidden">
             <div style="border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:16px;">
               <h2 class="section-heading" style="font-size:1.05rem;">Step 2: Riepilogo Progetto</h2>
@@ -674,7 +672,6 @@
             </div>
           </div>
 
-          <!-- STEP 3: DISTINTA BASE -->
           <div id="step3" class="step-panel hidden">
             <div style="border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:16px;">
               <h2 class="section-heading" style="font-size:1.05rem;">Step 3: Distinta Base (BOM)</h2>
@@ -687,7 +684,6 @@
             </div>
           </div>
 
-          <!-- STEP 4: CICLI DI LAVORAZIONE -->
           <div id="step4" class="step-panel hidden">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid var(--border);">
               <div>
@@ -715,7 +711,6 @@
             </div>
           </div>
 
-          <!-- STEP 5: RIEPILOGO CICLI -->
           <div id="step5" class="step-panel hidden">
             <div style="padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--border);">
               <h2 class="section-heading" style="font-size:1.2rem;text-transform:none;">Riepilogo Globale Cicli</h2>
@@ -728,7 +723,6 @@
             </div>
           </div>
 
-          <!-- STEP 6: SALVATAGGIO FINALE -->
           <div id="step6" class="step-panel hidden">
             <h2 class="section-heading" style="font-size:1.05rem;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:16px;">Step 6: Salvataggio Finale</h2>
             <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:16px;margin-bottom:18px;">
@@ -745,7 +739,6 @@
             </div>
           </div>
 
-          <!-- STEP 7: COMMESSE ED RDA -->
           <div id="step7" class="step-panel hidden">
             <div class="section-top-bar" style="border-bottom:1px solid var(--border);padding-bottom:12px;">
               <div>
@@ -786,7 +779,6 @@
     </div>
   </div>
 
-  <!-- MODALE NUOVO PROGETTO -->
   <div id="modalNuovoProgetto" class="modal-bg hidden" onclick="if(event.target===this) chiudiModaleProgetto()">
     <div class="modal-box">
       <div class="modal-head">
@@ -821,7 +813,6 @@
     </div>
   </div>
 
-  <!-- MODALE NUOVO CLIENTE -->
   <div id="modalNuovoCliente" class="modal-bg hidden" style="z-index:1300;" onclick="if(event.target===this) chiudiModaleCliente()">
     <div class="modal-box" style="max-width:400px;">
       <div class="modal-head modal-head-blue">
@@ -847,7 +838,6 @@
     </div>
   </div>
 
-  <!-- MODALE CONFIGURATORE PRODOTTO 15 DIGIT -->
   <div id="modalConfiguratore" class="modal-bg hidden" onclick="if(event.target===this) chiudiConfiguratore()">
     <div class="modal-box modal-box-lg">
       <div class="modal-head">
@@ -974,7 +964,6 @@
     </div>
   </div>
 
-  <!-- MODALE NUOVO MATERIALE -->
   <div id="modalNuovoMat" class="modal-bg hidden" style="z-index:1400;" onclick="if(event.target===this) chiudiModalNuovoMateriale()">
     <div class="modal-box modal-box-md">
       <div class="modal-head modal-head-blue">
@@ -1037,7 +1026,6 @@
     </div>
   </div>
 
-  <!-- MODALE CONFIGURATORE STAMPI / ATTREZZATURE -->
   <div id="modalConfiguratoreStampo" class="modal-bg hidden" onclick="if(event.target===this) chiudiConfiguratoreStampo()">
     <div class="modal-box modal-box-lg">
       <div class="modal-head modal-head-blue">
@@ -1071,7 +1059,6 @@
     </div>
   </div>
 
-  <!-- MODALE CALCOLATORE SEGMENTI -->
   <div id="modalCalcolatoreSegmenti" class="modal-bg hidden" style="z-index:1500;" onclick="if(event.target===this) this.classList.add('hidden')">
     <div class="modal-box" style="max-width:380px;">
       <div class="modal-head">
@@ -1101,19 +1088,20 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    let progettoAttivo = false;
-    let DB_CONFIG = { tipologie: [], materiali: [] };
-    let listaClientiDb = [];
-    let listaFornitoriDb = [];
-    let prodottiArchivioMap = {};
-    let progettiFirestoreMap = {};
-    let componentiProgetto = [];
-    let indiceInModifica = null;
-    let attrezzatureProgetto = {};
-    let variantiFiltrate = [];
-    let currentUser = null;
+    var progettoAttivo = false;
+    var DB_CONFIG = { tipologie: [], materiali: [] };
+    var listaClientiDb = [];
+    var listaFornitoriDb = [];
+    var prodottiArchivioMap = {};
+    var progettiFirestoreMap = {};
+    var componentiProgetto = [];
+    var indiceInModifica = null;
+    var attrezzatureProgetto = {};
+    var variantiFiltrate = [];
+    var currentUser = null;
+    var clienteInModificaNome = null;
 
-    const DATI_CICLI = {
+    var DATI_CICLI = {
       operazioni: [
         "Tranciatura", "Punzonatura", "Saldatura", "Controllo Qualità",
         "Impaccaggio", "Tornitura", "Lavorazione Manuale",
@@ -1142,45 +1130,42 @@
       }
     };
 
-    const SPESS_MAP = {
+    var SPESS_MAP = {
       "0": 0.35, "1": 0.50, "2": 0.65, "3": 0.70, "4": 0.25, "5": 1.00, "6": 1.50, "7": 2.00,
       "8": 2.50, "9": 3.00, "A": 4.00, "B": 5.00, "C": 6.00, "D": 25.00, "E": 8.00, "F": 9.00,
       "G": 10.00, "H": 1.20, "I": 12.00, "L": 0.30, "N": 15.00, "U": 17.00, "V": 35.00, "K": 40.00,
       "X": 0.20, "Y": 0.27, "R": 18.00
     };
 
-    window.showToast = function (msg) {
-      const el = document.getElementById("toast");
+    function showToast(msg) {
+      var el = document.getElementById("toast");
       if (!el) return;
       el.textContent = msg;
       el.classList.add("show");
-      setTimeout(() => el.classList.remove("show"), 2600);
-    };
+      setTimeout(function () { el.classList.remove("show"); }, 2600);
+    }
 
-    window.slugId = function (s) {
+    function slugId(s) {
       return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-    };
+    }
 
-    window.cleanDocId = function (s) {
+    function cleanDocId(s) {
       return String(s || "").trim().toUpperCase().replace(/\//g, "_");
-    };
+    }
 
-    // Calcolo automatico progressivo prodotto dall'archivio
-    window.calcolaProgressivoLocale = function (codiceSimulato) {
-      const codUp = String(codiceSimulato || "").trim().toUpperCase();
+    function calcolaProgressivoLocale(codiceSimulato) {
+      var codUp = String(codiceSimulato || "").trim().toUpperCase();
       if (!codUp) return "00";
-      const iniziale = codUp.charAt(0);
-      const ottavoDigit = codUp.length >= 9 ? codUp.charAt(8) : "";
-      const isRotoreODisco = ["R", "G", "D", "E", "P", "H"].includes(iniziale);
-      const eccezioniClonaProg = ["R"];
-      const deveClonareProg = isRotoreODisco && eccezioniClonaProg.includes(ottavoDigit);
+      var iniziale = codUp.charAt(0);
+      var ottavoDigit = codUp.length >= 9 ? codUp.charAt(8) : "";
+      var isRotoreODisco = ["R", "G", "D", "E", "P", "H"].indexOf(iniziale) >= 0;
+      var deveClonareProg = isRotoreODisco && ottavoDigit === "R";
 
-      let chiave = codUp.substring(0, 8);
-      let idxProg = 9;
-      let minLen = 13;
-      let isNastro = false;
-      let isFoglio = false;
-      let cifreProg = 2;
+      var chiave = codUp.substring(0, 8);
+      var idxProg = 9;
+      var minLen = 13;
+      var isNastro = false;
+      var cifreProg = 2;
 
       if (iniziale === "N" || iniziale === "L") {
         chiave = codUp.substring(0, 5);
@@ -1192,17 +1177,17 @@
         chiave = codUp.substring(0, 5);
         idxProg = 6;
         minLen = 12;
-        isFoglio = true;
       }
 
-      const allCodes = new Set(Object.keys(prodottiArchivioMap));
-      componentiProgetto.forEach((c) => { if (c.codice) allCodes.add(cleanDocId(c.codice)); });
+      var allCodes = {};
+      Object.keys(prodottiArchivioMap).forEach(function (k) { allCodes[k] = true; });
+      componentiProgetto.forEach(function (c) { if (c.codice) allCodes[cleanDocId(c.codice)] = true; });
 
-      const usati = [];
-      let maxFound = -1;
-      allCodes.forEach((cDb) => {
-        if (cDb.startsWith(chiave) && cDb.length >= minLen) {
-          const val = isNastro
+      var usati = [];
+      var maxFound = -1;
+      Object.keys(allCodes).forEach(function (cDb) {
+        if (cDb.indexOf(chiave) === 0 && cDb.length >= minLen) {
+          var val = isNastro
             ? parseInt(cDb.substring(idxProg, idxProg + 1), 10)
             : parseInt(cDb.substring(idxProg, idxProg + 2), 10);
           if (!isNaN(val)) {
@@ -1212,47 +1197,48 @@
         }
       });
 
-      let nextVal = 0;
+      var nextVal = 0;
       if (deveClonareProg && maxFound >= 0) {
         nextVal = maxFound;
       } else {
-        while (usati.includes(nextVal)) nextVal++;
+        while (usati.indexOf(nextVal) >= 0) nextVal++;
       }
-      return cifreProg === 1 ? String(nextVal) : String(nextVal).padStart(2, "0");
-    };
+      if (cifreProg === 1) return String(nextVal);
+      return ("0" + String(nextVal)).slice(-2);
+    }
 
-    // Calcolo automatico progressivo attrezzatura H terzista
-    window.calcolaProgressivoHLocale = function (codiceSimulato) {
-      const chiave = String(codiceSimulato || "").substring(0, 7).toUpperCase();
-      const allAttr = new Set(Object.keys(attrezzatureProgetto));
-      componentiProgetto.forEach((c) => {
-        (c.tuttiStampi || []).forEach((s) => { if (s) allAttr.add(cleanDocId(s)); });
+    function calcolaProgressivoHLocale(codiceSimulato) {
+      var chiave = String(codiceSimulato || "").substring(0, 7).toUpperCase();
+      var allAttr = {};
+      Object.keys(attrezzatureProgetto).forEach(function (k) { allAttr[k] = true; });
+      componentiProgetto.forEach(function (c) {
+        (c.tuttiStampi || []).forEach(function (s) { if (s) allAttr[cleanDocId(s)] = true; });
       });
-      const usati = [];
-      allAttr.forEach((cod) => {
-        if (cod.startsWith(chiave) && cod.length >= 11) {
-          const v = parseInt(cod.substring(7, 11), 10);
+      var usati = [];
+      Object.keys(allAttr).forEach(function (cod) {
+        if (cod.indexOf(chiave) === 0 && cod.length >= 11) {
+          var v = parseInt(cod.substring(7, 11), 10);
           if (!isNaN(v)) usati.push(v);
         }
       });
-      let nextV = 1;
-      while (usati.includes(nextV)) nextV++;
-      return String(nextV).padStart(4, "0");
-    };
+      var nextV = 1;
+      while (usati.indexOf(nextV) >= 0) nextV++;
+      return ("000" + String(nextV)).slice(-4);
+    }
 
-    window.cambiaStep = function (stepIndex) {
+    function cambiaStep(stepIndex) {
       if (!progettoAttivo && stepIndex !== 1) {
         alert("Devi prima creare o selezionare un progetto nello Step 1!");
         return;
       }
-      for (let i = 1; i <= 7; i++) {
-        const panel = document.getElementById("step" + i);
-        const tab = document.getElementById("tab" + i);
+      for (var i = 1; i <= 7; i++) {
+        var panel = document.getElementById("step" + i);
+        var tab = document.getElementById("tab" + i);
         if (panel) panel.classList.add("hidden");
         if (tab) tab.classList.remove("active");
       }
-      const activePanel = document.getElementById("step" + stepIndex);
-      const activeTab = document.getElementById("tab" + stepIndex);
+      var activePanel = document.getElementById("step" + stepIndex);
+      var activeTab = document.getElementById("tab" + stepIndex);
       if (activePanel) activePanel.classList.remove("hidden");
       if (activeTab) activeTab.classList.add("active");
 
@@ -1261,81 +1247,80 @@
       if (stepIndex === 3) renderizzaDistinteBase();
       if (stepIndex === 4) {
         aggiornaTendinaComponentiCicli();
-        document.getElementById("containerCicli").innerHTML = `<div style="padding:28px;text-align:center;color:#94a3b8;font-style:italic;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;">Seleziona un componente dal menu in alto per visualizzare o creare il suo ciclo di lavorazione.</div>`;
+        document.getElementById("containerCicli").innerHTML = '<div style="padding:28px;text-align:center;color:#94a3b8;font-style:italic;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;">Seleziona un componente dal menu in alto per visualizzare o creare il suo ciclo di lavorazione.</div>';
         document.getElementById("selectComponenteCiclo").value = "";
         abilitaPulsantiCiclo(false);
       }
       if (stepIndex === 5) renderizzaRiepilogoCicli();
       if (stepIndex === 6) aggiornaTendinaVendita();
       if (stepIndex === 7) renderizzaCommesseERDA();
-    };
+    }
 
-    window.apriModaleProgetto = function () {
+    function apriModaleProgetto() {
       caricaListaClienti();
       document.getElementById("modalNuovoProgetto").classList.remove("hidden");
-    };
+    }
 
-    window.chiudiModaleProgetto = function () {
+    function chiudiModaleProgetto() {
       document.getElementById("modalNuovoProgetto").classList.add("hidden");
       document.getElementById("progNomeCliente").value = "";
       document.getElementById("progNomeProgetto").value = "";
       document.getElementById("progSelectProgetto").classList.add("hidden");
-    };
+    }
 
-    window.caricaListaClienti = function () {
-      const sel = document.getElementById("progNomeCliente");
+    function caricaListaClienti() {
+      var sel = document.getElementById("progNomeCliente");
       if (!sel) return;
-      const prev = sel.value;
+      var prev = sel.value;
       sel.innerHTML = '<option value="">-- Seleziona Cliente --</option>';
-      listaClientiDb.forEach((c) => {
-        const val = c.nome || "";
-        const lbl = c.codice ? `[${c.codice}] ${val}` : val;
-        if (val) sel.innerHTML += `<option value="${val}">${lbl}</option>`;
+      listaClientiDb.forEach(function (c) {
+        var val = c.nome || "";
+        var lbl = c.codice ? "[" + c.codice + "] " + val : val;
+        if (val) sel.innerHTML += '<option value="' + val + '">' + lbl + '</option>';
       });
       if (prev) sel.value = prev;
-    };
+    }
 
-    window.controllaSelezioneCliente = function () {
-      const sel = document.getElementById("progNomeCliente");
-      const btnMod = document.getElementById("btnModificaCliente");
+    function controllaSelezioneCliente() {
+      var sel = document.getElementById("progNomeCliente");
+      var btnMod = document.getElementById("btnModificaCliente");
       if (btnMod) btnMod.classList.toggle("hidden", !sel.value);
-    };
+    }
 
-    let clienteInModificaNome = null;
-    window.apriModaleCliente = function () {
+    function apriModaleCliente() {
       clienteInModificaNome = null;
       document.getElementById("nuovoClienteCodice").value = "";
       document.getElementById("nuovoClienteNome").value = "";
       document.querySelector("#modalNuovoCliente h3").textContent = "Aggiungi Nuovo Cliente";
       document.getElementById("modalNuovoCliente").classList.remove("hidden");
-    };
+    }
 
-    window.apriModaleModificaCliente = function () {
-      const sel = document.getElementById("progNomeCliente");
+    function apriModaleModificaCliente() {
+      var sel = document.getElementById("progNomeCliente");
       if (!sel.value) return;
-      const txt = sel.options[sel.selectedIndex].text;
-      const m = txt.match(/\[(.*?)\]\s*(.*)/);
+      var txt = sel.options[sel.selectedIndex].text;
+      var m = txt.match(/\[(.*?)\]\s*(.*)/);
       clienteInModificaNome = m ? m[2] : sel.value;
       document.getElementById("nuovoClienteCodice").value = m ? m[1] : "";
       document.getElementById("nuovoClienteNome").value = clienteInModificaNome;
       document.querySelector("#modalNuovoCliente h3").textContent = "Modifica Cliente";
       document.getElementById("modalNuovoCliente").classList.remove("hidden");
-    };
+    }
 
-    window.chiudiModaleCliente = function () {
+    function chiudiModaleCliente() {
       document.getElementById("modalNuovoCliente").classList.add("hidden");
-    };
+    }
 
-    window.salvaNuovoCliente = async function () {
-      const codice = document.getElementById("nuovoClienteCodice").value.trim().toUpperCase();
-      const nome = document.getElementById("nuovoClienteNome").value.trim();
+    async function salvaNuovoCliente() {
+      var codice = document.getElementById("nuovoClienteCodice").value.trim().toUpperCase();
+      var nome = document.getElementById("nuovoClienteNome").value.trim();
       if (!codice || !nome) { alert("Compila sia il Codice Cliente che il Nome."); return; }
 
       if (clienteInModificaNome) {
-        const idx = listaClientiDb.findIndex((c) => c.nome === clienteInModificaNome);
-        if (idx >= 0) listaClientiDb[idx] = { codice, nome };
+        var idx = listaClientiDb.findIndex(function (c) { return c.nome === clienteInModificaNome; });
+        if (idx >= 0) listaClientiDb[idx] = { codice: codice, nome: nome };
       } else {
-        listaClientiDb.push({ codice, nome });
+        listaClientiDb.push({ codice: codice, nome: nome });
       }
 
       if (window.salvaClientiFirestore) {
@@ -1348,12 +1333,12 @@
       caricaProgettiCliente();
       chiudiModaleCliente();
       showToast("Cliente salvato");
-    };
+    }
 
-    window.caricaProgettiCliente = function () {
-      const clienteVal = document.getElementById("progNomeCliente").value.trim();
-      const selProj = document.getElementById("progSelectProgetto");
-      const inpProj = document.getElementById("progNomeProgetto");
+    function caricaProgettiCliente() {
+      var clienteVal = document.getElementById("progNomeCliente").value.trim();
+      var selProj = document.getElementById("progSelectProgetto");
+      var inpProj = document.getElementById("progNomeProgetto");
 
       if (!clienteVal) {
         selProj.classList.add("hidden");
@@ -1361,25 +1346,28 @@
         return;
       }
 
-      const trovati = Object.values(progettiFirestoreMap)
-        .filter((p) => String(p.cliente || "").toLowerCase().includes(clienteVal.toLowerCase()))
-        .map((p) => p.nomeProgetto)
-        .filter(Boolean);
+      var trovatiSet = {};
+      Object.values(progettiFirestoreMap).forEach(function (p) {
+        if (String(p.cliente || "").toLowerCase().indexOf(clienteVal.toLowerCase()) >= 0 && p.nomeProgetto) {
+          trovatiSet[p.nomeProgetto] = true;
+        }
+      });
+      var trovati = Object.keys(trovatiSet).sort();
 
       selProj.classList.remove("hidden");
       selProj.innerHTML = '<option value="">-- Seleziona Progetto Esistente --</option>';
       selProj.innerHTML += '<option value="NUOVO">✨ [ + CREA NUOVO PROGETTO ]</option>';
-      Array.from(new Set(trovati)).sort().forEach((nomeP) => {
-        selProj.innerHTML += `<option value="${nomeP}">${nomeP}</option>`;
+      trovati.forEach(function (nomeP) {
+        selProj.innerHTML += '<option value="' + nomeP + '">' + nomeP + '</option>';
       });
       selProj.value = trovati.length > 0 ? trovati[0] : "NUOVO";
       gestisciTipoProgetto();
-    };
+    }
 
-    window.gestisciTipoProgetto = function () {
-      const modalita = document.getElementById("progSelectProgetto").value;
-      const inpProj = document.getElementById("progNomeProgetto");
-      const btnText = document.getElementById("btnTextProgetto");
+    function gestisciTipoProgetto() {
+      var modalita = document.getElementById("progSelectProgetto").value;
+      var inpProj = document.getElementById("progNomeProgetto");
+      var btnText = document.getElementById("btnTextProgetto");
       if (modalita === "NUOVO" || !modalita) {
         inpProj.classList.remove("hidden");
         inpProj.value = "";
@@ -1389,24 +1377,24 @@
         inpProj.value = modalita;
         btnText.textContent = "Apri Progetto";
       }
-    };
+    }
 
-    window.creaProgettoEdrive = function () {
-      const selCli = document.getElementById("progNomeCliente");
-      const selProj = document.getElementById("progSelectProgetto");
-      const inpProj = document.getElementById("progNomeProgetto");
-      const clienteVal = selCli.value.trim();
-      const progetto = inpProj.value.trim().toUpperCase();
-      const modalita = selProj.value;
+    function creaProgettoEdrive() {
+      var selCli = document.getElementById("progNomeCliente");
+      var selProj = document.getElementById("progSelectProgetto");
+      var inpProj = document.getElementById("progNomeProgetto");
+      var clienteVal = selCli.value.trim();
+      var progetto = inpProj.value.trim().toUpperCase();
+      var modalita = selProj.value;
 
       if (!clienteVal || !progetto) {
         alert("Compila sia il Cliente che il Nome Progetto.");
         return;
       }
 
-      const clienteTesto = selCli.options[selCli.selectedIndex]?.text || clienteVal;
-      const docId = `${slugId(clienteVal)}__${slugId(progetto)}`;
-      const esistente = progettiFirestoreMap[docId];
+      var clienteTesto = (selCli.options[selCli.selectedIndex] && selCli.options[selCli.selectedIndex].text) || clienteVal;
+      var docId = slugId(clienteVal) + "__" + slugId(progetto);
+      var esistente = progettiFirestoreMap[docId];
 
       if (modalita && modalita !== "NUOVO" && esistente) {
         componentiProgetto = Array.isArray(esistente.componenti) ? JSON.parse(JSON.stringify(esistente.componenti)) : [];
@@ -1425,18 +1413,16 @@
       document.getElementById("displayProgettoCliente").textContent = clienteTesto;
       aggiornaTabellaRiepilogo();
       renderizzaDistinteBase();
-    };
+    }
 
-    window.caricaProgettoDalDrive = function () {
-      const elenco = Object.values(progettiFirestoreMap);
+    function caricaProgettoDalDrive() {
+      var elenco = Object.values(progettiFirestoreMap);
       if (!elenco.length) { alert("Nessun progetto salvato su Firestore (accedi con Google se non sei connesso)."); return; }
-      const testo = elenco.map((p, i) => `${i + 1}: ${p.nomeProgetto} (${p.cliente || ""})`).join("
-");
-      const scelta = prompt("Seleziona numero progetto da ricaricare:
-" + testo);
-      const idx = parseInt(scelta, 10) - 1;
+      var testo = elenco.map(function (p, i) { return (i + 1) + ": " + p.nomeProgetto + " (" + (p.cliente || "") + ")"; }).join("\n");
+      var scelta = prompt("Seleziona numero progetto da ricaricare:\n" + testo);
+      var idx = parseInt(scelta, 10) - 1;
       if (isNaN(idx) || !elenco[idx]) return;
-      const p = elenco[idx];
+      var p = elenco[idx];
       componentiProgetto = Array.isArray(p.componenti) ? JSON.parse(JSON.stringify(p.componenti)) : [];
       attrezzatureProgetto = p.attrezzature ? JSON.parse(JSON.stringify(p.attrezzature)) : {};
       progettoAttivo = true;
@@ -1448,9 +1434,9 @@
       aggiornaTabellaRiepilogo();
       renderizzaDistinteBase();
       showToast("Progetto caricato");
-    };
+    }
 
-    window.tornaAllaHome = function () {
+    function tornaAllaHome() {
       if (!confirm("Chiudere il progetto corrente e tornare alla Home?")) return;
       progettoAttivo = false;
       componentiProgetto = [];
@@ -1460,119 +1446,121 @@
       document.getElementById("bannerRichiestaProgetto").classList.remove("hidden");
       pulisciFormAnagrafica();
       cambiaStep(1);
-    };
+    }
 
-    window.popolaTendinaFornitori = function (lista = null) {
-      const sel = document.getElementById("fornitoreAggiuntivo");
+    function popolaTendinaFornitori(lista) {
+      var sel = document.getElementById("fornitoreAggiuntivo");
       if (!sel) return;
-      const arr = lista || listaFornitoriDb;
+      var arr = lista || listaFornitoriDb;
       sel.innerHTML = '<option value="">Seleziona Fornitore...</option>';
-      arr.forEach((f) => { sel.innerHTML += `<option value="${f}">${f}</option>`; });
-    };
+      arr.forEach(function (f) { sel.innerHTML += '<option value="' + f + '">' + f + '</option>'; });
+    }
 
-    window.aggiungiFornitoreRapido = async function () {
-      const nome = prompt("Inserisci il nome del nuovo fornitore o terzista:");
+    async function aggiungiFornitoreRapido() {
+      var nome = prompt("Inserisci il nome del nuovo fornitore o terzista:");
       if (!nome || !nome.trim()) return;
-      const clean = nome.trim();
-      if (!listaFornitoriDb.includes(clean)) listaFornitoriDb.push(clean);
+      var clean = nome.trim();
+      if (listaFornitoriDb.indexOf(clean) < 0) listaFornitoriDb.push(clean);
       if (window.salvaFornitoriFirestore) {
         await window.salvaFornitoriFirestore(listaFornitoriDb);
       }
       popolaTendinaFornitori(listaFornitoriDb);
       document.getElementById("fornitoreAggiuntivo").value = clean;
-    };
+    }
 
-    window.toggleAggiuntivo = function () {
-      const checked = document.getElementById("flagAggiuntivo").checked;
+    function toggleAggiuntivo() {
+      var checked = document.getElementById("flagAggiuntivo").checked;
       document.getElementById("boxAggiuntivo").classList.toggle("hidden", !checked);
       if (checked) { aggiornaTendineAggiuntivo(); toggleMatPrimaAggiuntivo(); }
-    };
+    }
 
-    window.toggleMatPrimaAggiuntivo = function () {
-      const isCL = document.getElementById("tipoFornituraAggiuntivo").value === "C";
+    function toggleMatPrimaAggiuntivo() {
+      var isCL = document.getElementById("tipoFornituraAggiuntivo").value === "C";
       document.getElementById("boxMatPrimaAggiuntivo").classList.toggle("hidden", !isCL);
       if (!isCL) document.getElementById("matPrimaCollegata").value = "";
-    };
+    }
 
-    window.aggiornaTendineAggiuntivo = function () {
-      const selPadre = document.getElementById("padreLogico");
-      const selMat = document.getElementById("matPrimaCollegata");
-      const selTest = document.getElementById("testataCollegata");
-      const attivi = componentiProgetto.filter((c) => !c.isObsoleto);
+    function aggiornaTendineAggiuntivo() {
+      var selPadre = document.getElementById("padreLogico");
+      var selMat = document.getElementById("matPrimaCollegata");
+      var selTest = document.getElementById("testataCollegata");
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
 
       if (selPadre && selMat) {
         selPadre.innerHTML = '<option value="">-- Seleziona Pacco --</option>';
         selMat.innerHTML = '<option value="">-- Seleziona Nastro/Foglio --</option>';
-        attivi.forEach((c) => {
-          if ((c.descrizione || "").toLowerCase().includes("pacco")) {
-            selPadre.innerHTML += `<option value="${c.codice}">${c.codice} - ${c.descrizione}</option>`;
+        attivi.forEach(function (c) {
+          var dLow = (c.descrizione || "").toLowerCase();
+          if (dLow.indexOf("pacco") >= 0) {
+            selPadre.innerHTML += '<option value="' + c.codice + '">' + c.codice + ' - ' + c.descrizione + '</option>';
           }
-          if ((c.codice || "").match(/^[NMBTL]/i) || (c.descrizione || "").toLowerCase().includes("pacco")) {
-            selMat.innerHTML += `<option value="${c.codice}">${c.codice} - ${c.descrizione}</option>`;
+          if (/^[NMBTL]/i.test(c.codice || "") || dLow.indexOf("pacco") >= 0) {
+            selMat.innerHTML += '<option value="' + c.codice + '">' + c.codice + ' - ' + c.descrizione + '</option>';
           }
         });
       }
       if (selTest) {
         selTest.innerHTML = '<option value="">-- Nessuna testata --</option>';
-        attivi.forEach((c) => {
-          if ((c.descrizione || "").toLowerCase().includes("pacco") || (c.codice || "").match(/^[SUIFRGZX]/i)) {
-            selTest.innerHTML += `<option value="${c.codice}">${c.codice} - ${c.descrizione}</option>`;
+        attivi.forEach(function (c) {
+          var dLow = (c.descrizione || "").toLowerCase();
+          if (dLow.indexOf("pacco") >= 0 || /^[SUIFRGZX]/i.test(c.codice || "")) {
+            selTest.innerHTML += '<option value="' + c.codice + '">' + c.codice + ' - ' + c.descrizione + '</option>';
           }
         });
       }
-    };
+    }
 
-    window.toggleVariante = function (valore) {
-      const blocco = document.getElementById("bloccoSostituzione");
+    function toggleVariante(valore) {
+      var blocco = document.getElementById("bloccoSostituzione");
       blocco.style.display = valore === "A" ? "block" : "none";
       if (valore === "A") {
-        const sel = document.getElementById("sostituisceCodice");
+        var sel = document.getElementById("sostituisceCodice");
         sel.innerHTML = '<option value="">-- Seleziona il componente da sostituire --</option>';
-        componentiProgetto.filter((c) => !c.isObsoleto && !c.isAlternativa).forEach((c) => {
-          sel.innerHTML += `<option value="${c.codice}">${c.codice} - ${c.descrizione}</option>`;
+        componentiProgetto.filter(function (c) { return !c.isObsoleto && !c.isAlternativa; }).forEach(function (c) {
+          sel.innerHTML += '<option value="' + c.codice + '">' + c.codice + ' - ' + c.descrizione + '</option>';
         });
       } else {
         document.getElementById("sostituisceCodice").value = "";
       }
-    };
+    }
 
-    window.popolaTendinaLaser = function () {
-      const sel = document.getElementById("foglioLaserSelect");
+    function popolaTendinaLaser() {
+      var sel = document.getElementById("foglioLaserSelect");
       if (!sel) return;
-      const cur = sel.value;
+      var cur = sel.value;
       sel.innerHTML = '<option value="">-- Rileva foglio in automatico --</option>';
-      componentiProgetto.filter((c) => !c.isObsoleto && (c.codice || "").match(/^[MB]/i)).forEach((c) => {
-        sel.innerHTML += `<option value="${c.codice}">${c.codice} - ${c.descrizione}</option>`;
+      componentiProgetto.filter(function (c) { return !c.isObsoleto && /^[MB]/i.test(c.codice || ""); }).forEach(function (c) {
+        sel.innerHTML += '<option value="' + c.codice + '">' + c.codice + ' - ' + c.descrizione + '</option>';
       });
       sel.value = cur;
-    };
+    }
 
-    window.calcolaPesoDaArea = function () {
-      const areaEl = document.getElementById("areaLamierino");
-      const pesoEl = document.getElementById("pesoLamierino");
-      const area = parseFloat((areaEl?.value || "").replace(",", "."));
+    function calcolaPesoDaArea() {
+      var areaEl = document.getElementById("areaLamierino");
+      var pesoEl = document.getElementById("pesoLamierino");
+      var area = parseFloat((areaEl && areaEl.value || "").replace(",", "."));
       if (isNaN(area) || area <= 0) return;
-      const desc = document.getElementById("descrizione")?.value || "";
-      const sMatch = desc.match(/Sp[.\s]*(\d+[,.]\d+)/i) || desc.match(/(\d+[,.]\d+)mm/i);
-      const spess = sMatch ? parseFloat(sMatch[1].replace(",", ".")) : 0.5;
+      var desc = (document.getElementById("descrizione") && document.getElementById("descrizione").value) || "";
+      var sMatch = desc.match(/Sp[.\s]*(\d+[,.]\d+)/i) || desc.match(/(\d+[,.]\d+)mm/i);
+      var spess = sMatch ? parseFloat(sMatch[1].replace(",", ".")) : 0.5;
       pesoEl.value = ((area * spess * 7.85) / 1000000).toFixed(3);
-    };
+    }
 
-    window.aggiungiRigaStampoVuota = function (valore = "") {
-      const box = document.getElementById("containerElencoStampi");
+    function aggiungiRigaStampoVuota(valore) {
+      var valInit = valore || "";
+      var box = document.getElementById("containerElencoStampi");
       document.getElementById("msgNessunStampo").classList.add("hidden");
-      const idx = box.children.length + 1;
-      const div = document.createElement("div");
+      var idx = box.children.length + 1;
+      var div = document.createElement("div");
       div.className = "stamp-chip";
-      div.innerHTML = `
-        <span class="stamp-idx">${idx}</span>
-        <input type="text" class="inp mono" style="font-weight:700;color:#1e40af;text-transform:uppercase;padding:4px 8px;" value="${valore}" placeholder="Codice stampo..." />
-        <button type="button" onclick="this.parentElement.remove()" style="background:#fee2e2;color:#dc2626;border:none;border-radius:4px;padding:4px 8px;font-weight:700;cursor:pointer;">✕</button>
-      `;
+      div.innerHTML =
+        '<span class="stamp-idx">' + idx + '</span>' +
+        '<input type="text" class="inp mono" style="font-weight:700;color:#1e40af;text-transform:uppercase;padding:4px 8px;" value="' + valInit + '" placeholder="Codice stampo..." />' +
+        '<button type="button" onclick="this.parentElement.remove()" style="background:#fee2e2;color:#dc2626;border:none;border-radius:4px;padding:4px 8px;font-weight:700;cursor:pointer;">✕</button>';
       box.appendChild(div);
-    };
+    }
 
-    window.apriConfiguratoreNuovo = function () {
+    function apriConfiguratoreNuovo() {
       popolaSelectMacro();
       popolaMatFam();
       document.getElementById("cfgMacro").value = "";
@@ -1589,50 +1577,50 @@
       document.getElementById("boxSchemaAcc").classList.add("hidden");
       document.getElementById("anteprimaCodice").textContent = "_______________";
       document.getElementById("modalConfiguratore").classList.remove("hidden");
-    };
+    }
 
-    window.apriConfiguratore = function () {
+    function apriConfiguratore() {
       popolaSelectMacro();
       popolaMatFam();
       document.getElementById("modalConfiguratore").classList.remove("hidden");
-    };
+    }
 
-    window.chiudiConfiguratore = function () {
+    function chiudiConfiguratore() {
       document.getElementById("modalConfiguratore").classList.add("hidden");
-    };
+    }
 
-    window.popolaSelectMacro = function () {
-      const selMacro = document.getElementById("cfgMacro");
+    function popolaSelectMacro() {
+      var selMacro = document.getElementById("cfgMacro");
       if (!selMacro) return;
       selMacro.innerHTML = '<option value="">-- Seleziona Macro Famiglia --</option>';
-      DB_CONFIG.tipologie.filter((t) => String(t[0] || "").trim() === "MacroFamiglia").forEach((m) => {
-        selMacro.innerHTML += `<option value="${m[1]}">${m[2]} (${m[1]})</option>`;
+      DB_CONFIG.tipologie.filter(function (t) { return String(t[0] || "").trim() === "MacroFamiglia"; }).forEach(function (m) {
+        selMacro.innerHTML += '<option value="' + m[1] + '">' + m[2] + ' (' + m[1] + ')</option>';
       });
       selMacro.innerHTML += '<option value="ACC">Componenti Accessori (ACC)</option>';
-    };
+    }
 
-    window.onMacroChange = function () {
-      const macro = document.getElementById("cfgMacro").value;
-      const selForn = document.getElementById("cfgFornitura");
-      const selTipo = document.getElementById("cfgTipo");
+    function onMacroChange() {
+      var macro = document.getElementById("cfgMacro").value;
+      var selForn = document.getElementById("cfgFornitura");
+      var selTipo = document.getElementById("cfgTipo");
       selForn.disabled = !macro;
       selForn.value = "";
       selTipo.disabled = true;
       selTipo.innerHTML = '<option value="">-- Prima scegli Fornitura --</option>';
 
       document.getElementById("boxLunghezza").classList.toggle("hidden", macro !== "FOG");
-      document.getElementById("boxQuota2").classList.toggle("hidden", ["NAS", "FOG"].includes(macro));
+      document.getElementById("boxQuota2").classList.toggle("hidden", ["NAS", "FOG"].indexOf(macro) >= 0);
       document.getElementById("boxAltezzaPacco").classList.toggle("hidden", macro !== "PAC");
-      document.getElementById("boxLavorazione").classList.toggle("hidden", ["NAS", "FOG"].includes(macro));
+      document.getElementById("boxLavorazione").classList.toggle("hidden", ["NAS", "FOG"].indexOf(macro) >= 0);
 
       popolaMenuLavorazioni();
       aggiornaCalcoloCodice();
-    };
+    }
 
-    window.onFornituraChange = function () {
-      const macro = document.getElementById("cfgMacro").value;
-      const forn = document.getElementById("cfgFornitura").value;
-      const selTipo = document.getElementById("cfgTipo");
+    function onFornituraChange() {
+      var macro = document.getElementById("cfgMacro").value;
+      var forn = document.getElementById("cfgFornitura").value;
+      var selTipo = document.getElementById("cfgTipo");
       selTipo.innerHTML = '<option value="">-- Seleziona Tipo --</option>';
       if (!macro || !forn) { selTipo.disabled = true; return; }
       selTipo.disabled = false;
@@ -1645,68 +1633,68 @@
         return;
       }
 
-      const catMap = { LAM: "TipoLamierino", PAC: "TipoPacco", DIS: "TipoDisco", NAS: "TipoNastro", FOG: "TipoFoglio" };
-      const cat = catMap[macro] || "TipoPacco";
-      DB_CONFIG.tipologie.filter((t) => String(t[0] || "").trim().toLowerCase() === cat.toLowerCase()).forEach((t) => {
-        const isCL = String(t[2] || "").toUpperCase().includes("C/L");
+      var catMap = { LAM: "TipoLamierino", PAC: "TipoPacco", DIS: "TipoDisco", NAS: "TipoNastro", FOG: "TipoFoglio" };
+      var cat = catMap[macro] || "TipoPacco";
+      DB_CONFIG.tipologie.filter(function (t) { return String(t[0] || "").trim().toLowerCase() === cat.toLowerCase(); }).forEach(function (t) {
+        var isCL = String(t[2] || "").toUpperCase().indexOf("C/L") >= 0;
         if ((forn === "C" && isCL) || (forn === "F" && !isCL)) {
-          selTipo.innerHTML += `<option value="${t[1]}">${t[2]} [${t[1]}]</option>`;
+          selTipo.innerHTML += '<option value="' + t[1] + '">' + t[2] + ' [' + t[1] + ']</option>';
         }
       });
       popolaMenuLavorazioni();
       aggiornaCalcoloCodice();
-    };
+    }
 
-    window.onTipoChange = function () {
-      const tipo = document.getElementById("cfgTipo").value;
-      document.getElementById("boxPasso").classList.toggle("hidden", !["U", "I"].includes(tipo));
+    function onTipoChange() {
+      var tipo = document.getElementById("cfgTipo").value;
+      document.getElementById("boxPasso").classList.toggle("hidden", ["U", "I"].indexOf(tipo) < 0);
       popolaMenuLavorazioni();
       aggiornaCalcoloCodice();
-    };
+    }
 
-    window.popolaMenuLavorazioni = function () {
-      const macro = document.getElementById("cfgMacro").value;
-      const tipo = document.getElementById("cfgTipo").value;
-      const selLav = document.getElementById("cfgLavorazione");
-      const boxSchema = document.getElementById("boxSchemaAcc");
+    function popolaMenuLavorazioni() {
+      var macro = document.getElementById("cfgMacro").value;
+      var tipo = document.getElementById("cfgTipo").value;
+      var selLav = document.getElementById("cfgLavorazione");
+      var boxSchema = document.getElementById("boxSchemaAcc");
       selLav.innerHTML = '<option value="0">0 - Nessuna / Standard</option>';
 
       if (tipo === "A" || macro === "ACC") {
         selLav.innerHTML = '<option value="_">-- Seleziona --</option>';
-        [["B","Bussola"],["G","Graffa"],["T","Tirante"],["C","Chiodo"],["P","Ponticello"],["A","Barra"],["D","Distanziale"],["E","Perno"]].forEach(([v, txt]) => {
-          selLav.innerHTML += `<option value="${v}">${v} - ${txt}</option>`;
+        [["B","Bussola"],["G","Graffa"],["T","Tirante"],["C","Chiodo"],["P","Ponticello"],["A","Barra"],["D","Distanziale"],["E","Perno"]].forEach(function (pair) {
+          selLav.innerHTML += '<option value="' + pair[0] + '">' + pair[0] + ' - ' + pair[1] + '</option>';
         });
         if (boxSchema) boxSchema.classList.remove("hidden");
         return;
       }
       if (boxSchema) boxSchema.classList.add("hidden");
 
-      let catLav = "";
+      var catLav = "";
       if (macro === "DIS") catLav = "Chiavette";
-      else if (macro === "LAM") catLav = ["R", "G"].includes(tipo) ? "Chiavette" : "ImpaccaggioStatore";
-      else if (macro === "PAC") catLav = ["R", "G"].includes(tipo) ? "ImpaccaggioRotore" : "ImpaccaggioStatore";
+      else if (macro === "LAM") catLav = (["R", "G"].indexOf(tipo) >= 0) ? "Chiavette" : "ImpaccaggioStatore";
+      else if (macro === "PAC") catLav = (["R", "G"].indexOf(tipo) >= 0) ? "ImpaccaggioRotore" : "ImpaccaggioStatore";
 
       if (catLav) {
-        DB_CONFIG.tipologie.filter((t) => String(t[0] || "").trim().toLowerCase() === catLav.toLowerCase()).forEach((l) => {
-          selLav.innerHTML += `<option value="${l[1]}">${l[1]} - ${l[2]}</option>`;
+        DB_CONFIG.tipologie.filter(function (t) { return String(t[0] || "").trim().toLowerCase() === catLav.toLowerCase(); }).forEach(function (l) {
+          selLav.innerHTML += '<option value="' + l[1] + '">' + l[1] + ' - ' + l[2] + '</option>';
         });
       }
       filtraLavorazioniPerTipo();
-    };
+    }
 
     function filtraLavorazioniPerTipo() {
-      const macro = document.getElementById("cfgMacro").value;
-      const tipo = document.getElementById("cfgTipo").value;
-      const selLav = document.getElementById("cfgLavorazione");
+      var macro = document.getElementById("cfgMacro").value;
+      var tipo = document.getElementById("cfgTipo").value;
+      var selLav = document.getElementById("cfgLavorazione");
       if (!selLav || macro === "ACC" || tipo === "A") return;
 
-      for (let i = 0; i < selLav.options.length; i++) {
-        const val = selLav.options[i].value;
-        const isNum = !isNaN(val) && val.trim() !== "";
+      for (var i = 0; i < selLav.options.length; i++) {
+        var val = selLav.options[i].value;
+        var isNum = !isNaN(val) && val.trim() !== "";
         if (tipo === "Z" || tipo === "X") {
-          const ok = ["0", "_", "T", "X", "P", "D", "N"].includes(val) || isNum;
+          var ok = ["0", "_", "T", "X", "P", "D", "N"].indexOf(val) >= 0 || isNum;
           selLav.options[i].hidden = !ok;
-        } else if (macro === "DIS" || ["R", "G", "D", "E", "P", "H"].includes(tipo)) {
+        } else if (macro === "DIS" || ["R", "G", "D", "E", "P", "H"].indexOf(tipo) >= 0) {
           selLav.options[i].hidden = false;
         } else {
           selLav.options[i].hidden = (isNum && val !== "0");
@@ -1715,57 +1703,57 @@
     }
 
     function padNum(val, len) {
-      if (!val || String(val).trim() === "") return "_".repeat(len);
-      const n = parseFloat(String(val).replace(",", "."));
-      return String(Math.round(isNaN(n) ? 0 : n)).padStart(len, "0").slice(-len);
+      if (!val || String(val).trim() === "") return new Array(len + 1).join("_");
+      var n = parseFloat(String(val).replace(",", "."));
+      var rounded = String(Math.round(isNaN(n) ? 0 : n));
+      return (new Array(len + 1).join("0") + rounded).slice(-len);
     }
 
-    window.aggiornaCalcoloCodice = function () {
-      const macro = document.getElementById("cfgMacro").value;
-      const tipo = document.getElementById("cfgTipo").value || "_";
-      const isNastro = (tipo === "N" || tipo === "L");
-      const q1 = document.getElementById("cfgQuota1").value;
-      const q2 = document.getElementById("cfgQuota2").value;
-      const h = document.getElementById("cfgH").value;
-      const lav = document.getElementById("cfgLavorazione").value || "_";
-      const mat = document.getElementById("cfgCodMateriale").value || "____";
+    function aggiornaCalcoloCodice() {
+      var macro = document.getElementById("cfgMacro").value;
+      var tipo = document.getElementById("cfgTipo").value || "_";
+      var isNastro = (tipo === "N" || tipo === "L");
+      var q1 = document.getElementById("cfgQuota1").value;
+      var q2 = document.getElementById("cfgQuota2").value;
+      var h = document.getElementById("cfgH").value;
+      var lav = document.getElementById("cfgLavorazione").value || "_";
+      var mat = document.getElementById("cfgCodMateriale").value || "____";
 
-      const progDefault = isNastro ? "_" : "__";
-      let progInput = (document.getElementById("cfgProg").value || "").trim().toUpperCase();
-      let prog = progDefault;
+      var progDefault = isNastro ? "_" : "__";
+      var progInput = (document.getElementById("cfgProg").value || "").trim().toUpperCase();
+      var prog = progDefault;
       if (progInput && progInput !== "." && progInput !== "..") {
         prog = isNastro ? progInput.slice(-1) : (progInput.length === 1 ? "0" + progInput : progInput.slice(-2));
       }
 
-      let cod = "_______________";
+      var cod = "_______________";
       if (tipo === "A" || macro === "ACC") {
-        const pref = (tipo === "A" || tipo === "Z") ? tipo : "A";
-        const schema = document.getElementById("cfgSchemaAcc")?.value || "NEW";
+        var pref = (tipo === "A" || tipo === "Z") ? tipo : "A";
+        var schema = (document.getElementById("cfgSchemaAcc") && document.getElementById("cfgSchemaAcc").value) || "NEW";
         cod = schema === "OLD"
-          ? `${pref}${padNum(q1, 4)}${padNum(q2, 3)}A${prog}${mat}`
-          : `${pref}${padNum(q1, 4)}${prog}A${padNum(q2, 3)}${mat}`;
+          ? pref + padNum(q1, 4) + padNum(q2, 3) + "A" + prog + mat
+          : pref + padNum(q1, 4) + prog + "A" + padNum(q2, 3) + mat;
       } else if (macro === "LAM" || macro === "DIS") {
-        cod = `${tipo}${padNum(q1, 4)}${padNum(q2, 3)}${lav}${prog}${mat}`;
+        cod = tipo + padNum(q1, 4) + padNum(q2, 3) + lav + prog + mat;
       } else if (macro === "PAC") {
-        const hPad = (h && h.length === 3) ? h.toUpperCase() : padNum(h, 3);
-        cod = `${tipo}${padNum(q1, 4)}${prog}${lav}${hPad}${mat}`;
+        var hPad = (h && h.length === 3) ? h.toUpperCase() : padNum(h, 3);
+        cod = tipo + padNum(q1, 4) + prog + lav + hPad + mat;
       } else if (macro === "NAS") {
-        cod = `${tipo}${padNum(q1, 4)}${prog}${mat}`;
+        cod = tipo + padNum(q1, 4) + prog + mat;
       } else if (macro === "FOG") {
-        cod = `${tipo}${padNum(q1, 4)}0${prog}${mat}`;
+        cod = tipo + padNum(q1, 4) + "0" + prog + mat;
       }
 
       document.getElementById("anteprimaCodice").textContent = cod;
 
-      const radiceSenzaProg = cod.replace(progDefault, "");
-      if (!radiceSenzaProg.includes("_") && prog === progDefault) {
-        const calcProg = calcolaProgressivoLocale(cod);
-        document.getElementById("cfgProg").value = calcProg;
+      var radiceSenzaProg = cod.replace(progDefault, "");
+      if (radiceSenzaProg.indexOf("_") < 0 && prog === progDefault) {
+        document.getElementById("cfgProg").value = calcolaProgressivoLocale(cod);
       }
-    };
+    }
 
-    window.popolaMatFam = function () {
-      const selFam = document.getElementById("cfgMatFam");
+    function popolaMatFam() {
+      var selFam = document.getElementById("cfgMatFam");
       if (!selFam) return;
       selFam.innerHTML = '<option value="">-- Seleziona Famiglia --</option>';
       [
@@ -1776,254 +1764,262 @@
         { id: "S", label: "S - MGVS - Isolato Saldabile" }, { id: "B", label: "B - MGVSI - Backlack" },
         { id: "P", label: "P - PRES - Presspan" }, { id: "N", label: "N - SP - Semiprocessati" },
         { id: "V", label: "V - Vetroresina" }, { id: "W", label: "W - Lamiera Strutturale" }
-      ].forEach((f) => { selFam.innerHTML += `<option value="${f.id}">${f.label}</option>`; });
+      ].forEach(function (f) { selFam.innerHTML += '<option value="' + f.id + '">' + f.label + '</option>'; });
 
-      const selSpess = document.getElementById("cfgMatSpess");
+      var selSpess = document.getElementById("cfgMatSpess");
       selSpess.innerHTML = '<option value="">-- Seleziona Spessore --</option>';
-      const esclusi = ["$", "£", "W", "&", "M", "T"];
-      const mapS = new Map();
-      DB_CONFIG.materiali.forEach((m) => {
+      var esclusi = ["$", "£", "W", "&", "M", "T"];
+      var mapS = {};
+      DB_CONFIG.materiali.forEach(function (m) {
         if (!m.codice || m.codice.length < 2) return;
-        const ch = m.codice.charAt(1).toUpperCase();
-        if (esclusi.includes(ch)) return;
-        const grezzo = String(m.spessore || "").toUpperCase();
-        let vNum, lbl;
-        if (grezzo.includes("NA")) { vNum = -1; lbl = "Nessuno (NA)"; }
+        var ch = m.codice.charAt(1).toUpperCase();
+        if (esclusi.indexOf(ch) >= 0) return;
+        var grezzo = String(m.spessore || "").toUpperCase();
+        var vNum, lbl;
+        if (grezzo.indexOf("NA") >= 0) { vNum = -1; lbl = "Nessuno (NA)"; }
         else {
           vNum = SPESS_MAP[ch];
           if (vNum === undefined) {
-            const p = parseFloat(grezzo.replace(",", ".").replace(/[^\d.-]/g, ""));
+            var p = parseFloat(grezzo.replace(",", ".").replace(/[^\d.-]/g, ""));
             if (!isNaN(p)) vNum = p;
           }
-          if (vNum !== undefined) lbl = `${vNum.toFixed(2).replace(".", ",")} mm`;
+          if (vNum !== undefined) lbl = vNum.toFixed(2).replace(".", ",") + " mm";
         }
-        if (lbl && !mapS.has(ch)) mapS.set(ch, { char: ch, testo: lbl, val: vNum });
+        if (lbl && !mapS[ch]) mapS[ch] = { char: ch, testo: lbl, val: vNum };
       });
-      Array.from(mapS.values()).sort((a, b) => a.val - b.val).forEach((it) => {
-        selSpess.innerHTML += `<option value="${it.char}">${it.char} - ${it.testo}</option>`;
+      Object.values(mapS).sort(function (a, b) { return a.val - b.val; }).forEach(function (it) {
+        selSpess.innerHTML += '<option value="' + it.char + '">' + it.char + ' - ' + it.testo + '</option>';
       });
-    };
+    }
 
-    window.verificaBasiMateriale = function () {
-      const famChar = document.getElementById("cfgMatFam").value;
-      const spessChar = document.getElementById("cfgMatSpess").value;
-      const errBox = document.getElementById("errCombinazioneMat");
+    function verificaBasiMateriale() {
+      var famChar = document.getElementById("cfgMatFam").value;
+      var spessChar = document.getElementById("cfgMatSpess").value;
+      var errBox = document.getElementById("errCombinazioneMat");
       document.getElementById("cfgCodMateriale").value = "____";
-      ["cfgMatDesig", "cfgMatIsol", "cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach((id) => {
-        const el = document.getElementById(id);
+      ["cfgMatDesig", "cfgMatIsol", "cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach(function (id) {
+        var el = document.getElementById(id);
         el.innerHTML = '<option value="">-- Attendi --</option>';
         el.disabled = true;
       });
       errBox.classList.add("hidden");
       if (!famChar || !spessChar) { aggiornaCalcoloCodice(); return; }
 
-      const spessNum = SPESS_MAP[spessChar];
-      const prefix = famChar + spessChar;
-      variantiFiltrate = DB_CONFIG.materiali.filter((m) => {
+      var spessNum = SPESS_MAP[spessChar];
+      var prefix = famChar + spessChar;
+      variantiFiltrate = DB_CONFIG.materiali.filter(function (m) {
         if (!m.codice) return false;
-        const up = m.codice.toUpperCase();
-        if (up.startsWith(prefix)) return true;
-        if (up.startsWith(famChar) && typeof spessNum === "number" && m.spessore) {
-          const rNum = parseFloat(String(m.spessore).replace(",", ".").replace(/[^\d.-]/g, ""));
+        var up = m.codice.toUpperCase();
+        if (up.indexOf(prefix) === 0) return true;
+        if (up.indexOf(famChar) === 0 && typeof spessNum === "number" && m.spessore) {
+          var rNum = parseFloat(String(m.spessore).replace(",", ".").replace(/[^\d.-]/g, ""));
           if (!isNaN(rNum) && Math.abs(rNum - spessNum) < 0.001) return true;
         }
         return false;
       });
 
       if (!variantiFiltrate.length) { errBox.classList.remove("hidden"); aggiornaCalcoloCodice(); return; }
-      const selD = document.getElementById("cfgMatDesig");
+      var selD = document.getElementById("cfgMatDesig");
       selD.disabled = false;
       selD.innerHTML = '<option value="">-- 1. Scegli --</option>';
-      const seen = new Set();
-      variantiFiltrate.forEach((m) => {
-        const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
-        if (!seen.has(d)) { seen.add(d); selD.innerHTML += `<option value="${d}">${d}</option>`; }
+      var seen = {};
+      variantiFiltrate.forEach(function (m) {
+        var d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
+        if (!seen[d]) { seen[d] = true; selD.innerHTML += '<option value="' + d + '">' + d + '</option>'; }
       });
       aggiornaCalcoloCodice();
-    };
+    }
 
-    window.onCambioDesignazione = function () {
-      const valD = document.getElementById("cfgMatDesig").value;
-      const selI = document.getElementById("cfgMatIsol");
+    function onCambioDesignazione() {
+      var valD = document.getElementById("cfgMatDesig").value;
+      var selI = document.getElementById("cfgMatIsol");
       document.getElementById("cfgCodMateriale").value = "____";
-      ["cfgMatIsol", "cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach((id) => {
+      ["cfgMatIsol", "cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach(function (id) {
         document.getElementById(id).innerHTML = '<option value="">-- Attendi --</option>';
         document.getElementById(id).disabled = true;
       });
       if (!valD) { aggiornaCalcoloCodice(); return; }
       selI.disabled = false;
       selI.innerHTML = '<option value="">-- 2. Scegli --</option>';
-      const seen = new Set();
-      variantiFiltrate.forEach((m) => {
-        const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
+      var seen = {};
+      variantiFiltrate.forEach(function (m) {
+        var d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
         if (d === valD) {
-          const iso = (m.tipoIsolamento || "ND").trim();
-          if (!seen.has(iso)) { seen.add(iso); selI.innerHTML += `<option value="${iso}">${iso}</option>`; }
+          var iso = (m.tipoIsolamento || "ND").trim();
+          if (!seen[iso]) { seen[iso] = true; selI.innerHTML += '<option value="' + iso + '">' + iso + '</option>'; }
         }
       });
-    };
+    }
 
-    window.onCambioIsolamento = function () {
-      const valD = document.getElementById("cfgMatDesig").value;
-      const valI = document.getElementById("cfgMatIsol").value;
-      const selS = document.getElementById("cfgMatSpec");
+    function onCambioIsolamento() {
+      var valD = document.getElementById("cfgMatDesig").value;
+      var valI = document.getElementById("cfgMatIsol").value;
+      var selS = document.getElementById("cfgMatSpec");
       document.getElementById("cfgCodMateriale").value = "____";
-      ["cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach((id) => {
+      ["cfgMatSpec", "cfgMatSpessIsol", "cfgMatLati"].forEach(function (id) {
         document.getElementById(id).innerHTML = '<option value="">-- Attendi --</option>';
         document.getElementById(id).disabled = true;
       });
       if (!valI) return;
       selS.disabled = false;
       selS.innerHTML = '<option value="">-- 3. Scegli --</option>';
-      const seen = new Set();
-      variantiFiltrate.forEach((m) => {
-        const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
-        const iso = (m.tipoIsolamento || "ND").trim();
+      var seen = {};
+      variantiFiltrate.forEach(function (m) {
+        var d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
+        var iso = (m.tipoIsolamento || "ND").trim();
         if (d === valD && iso === valI) {
-          const sp = (m.caratteristicaSpeciale || "Standard").trim();
-          if (!seen.has(sp)) { seen.add(sp); selS.innerHTML += `<option value="${sp}">${sp}</option>`; }
+          var sp = (m.caratteristicaSpeciale || "Standard").trim();
+          if (!seen[sp]) { seen[sp] = true; selS.innerHTML += '<option value="' + sp + '">' + sp + '</option>'; }
         }
       });
-    };
+    }
 
-    window.onCambioCaratteristica = function () {
-      const valD = document.getElementById("cfgMatDesig").value;
-      const valI = document.getElementById("cfgMatIsol").value;
-      const valS = document.getElementById("cfgMatSpec").value;
-      const selSI = document.getElementById("cfgMatSpessIsol");
+    function onCambioCaratteristica() {
+      var valD = document.getElementById("cfgMatDesig").value;
+      var valI = document.getElementById("cfgMatIsol").value;
+      var valS = document.getElementById("cfgMatSpec").value;
+      var selSI = document.getElementById("cfgMatSpessIsol");
       document.getElementById("cfgCodMateriale").value = "____";
-      ["cfgMatSpessIsol", "cfgMatLati"].forEach((id) => {
+      ["cfgMatSpessIsol", "cfgMatLati"].forEach(function (id) {
         document.getElementById(id).innerHTML = '<option value="">-- Attendi --</option>';
         document.getElementById(id).disabled = true;
       });
       if (!valS) return;
       selSI.disabled = false;
       selSI.innerHTML = '<option value="">-- 4. Scegli --</option>';
-      const seen = new Set();
-      variantiFiltrate.forEach((m) => {
-        const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
-        const iso = (m.tipoIsolamento || "ND").trim();
-        const sp = (m.caratteristicaSpeciale || "Standard").trim();
+      var seen = {};
+      variantiFiltrate.forEach(function (m) {
+        var d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
+        var iso = (m.tipoIsolamento || "ND").trim();
+        var sp = (m.caratteristicaSpeciale || "Standard").trim();
         if (d === valD && iso === valI && sp === valS) {
-          const si = (m.spessoreIsolamento || "ND").toString().trim();
-          if (!seen.has(si)) { seen.add(si); selSI.innerHTML += `<option value="${si}">${si}</option>`; }
+          var si = (m.spessoreIsolamento || "ND").toString().trim();
+          if (!seen[si]) { seen[si] = true; selSI.innerHTML += '<option value="' + si + '">' + si + '</option>'; }
         }
       });
-    };
+    }
 
-    window.onCambioSpessoreIsolamento = function () {
-      const valD = document.getElementById("cfgMatDesig").value;
-      const valI = document.getElementById("cfgMatIsol").value;
-      const valS = document.getElementById("cfgMatSpec").value;
-      const valSI = document.getElementById("cfgMatSpessIsol").value;
-      const selL = document.getElementById("cfgMatLati");
+    function onCambioSpessoreIsolamento() {
+      var valD = document.getElementById("cfgMatDesig").value;
+      var valI = document.getElementById("cfgMatIsol").value;
+      var valS = document.getElementById("cfgMatSpec").value;
+      var valSI = document.getElementById("cfgMatSpessIsol").value;
+      var selL = document.getElementById("cfgMatLati");
       document.getElementById("cfgCodMateriale").value = "____";
       selL.innerHTML = '<option value="">-- Attendi --</option>';
       selL.disabled = true;
       if (!valSI) return;
       selL.disabled = false;
       selL.innerHTML = '<option value="">-- 5. Scegli --</option>';
-      const seen = new Set();
-      variantiFiltrate.forEach((m) => {
-        const d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
-        const iso = (m.tipoIsolamento || "ND").trim();
-        const sp = (m.caratteristicaSpeciale || "Standard").trim();
-        const si = (m.spessoreIsolamento || "ND").toString().trim();
+      var seen = {};
+      variantiFiltrate.forEach(function (m) {
+        var d = (m.designazione || m.norma || "STANDARD").replace(/\s+/g, "");
+        var iso = (m.tipoIsolamento || "ND").trim();
+        var sp = (m.caratteristicaSpeciale || "Standard").trim();
+        var si = (m.spessoreIsolamento || "ND").toString().trim();
         if (d === valD && iso === valI && sp === valS && si === valSI) {
-          const lati = (m.latiIsolamento || "ND").toString().trim();
-          if (!seen.has(lati)) { seen.add(lati); selL.innerHTML += `<option value="${lati}" data-codice="${m.codice}">${lati}</option>`; }
+          var lati = (m.latiIsolamento || "ND").toString().trim();
+          if (!seen[lati]) { seen[lati] = true; selL.innerHTML += '<option value="' + lati + '" data-codice="' + m.codice + '">' + lati + '</option>'; }
         }
       });
-    };
+    }
 
-    window.onCambioLati = function () {
-      const selL = document.getElementById("cfgMatLati");
-      const codMat = selL.options[selL.selectedIndex]?.getAttribute("data-codice") || "____";
-      document.getElementById("cfgCodMateriale").value = codMat.padEnd(4, "_");
+    function onCambioLati() {
+      var selL = document.getElementById("cfgMatLati");
+      var opt = selL.options[selL.selectedIndex];
+      var codMat = (opt && opt.getAttribute("data-codice")) || "____";
+      document.getElementById("cfgCodMateriale").value = (codMat + "____").slice(0, 4);
       aggiornaCalcoloCodice();
-    };
+    }
 
-    window.applicaCodiceGenerato = function () {
-      const cod = document.getElementById("anteprimaCodice").textContent.trim();
-      if (cod.includes("_")) {
+    function applicaCodiceGenerato() {
+      var cod = document.getElementById("anteprimaCodice").textContent.trim();
+      if (cod.indexOf("_") >= 0) {
         alert("Completa tutti i parametri per completare il codice a 15 cifre.");
         return;
       }
       if (prodottiArchivioMap[cleanDocId(cod)]) {
-        if (!confirm(`Il codice ${cod} è già presente in archivio. Vuoi usarlo comunque?`)) return;
+        if (!confirm("Il codice " + cod + " è già presente in archivio. Vuoi usarlo comunque?")) return;
       }
       document.getElementById("codiceProdotto").value = cod;
-      const selTipo = document.getElementById("cfgTipo");
-      const nomeTipo = (selTipo.options[selTipo.selectedIndex]?.text.split("[")[0].trim() || "Componente")
+      var selTipo = document.getElementById("cfgTipo");
+      var nomeTipo = ((selTipo.options[selTipo.selectedIndex] && selTipo.options[selTipo.selectedIndex].text.split("[")[0].trim()) || "Componente")
         .replace(/Lamierino/gi, "Lam.").replace(/Ferro\/Acciaio/gi, "").trim();
-      const q1 = document.getElementById("cfgQuota1").value;
-      const q2 = document.getElementById("cfgQuota2").value;
-      const lungh = document.getElementById("cfgLunghezza").value;
-      const h = document.getElementById("cfgH").value;
-      const cave = document.getElementById("inputCave").value.trim();
-      const strCave = cave ? ` ${cave}C` : "";
-      const macro = document.getElementById("cfgMacro").value;
+      var q1 = document.getElementById("cfgQuota1").value;
+      var q2 = document.getElementById("cfgQuota2").value;
+      var lungh = document.getElementById("cfgLunghezza").value;
+      var h = document.getElementById("cfgH").value;
+      var cave = document.getElementById("inputCave").value.trim();
+      var strCave = cave ? (" " + cave + "C") : "";
+      var macro = document.getElementById("cfgMacro").value;
 
-      let descr = `${nomeTipo} Ø${q1 || "0"}${q2 ? "x" + q2 : ""}${strCave}`;
-      if (macro === "PAC") descr = `${nomeTipo} Ø${q1 || "0"}${q2 ? "x" + q2 : ""} H${h || "0"}mm${strCave}`;
-      else if (macro === "DIS") descr = `Disco Ø${q1 || "0"}x${q2 || "0"} 0CH`;
-      else if (macro === "FOG") descr = `Foglio ${q1 || "0"}x${lungh || "0"}`;
-      else if (macro === "NAS") descr = `Nastro ${q1 || "0"}mm`;
+      var descr = nomeTipo + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave;
+      if (macro === "PAC") descr = nomeTipo + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + " H" + (h || "0") + "mm" + strCave;
+      else if (macro === "DIS") descr = "Disco Ø" + (q1 || "0") + "x" + (q2 || "0") + " 0CH";
+      else if (macro === "FOG") descr = "Foglio " + (q1 || "0") + "x" + (lungh || "0");
+      else if (macro === "NAS") descr = "Nastro " + (q1 || "0") + "mm";
 
       document.getElementById("descrizione").value = descr.trim();
       chiudiConfiguratore();
-    };
+    }
 
-    window.apriModalNuovoMateriale = function () {
-      const selF = document.getElementById("newMatFam");
-      const selS = document.getElementById("newMatSpessLam");
+    function apriModalNuovoMateriale() {
+      var selF = document.getElementById("newMatFam");
+      var selS = document.getElementById("newMatSpessLam");
       selF.innerHTML = '<option value="">-- Seleziona --</option>';
-      ["AI","AL","CU","CUZN","DC01","DOMEX","MAG","MGV","MGVS","MGVSI","PRES","N","V"].forEach((f) => {
-        selF.innerHTML += `<option value="${f}">${f}</option>`;
+      ["AI","AL","CU","CUZN","DC01","DOMEX","MAG","MGV","MGVS","MGVSI","PRES","N","V"].forEach(function (f) {
+        selF.innerHTML += '<option value="' + f + '">' + f + '</option>';
       });
       selS.innerHTML = '<option value="">-- Seleziona --</option>';
-      const spSet = new Set(DB_CONFIG.materiali.map((m) => String(m.spessore || "").trim()).filter(Boolean));
-      Array.from(spSet).sort().forEach((s) => { selS.innerHTML += `<option value="${s}">${s}</option>`; });
+      var spSet = {};
+      DB_CONFIG.materiali.forEach(function (m) {
+        var sp = String(m.spessore || "").trim();
+        if (sp) spSet[sp] = true;
+      });
+      Object.keys(spSet).sort().forEach(function (s) { selS.innerHTML += '<option value="' + s + '">' + s + '</option>'; });
       document.getElementById("modalNuovoMat").classList.remove("hidden");
-    };
+    }
 
-    window.chiudiModalNuovoMateriale = function () {
+    function chiudiModalNuovoMateriale() {
       document.getElementById("modalNuovoMat").classList.add("hidden");
-    };
+    }
 
-    window.calcolaProssimoCodice = function () {
-      const fam = document.getElementById("newMatFam").value.trim().toUpperCase();
-      const spess = document.getElementById("newMatSpessLam").value.trim();
-      const inp = document.getElementById("newMatCodice");
+    function calcolaProssimoCodice() {
+      var fam = document.getElementById("newMatFam").value.trim().toUpperCase();
+      var spess = document.getElementById("newMatSpessLam").value.trim();
+      var inp = document.getElementById("newMatCodice");
       if (!fam || !spess) { alert("Seleziona prima Famiglia e Spessore Lam."); return; }
-      const simili = DB_CONFIG.materiali.filter((m) => (m.codice || "").length === 4 && String(m.spessore || "").trim() === spess);
+      var simili = DB_CONFIG.materiali.filter(function (m) {
+        return (m.codice || "").length === 4 && String(m.spessore || "").trim() === spess;
+      });
       if (!simili.length) {
         inp.readOnly = false;
         inp.focus();
         return;
       }
-      const last = simili.map((m) => m.codice.toUpperCase()).sort().pop();
-      const pref = last.substring(0, 2);
-      const suff = last.substring(2, 4);
-      let next = pref + "01";
-      if (!isNaN(suff)) next = pref + String(parseInt(suff, 10) + 1).padStart(2, "0");
-      else {
-        let c1 = suff.charCodeAt(0), c2 = suff.charCodeAt(1) + 1;
+      var last = simili.map(function (m) { return m.codice.toUpperCase(); }).sort().pop();
+      var pref = last.substring(0, 2);
+      var suff = last.substring(2, 4);
+      var next = pref + "01";
+      if (!isNaN(suff)) {
+        next = pref + ("0" + String(parseInt(suff, 10) + 1)).slice(-2);
+      } else {
+        var c1 = suff.charCodeAt(0), c2 = suff.charCodeAt(1) + 1;
         if (c2 > 90) { c2 = 65; c1++; }
         next = pref + String.fromCharCode(c1) + String.fromCharCode(c2);
       }
       inp.value = next;
-    };
+    }
 
-    window.salvaNuovoMateriale = async function () {
-      const cod = document.getElementById("newMatCodice").value.trim().toUpperCase();
-      const desig = document.getElementById("newMatDesig").value.trim();
-      const iso = document.getElementById("newMatIsol").value.trim();
+    async function salvaNuovoMateriale() {
+      var cod = document.getElementById("newMatCodice").value.trim().toUpperCase();
+      var desig = document.getElementById("newMatDesig").value.trim();
+      var iso = document.getElementById("newMatIsol").value.trim();
       if (cod.length !== 4 || !desig || !iso) {
         alert("Compila Codice 4 cifre, Designazione e Tipo Isolamento.");
         return;
       }
-      const nuovo = {
+      var nuovo = {
         codice: cod,
         designazione: desig,
         norma: document.getElementById("newMatNorma").value.trim(),
@@ -2040,145 +2036,139 @@
       }
       popolaMatFam();
       chiudiModalNuovoMateriale();
-      showToast(`Materiale ${cod} salvato`);
-    };
+      showToast("Materiale " + cod + " salvato");
+    }
 
-    window.apriConfiguratoreStampo = function () { document.getElementById("modalConfiguratoreStampo").classList.remove("hidden"); };
-    window.chiudiConfiguratoreStampo = function () { document.getElementById("modalConfiguratoreStampo").classList.add("hidden"); };
-    window.apriCalcolatoreSegmenti = function (e) { if (e) e.preventDefault(); document.getElementById("modalCalcolatoreSegmenti").classList.remove("hidden"); };
+    function apriConfiguratoreStampo() { document.getElementById("modalConfiguratoreStampo").classList.remove("hidden"); }
+    function chiudiConfiguratoreStampo() { document.getElementById("modalConfiguratoreStampo").classList.add("hidden"); }
+    function apriCalcolatoreSegmenti(e) { if (e) e.preventDefault(); document.getElementById("modalCalcolatoreSegmenti").classList.remove("hidden"); }
 
-    window.applicaCalcoloSegmenti = function () {
-      const dEst = parseFloat(document.getElementById("calcSegDEst").value);
-      const dInt = parseFloat(document.getElementById("calcSegDInt").value);
-      const num = parseInt(document.getElementById("calcSegNum").value, 10);
+    function applicaCalcoloSegmenti() {
+      var dEst = parseFloat(document.getElementById("calcSegDEst").value);
+      var dInt = parseFloat(document.getElementById("calcSegDInt").value);
+      var num = parseInt(document.getElementById("calcSegNum").value, 10);
       if (!dEst || !dInt || !num || num <= 0 || dEst <= dInt) { alert("Valori non validi."); return; }
-      const r1 = dInt / 2, r2 = dEst / 2, th = Math.PI / num;
-      const d = r1 * (1 - Math.cos(th)) - r2 * (1 - Math.cos(Math.asin((r1 / r2) * Math.sin(th))));
-      const rad = (dEst - dInt) / 2;
+      var r1 = dInt / 2, r2 = dEst / 2, th = Math.PI / num;
+      var d = r1 * (1 - Math.cos(th)) - r2 * (1 - Math.cos(Math.asin((r1 / r2) * Math.sin(th))));
+      var rad = (dEst - dInt) / 2;
       document.getElementById("cfgQuota1").value = Math.round(2 * r2 * Math.sin(th));
       document.getElementById("cfgQuota2").value = Math.round(rad);
       document.getElementById("cfgPasso").value = (rad + d).toFixed(2);
       document.getElementById("modalCalcolatoreSegmenti").classList.add("hidden");
       aggiornaCalcoloCodice();
-    };
+    }
 
-    window.onMacroStampoChange = function () {
-      const macro = document.getElementById("cfgMacroStampo").value;
-      const s2 = document.getElementById("step2Stampo");
-      const c = document.getElementById("contenitoreOpzioniStampo");
+    function onMacroStampoChange() {
+      var macro = document.getElementById("cfgMacroStampo").value;
+      var s2 = document.getElementById("step2Stampo");
+      var c = document.getElementById("contenitoreOpzioniStampo");
       if (!macro) { s2.classList.add("hidden"); return; }
       s2.classList.remove("hidden");
       if (macro === "STAMPO") {
-        c.innerHTML = `
-          <div><label class="lbl">Proprietà (Dig 1) *</label><select id="cfgProprietaStampo" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="C">C - Cliente</option><option value="E">E - Euroslot</option></select></div>
-          <div><label class="lbl">Tipo Stampo (Dig 2) *</label><select id="cfgTipoStampo" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="D">D - Tranciatura disco</option><option value="B">B - Tranciatura blocco</option><option value="T">T - Tranciatura passo</option><option value="P">P - Punzonatura</option><option value="R">R - Ripresa</option><option value="S">S - Pressofusione</option><option value="M">M - Montanti</option><option value="K">K - Kit Punzonatura</option></select></div>
-          <div><label class="lbl">Ø / Rif. (4 cifre) *</label><input type="text" id="stDimensione" class="inp mono" maxlength="4" placeholder="es. 0140" oninput="calcolaAnteprimaStampo()" /></div>
-          <div><label class="lbl">Cliente (1 lett) *</label><input type="text" id="stCliente" class="inp mono" maxlength="1" placeholder="es. A" oninput="calcolaAnteprimaStampo()" /></div>
-          <div><label class="lbl">Ripetizione / Prog. *</label><input type="text" id="stRipetizione" class="inp mono" maxlength="1" placeholder="es. 1" oninput="calcolaAnteprimaStampo()" /></div>
-          <div><label class="lbl">Tipo / Foro / Acc. *</label><select id="stTipoDisco" class="inp" onchange="calcolaAnteprimaStampo()"><option value="S00">S00 - Statore 0/0</option><option value="R00">R00 - Rotore 0/0</option><option value="W00">W00 - ST+RT 0/0</option><option value="Z00">Z00 - Blocco 0/0</option></select></div>
-        `;
+        c.innerHTML =
+          '<div><label class="lbl">Proprietà (Dig 1) *</label><select id="cfgProprietaStampo" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="C">C - Cliente</option><option value="E">E - Euroslot</option></select></div>' +
+          '<div><label class="lbl">Tipo Stampo (Dig 2) *</label><select id="cfgTipoStampo" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="D">D - Tranciatura disco</option><option value="B">B - Tranciatura blocco</option><option value="T">T - Tranciatura passo</option><option value="P">P - Punzonatura</option><option value="R">R - Ripresa</option><option value="S">S - Pressofusione</option><option value="M">M - Montanti</option><option value="K">K - Kit Punzonatura</option></select></div>' +
+          '<div><label class="lbl">Ø / Rif. (4 cifre) *</label><input type="text" id="stDimensione" class="inp mono" maxlength="4" placeholder="es. 0140" oninput="calcolaAnteprimaStampo()" /></div>' +
+          '<div><label class="lbl">Cliente (1 lett) *</label><input type="text" id="stCliente" class="inp mono" maxlength="1" placeholder="es. A" oninput="calcolaAnteprimaStampo()" /></div>' +
+          '<div><label class="lbl">Ripetizione / Prog. *</label><input type="text" id="stRipetizione" class="inp mono" maxlength="1" placeholder="es. 1" oninput="calcolaAnteprimaStampo()" /></div>' +
+          '<div><label class="lbl">Tipo / Foro / Acc. *</label><select id="stTipoDisco" class="inp" onchange="calcolaAnteprimaStampo()"><option value="S00">S00 - Statore 0/0</option><option value="R00">R00 - Rotore 0/0</option><option value="W00">W00 - ST+RT 0/0</option><option value="Z00">Z00 - Blocco 0/0</option></select></div>';
       } else {
-        const optsForn = listaFornitoriDb.map((f) => `<option value="${f}">${f}</option>`).join("");
-        c.innerHTML = `
-          <div><label class="lbl">Tipo (Dig 1) *</label><select id="cfgTipoAttrezzatura" class="inp" onchange="onTipoAttrezzaturaChange()"><option value="">- Scegli -</option><option value="H">H - Impaccaggio / Spine</option><option value="K">K - Kit</option></select></div>
-          <div><label class="lbl">Origine / Cat. *</label><select id="cfgCategoriaAttrezzatura" class="inp" onchange="calcolaAnteprimaStampo()"><option value="INT">Interno / Standard</option><option value="TERZISTA">Terzista (14 cifre)</option></select></div>
-          <div><label class="lbl">Fornitore / Rif. *</label><select id="hFornitoreSelect" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Seleziona -</option>${optsForn}</select></div>
-          <div><label class="lbl">Ø / Quota *</label><input type="text" id="hDiametro" class="inp mono" placeholder="es. 090" oninput="calcolaAnteprimaStampo()" /></div>
-          <div><label class="lbl">Tipo Prodotto *</label><select id="hTipoProdotto" class="inp" onchange="calcolaAnteprimaStampo()"><option value="ST">ST</option><option value="RT">RT</option><option value="TG">TG</option><option value="SG">SG</option></select></div>
-          <div><label class="lbl">Lavorazione *</label><select id="hTipoLavorazione" class="inp" onchange="calcolaAnteprimaStampo()"><option value="S">S - Saldato</option><option value="B">B - Backlack</option><option value="N">N - Rilavorazione</option><option value="T">T - Brocciatura</option></select></div>
-        `;
+        var optsForn = listaFornitoriDb.map(function (f) { return '<option value="' + f + '">' + f + '</option>'; }).join("");
+        c.innerHTML =
+          '<div><label class="lbl">Tipo (Dig 1) *</label><select id="cfgTipoAttrezzatura" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Scegli -</option><option value="H">H - Impaccaggio / Spine</option><option value="K">K - Kit</option></select></div>' +
+          '<div><label class="lbl">Origine / Cat. *</label><select id="cfgCategoriaAttrezzatura" class="inp" onchange="calcolaAnteprimaStampo()"><option value="INT">Interno / Standard</option><option value="TERZISTA">Terzista (14 cifre)</option></select></div>' +
+          '<div><label class="lbl">Fornitore / Rif. *</label><select id="hFornitoreSelect" class="inp" onchange="calcolaAnteprimaStampo()"><option value="">- Seleziona -</option>' + optsForn + '</select></div>' +
+          '<div><label class="lbl">Ø / Quota *</label><input type="text" id="hDiametro" class="inp mono" placeholder="es. 090" oninput="calcolaAnteprimaStampo()" /></div>' +
+          '<div><label class="lbl">Tipo Prodotto *</label><select id="hTipoProdotto" class="inp" onchange="calcolaAnteprimaStampo()"><option value="ST">ST</option><option value="RT">RT</option><option value="TG">TG</option><option value="SG">SG</option></select></div>' +
+          '<div><label class="lbl">Lavorazione *</label><select id="hTipoLavorazione" class="inp" onchange="calcolaAnteprimaStampo()"><option value="S">S - Saldato</option><option value="B">B - Backlack</option><option value="N">N - Rilavorazione</option><option value="T">T - Brocciatura</option></select></div>';
       }
       calcolaAnteprimaStampo();
-    };
+    }
 
-    window.onTipoAttrezzaturaChange = function () {
-      calcolaAnteprimaStampo();
-    };
-
-    window.calcolaAnteprimaStampo = function () {
-      const macro = document.getElementById("cfgMacroStampo").value;
-      let cod = "_____________";
+    function calcolaAnteprimaStampo() {
+      var macro = document.getElementById("cfgMacroStampo").value;
+      var codice = "_____________";
       if (macro === "STAMPO") {
-        const p = document.getElementById("cfgProprietaStampo")?.value || "_";
-        const t = document.getElementById("cfgTipoStampo")?.value || "_";
-        const dRaw = document.getElementById("stDimensione")?.value || "";
-        const d = dRaw ? dRaw.padStart(4, "0").slice(0, 4) : "____";
-        const cli = (document.getElementById("stCliente")?.value || "_").toUpperCase().slice(0, 1);
-        const rip = (document.getElementById("stRipetizione")?.value || "_").slice(0, 1);
-        const suff = document.getElementById("stTipoDisco")?.value || "S00";
-        cod = `${p}${t}${d}${cli}${rip}${suff}`;
+        var p = (document.getElementById("cfgProprietaStampo") && document.getElementById("cfgProprietaStampo").value) || "_";
+        var t = (document.getElementById("cfgTipoStampo") && document.getElementById("cfgTipoStampo").value) || "_";
+        var dRaw = (document.getElementById("stDimensione") && document.getElementById("stDimensione").value) || "";
+        var d = dRaw ? ("000" + dRaw).slice(-4) : "____";
+        var cli = ((document.getElementById("stCliente") && document.getElementById("stCliente").value) || "_").toUpperCase().slice(0, 1);
+        var rip = ((document.getElementById("stRipetizione") && document.getElementById("stRipetizione").value) || "_").slice(0, 1);
+        var suff = (document.getElementById("stTipoDisco") && document.getElementById("stTipoDisco").value) || "S00";
+        codice = p + t + d + cli + rip + suff;
       } else if (macro === "ATTREZZATURA") {
-        const tipo = document.getElementById("cfgTipoAttrezzatura")?.value || "_";
-        const cat = document.getElementById("cfgCategoriaAttrezzatura")?.value || "INT";
-        const forn = document.getElementById("hFornitoreSelect")?.value || "";
-        const sigla = forn ? forn.substring(0, 3).toUpperCase().padEnd(3, "_") : "___";
-        const diamRaw = document.getElementById("hDiametro")?.value || "";
-        const diam = diamRaw ? diamRaw.padStart(3, "0").slice(0, 3) : "___";
+        var tipo = (document.getElementById("cfgTipoAttrezzatura") && document.getElementById("cfgTipoAttrezzatura").value) || "_";
+        var cat = (document.getElementById("cfgCategoriaAttrezzatura") && document.getElementById("cfgCategoriaAttrezzatura").value) || "INT";
+        var forn = (document.getElementById("hFornitoreSelect") && document.getElementById("hFornitoreSelect").value) || "";
+        var sigla = forn ? (forn.substring(0, 3).toUpperCase() + "___").slice(0, 3) : "___";
+        var diamRaw = (document.getElementById("hDiametro") && document.getElementById("hDiametro").value) || "";
+        var diam = diamRaw ? ("00" + diamRaw).slice(-3) : "___";
         if (tipo === "H" && cat === "TERZISTA") {
-          const tProd = document.getElementById("hTipoProdotto")?.value || "__";
-          const tLav = document.getElementById("hTipoLavorazione")?.value || "_";
-          const base14 = `H${sigla}${diam}0001${tProd}${tLav}`;
-          const progReale = calcolaProgressivoHLocale(base14);
-          cod = base14.substring(0, 7) + progReale + base14.substring(11);
+          var tProd = (document.getElementById("hTipoProdotto") && document.getElementById("hTipoProdotto").value) || "__";
+          var tLav = (document.getElementById("hTipoLavorazione") && document.getElementById("hTipoLavorazione").value) || "_";
+          var base14 = "H" + sigla + diam + "0001" + tProd + tLav;
+          var progReale = calcolaProgressivoHLocale(base14);
+          codice = base14.substring(0, 7) + progReale + base14.substring(11);
         } else {
-          cod = `${tipo}${sigla}${diam}0001STS`;
+          codice = tipo + sigla + diam + "0001STS";
         }
       }
-      document.getElementById("anteprimaCodiceStampo").textContent = cod;
-    };
+      document.getElementById("anteprimaCodiceStampo").textContent = codice;
+    }
 
-    window.applicaCodiceStampo = function () {
-      const cod = document.getElementById("anteprimaCodiceStampo").textContent.trim();
-      if (cod.includes("_")) { alert("Compila tutti i parametri dello stampo/attrezzatura."); return; }
+    function applicaCodiceStampo() {
+      var cod = document.getElementById("anteprimaCodiceStampo").textContent.trim();
+      if (cod.indexOf("_") >= 0) { alert("Compila tutti i parametri dello stampo/attrezzatura."); return; }
       aggiungiRigaStampoVuota(cod);
       chiudiConfiguratoreStampo();
-    };
+    }
 
-    window.salvaComponenteInRiepilogo = function () {
-      const codice = document.getElementById("codiceProdotto").value.trim().toUpperCase();
-      let descrizione = document.getElementById("descrizione").value.trim();
+    function salvaComponenteInRiepilogo() {
+      var codice = document.getElementById("codiceProdotto").value.trim().toUpperCase();
+      var descrizione = document.getElementById("descrizione").value.trim();
       descrizione = descrizione.replace(/Statore/gi, "ST").replace(/Rotore/gi, "RT");
-      const numCave = document.getElementById("inputCave").value.trim();
-      const tecnologia = document.getElementById("inputTecnologia").value;
-      const pos = document.getElementById("pos").value.trim();
-      if (numCave && !descrizione.includes(numCave + "C")) descrizione += ` ${numCave}C`;
-      if (tecnologia && !descrizione.includes(tecnologia)) descrizione += ` ${tecnologia}`;
+      var numCave = document.getElementById("inputCave").value.trim();
+      var tecnologia = document.getElementById("inputTecnologia").value;
+      var pos = document.getElementById("pos").value.trim();
+      if (numCave && descrizione.indexOf(numCave + "C") < 0) descrizione += " " + numCave + "C";
+      if (tecnologia && descrizione.indexOf(tecnologia) < 0) descrizione += " " + tecnologia;
       descrizione = descrizione.replace(/\s*Pos\.\s*\S+/gi, "").trim();
-      if (pos) descrizione += ` Pos.${pos}`;
+      if (pos) descrizione += " Pos." + pos;
 
-      const isAggiuntivo = document.getElementById("flagAggiuntivo").checked;
-      const padreLogico = document.getElementById("padreLogico").value;
-      const rdoVar = document.querySelector('input[name="tipoVariante"]:checked');
-      const isAlternativa = rdoVar && rdoVar.value === "A";
-      const sostituisceCodice = isAlternativa ? document.getElementById("sostituisceCodice").value : "";
+      var isAggiuntivo = document.getElementById("flagAggiuntivo").checked;
+      var padreLogico = document.getElementById("padreLogico").value;
+      var rdoVar = document.querySelector('input[name="tipoVariante"]:checked');
+      var isAlternativa = rdoVar && rdoVar.value === "A";
+      var sostituisceCodice = isAlternativa ? document.getElementById("sostituisceCodice").value : "";
 
       if (!codice || !descrizione) { alert("Codice Prodotto e Descrizione sono obbligatori."); return; }
       if (isAggiuntivo && !padreLogico) { alert("Seleziona il Pacco a cui associare il componente aggiuntivo."); return; }
       if (isAlternativa && !sostituisceCodice) { alert("Seleziona quale componente standard sostituisce."); return; }
 
-      const stampi = [];
-      document.querySelectorAll("#containerElencoStampi input").forEach((inp) => {
+      var stampi = [];
+      document.querySelectorAll("#containerElencoStampi input").forEach(function (inp) {
         if (inp.value.trim()) stampi.push(inp.value.trim().toUpperCase());
       });
 
-      const compObj = {
-        codice,
-        descrizione,
+      var compObj = {
+        codice: codice,
+        descrizione: descrizione,
         stampo1: stampi[0] || "",
         stampo2: stampi[1] || "",
         tuttiStampi: stampi,
-        pos,
+        pos: pos,
         fase: document.getElementById("fase").value.trim(),
         disegno: document.getElementById("codiceDisegno").value.trim(),
         note: document.getElementById("noteCodifica").value.trim(),
         peso: document.getElementById("pesoLamierino").value.trim(),
         area: document.getElementById("areaLamierino").value.trim(),
         cave: numCave,
-        tecnologia,
+        tecnologia: tecnologia,
         isDiscoRT: document.getElementById("flagDiscoRT").checked,
-        isAggiuntivo,
+        isAggiuntivo: isAggiuntivo,
         isObsoleto: document.getElementById("inputObsoleto").checked,
-        padreLogico,
+        padreLogico: padreLogico,
         tipoFornituraAggiuntivo: document.getElementById("tipoFornituraAggiuntivo").value || "F",
         matPrimaCollegata: document.getElementById("matPrimaCollegata").value || "",
         fornitoreAggiuntivo: document.getElementById("fornitoreAggiuntivo").value || "",
@@ -2187,9 +2177,9 @@
         qtaTestate: document.getElementById("qtaTestate").value || "2",
         resaFoglio: document.getElementById("resaLaserInput").value || document.getElementById("resaFoglioAggiuntivo").value || "",
         foglioLaser: document.getElementById("foglioLaserSelect").value || "",
-        isAlternativa,
+        isAlternativa: isAlternativa,
         sostituisceComponente: sostituisceCodice,
-        cicli: indiceInModifica !== null ? (componentiProgetto[indiceInModifica]?.cicli || []) : []
+        cicli: (indiceInModifica !== null && componentiProgetto[indiceInModifica]) ? (componentiProgetto[indiceInModifica].cicli || []) : []
       };
 
       if (indiceInModifica !== null) {
@@ -2199,21 +2189,21 @@
         componentiProgetto.push(compObj);
       }
 
-      prodottiArchivioMap[cleanDocId(codice)] = { codice, descrizione, peso: compObj.peso };
-      stampi.forEach((st) => {
+      prodottiArchivioMap[cleanDocId(codice)] = { codice: codice, descrizione: descrizione, peso: compObj.peso };
+      stampi.forEach(function (st) {
         if (!attrezzatureProgetto[st]) attrezzatureProgetto[st] = { codice: st, descrizione: "", commessa: "", rda: "", costruttore: "" };
       });
 
       aggiornaTabellaRiepilogo();
       renderizzaDistinteBase();
       pulisciFormAnagrafica();
-      showToast(`Salvato ${codice} nel progetto`);
-    };
+      showToast("Salvato " + codice + " nel progetto");
+    }
 
     function pulisciFormAnagrafica() {
       indiceInModifica = null;
-      ["codiceProdotto","descrizione","pos","fase","codiceDisegno","noteCodifica","pesoLamierino","areaLamierino","inputCave","resaLaserInput","resaFoglioAggiuntivo"].forEach((id) => {
-        const el = document.getElementById(id);
+      ["codiceProdotto","descrizione","pos","fase","codiceDisegno","noteCodifica","pesoLamierino","areaLamierino","inputCave","resaLaserInput","resaFoglioAggiuntivo"].forEach(function (id) {
+        var el = document.getElementById(id);
         if (el) el.value = "";
       });
       document.getElementById("inputTecnologia").value = "";
@@ -2223,51 +2213,51 @@
       toggleAggiuntivo();
       document.getElementById("containerElencoStampi").innerHTML = "";
       document.getElementById("msgNessunStampo").classList.remove("hidden");
-      const rStd = document.querySelector('input[name="tipoVariante"][value="S"]');
+      var rStd = document.querySelector('input[name="tipoVariante"][value="S"]');
       if (rStd) { rStd.checked = true; toggleVariante("S"); }
     }
 
     function aggiornaTabellaRiepilogo() {
-      const tbody = document.getElementById("tabellaProgettoCascata");
+      var tbody = document.getElementById("tabellaProgettoCascata");
       if (!tbody) return;
-      document.getElementById("titoloTabellaProgetto").textContent = document.getElementById("displayProgettoNome")?.textContent || "---";
-      const attivi = componentiProgetto.filter((c) => !c.isObsoleto);
+      var nomeProjEl = document.getElementById("displayProgettoNome");
+      document.getElementById("titoloTabellaProgetto").textContent = (nomeProjEl && nomeProjEl.textContent) || "---";
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
       if (!attivi.length) {
         tbody.innerHTML = '<tr><td colspan="10" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessun componente aggiunto al riepilogo.</td></tr>';
         return;
       }
 
-      const contAlt = {};
+      var contAlt = {};
       tbody.innerHTML = "";
-      attivi.forEach((c) => {
-        const idx = componentiProgetto.indexOf(c);
-        let varLabel = "S";
+      attivi.forEach(function (c) {
+        var idx = componentiProgetto.indexOf(c);
+        var varLabel = "S";
         if (c.isAlternativa) {
-          const tgt = c.sostituisceComponente || "ALT";
+          var tgt = c.sostituisceComponente || "ALT";
           contAlt[tgt] = (contAlt[tgt] || 0) + 1;
           varLabel = "A" + contAlt[tgt];
         }
-        const tr = document.createElement("tr");
+        var tr = document.createElement("tr");
         tr.style.cursor = "pointer";
-        tr.onclick = () => modificaComponente(idx);
-        tr.innerHTML = `
-          <td class="mono" style="text-align:left;font-weight:700;color:#274e36;"><span style="color:#1d4ed8;margin-right:6px;">${c.fase || ""}</span>${c.codice}</td>
-          <td style="text-align:left;">${c.descrizione}</td>
-          <td>${c.isAlternativa ? `<span style="background:#ffedd5;color:#c2410c;padding:2px 6px;border-radius:4px;font-weight:800;">${varLabel}</span>` : '<span style="color:#94a3b8;">S</span>'}</td>
-          <td class="mono">${c.stampo1 || ""}</td>
-          <td class="mono">${c.stampo2 || ""}</td>
-          <td style="color:#c2410c;font-weight:700;">${c.isAggiuntivo ? (c.tipoFornituraAggiuntivo === "C" ? "T" : "F") : ""}</td>
-          <td style="color:#c2410c;font-weight:700;">${c.isAggiuntivo ? (c.fornitoreAggiuntivo || "") : ""}</td>
-          <td class="mono">${c.pos || ""}</td>
-          <td class="mono">${c.disegno || ""}</td>
-          <td style="font-style:italic;color:#64748b;">${c.note || ""}</td>
-        `;
+        tr.onclick = (function (i) { return function () { modificaComponente(i); }; })(idx);
+        tr.innerHTML =
+          '<td class="mono" style="text-align:left;font-weight:700;color:#274e36;"><span style="color:#1d4ed8;margin-right:6px;">' + (c.fase || "") + '</span>' + c.codice + '</td>' +
+          '<td style="text-align:left;">' + c.descrizione + '</td>' +
+          '<td>' + (c.isAlternativa ? '<span style="background:#ffedd5;color:#c2410c;padding:2px 6px;border-radius:4px;font-weight:800;">' + varLabel + '</span>' : '<span style="color:#94a3b8;">S</span>') + '</td>' +
+          '<td class="mono">' + (c.stampo1 || "") + '</td>' +
+          '<td class="mono">' + (c.stampo2 || "") + '</td>' +
+          '<td style="color:#c2410c;font-weight:700;">' + (c.isAggiuntivo ? (c.tipoFornituraAggiuntivo === "C" ? "T" : "F") : "") + '</td>' +
+          '<td style="color:#c2410c;font-weight:700;">' + (c.isAggiuntivo ? (c.fornitoreAggiuntivo || "") : "") + '</td>' +
+          '<td class="mono">' + (c.pos || "") + '</td>' +
+          '<td class="mono">' + (c.disegno || "") + '</td>' +
+          '<td style="font-style:italic;color:#64748b;">' + (c.note || "") + '</td>';
         tbody.appendChild(tr);
       });
     }
 
     function modificaComponente(index) {
-      const c = componentiProgetto[index];
+      var c = componentiProgetto[index];
       if (!c) return;
       indiceInModifica = index;
       document.getElementById("codiceProdotto").value = c.codice;
@@ -2292,174 +2282,162 @@
         document.getElementById("matPrimaCollegata").value = c.matPrimaCollegata || "";
         document.getElementById("fornitoreAggiuntivo").value = c.fornitoreAggiuntivo || "";
       }
-      const rdo = document.querySelector(`input[name="tipoVariante"][value="${c.isAlternativa ? "A" : "S"}"]`);
+      var rdo = document.querySelector('input[name="tipoVariante"][value="' + (c.isAlternativa ? "A" : "S") + '"]');
       if (rdo) { rdo.checked = true; toggleVariante(c.isAlternativa ? "A" : "S"); }
       if (c.isAlternativa) document.getElementById("sostituisceCodice").value = c.sostituisceComponente || "";
 
       document.getElementById("containerElencoStampi").innerHTML = "";
       if (c.tuttiStampi && c.tuttiStampi.length) {
-        c.tuttiStampi.forEach((st) => aggiungiRigaStampoVuota(st));
+        c.tuttiStampi.forEach(function (st) { aggiungiRigaStampoVuota(st); });
       } else {
         document.getElementById("msgNessunStampo").classList.remove("hidden");
       }
       cambiaStep(1);
     }
 
-    // Step 3: BOM completa con varianti, altezze pacco H, lamierini e scarti
     function getSpessoreComp(comp) {
       if (!comp) return 0;
-      const descClean = String(comp.descrizione || "").replace(/L\.\s*\d+[,.]?\d*\s*mm/gi, "");
-      const m = descClean.match(/H\s*=?\s*(\d+[,.]?\d*)/i) || descClean.match(/Sp[.\s]*(\d+[,.]?\d*)/i) || descClean.match(/(\d+[,.]?\d*)mm/i);
+      var descClean = String(comp.descrizione || "").replace(/L\.\s*\d+[,.]?\d*\s*mm/gi, "");
+      var m = descClean.match(/H\s*=?\s*(\d+[,.]?\d*)/i) || descClean.match(/Sp[.\s]*(\d+[,.]?\d*)/i) || descClean.match(/(\d+[,.]?\d*)mm/i);
       if (m) return parseFloat(m[1].replace(",", "."));
       if (comp.codice && comp.codice.length >= 15) {
-        const ch = comp.codice.charAt(12).toUpperCase();
+        var ch = comp.codice.charAt(12).toUpperCase();
         if (SPESS_MAP[ch] !== undefined) return SPESS_MAP[ch];
       }
       return 0;
     }
 
     function calcolaQtaLamieriniBom(hPacco, spessNastro, codicePacco) {
-      let spessAcc = 0;
-      componentiProgetto.filter((c) => !c.isObsoleto && c.isAggiuntivo && c.padreLogico === codicePacco).forEach((acc) => {
-        const isAcc = acc.codice.startsWith("A");
-        if (!isAcc) {
-          const qAcc = parseFloat(String(acc.qtaAggiuntivo || "0").replace(",", ".")) || 0;
-          const spAcc = getSpessoreComp(acc);
-          spessAcc += spAcc * qAcc;
+      var spessAcc = 0;
+      componentiProgetto.filter(function (c) {
+        return !c.isObsoleto && c.isAggiuntivo && c.padreLogico === codicePacco;
+      }).forEach(function (acc) {
+        if (!/^A/i.test(acc.codice || "")) {
+          var qAcc = parseFloat(String(acc.qtaAggiuntivo || "0").replace(",", ".")) || 0;
+          spessAcc += getSpessoreComp(acc) * qAcc;
         }
       });
-      const hEff = Math.max(0, (parseFloat(hPacco) || 0) - spessAcc);
+      var hEff = Math.max(0, (parseFloat(hPacco) || 0) - spessAcc);
       return (spessNastro > 0 && hEff > 0) ? Math.ceil((hEff / spessNastro) - 0.001) : 0;
     }
 
-    window.renderizzaDistinteBase = function () {
-      const box = document.getElementById("containerDistinte");
+    function renderizzaDistinteBase() {
+      var box = document.getElementById("containerDistinte");
       if (!box) return;
-      const attivi = componentiProgetto.filter((c) => !c.isObsoleto);
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
       if (!attivi.length) {
-        box.innerHTML = `<div style="padding:28px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;color:#64748b;">Nessun componente presente nel progetto.</div>`;
+        box.innerHTML = '<div style="padding:28px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;color:#64748b;">Nessun componente presente nel progetto.</div>';
         return;
       }
 
-      const stdComps = attivi.filter((c) => !c.isAlternativa);
-      const altComps = attivi.filter((c) => c.isAlternativa);
+      var stdComps = attivi.filter(function (c) { return !c.isAlternativa; });
+      var altComps = attivi.filter(function (c) { return c.isAlternativa; });
 
-      let html = buildBomCardHtml("DISTINTA BASE STANDARD", stdComps, false);
+      var html = buildBomCardHtml("DISTINTA BASE STANDARD", stdComps, false);
 
       if (altComps.length > 0) {
-        let varList = stdComps.map((c) => ({ ...c }));
-        const targets = [];
-        altComps.forEach((alt) => {
-          const tgt = alt.sostituisceComponente;
-          if (tgt && !targets.includes(tgt)) targets.push(tgt);
-          varList = varList.filter((c) => c.codice !== tgt);
-          varList.push({ ...alt });
+        var varList = stdComps.map(function (c) { return Object.assign({}, c); });
+        var targets = [];
+        altComps.forEach(function (alt) {
+          var tgt = alt.sostituisceComponente;
+          if (tgt && targets.indexOf(tgt) < 0) targets.push(tgt);
+          varList = varList.filter(function (c) { return c.codice !== tgt; });
+          varList.push(Object.assign({}, alt));
         });
-        html += buildBomCardHtml(`DISTINTA ALTERNATIVA (SOSTITUISCE: ${targets.join(", ")})`, varList, true);
+        html += buildBomCardHtml("DISTINTA ALTERNATIVA (SOSTITUISCE: " + targets.join(", ") + ")", varList, true);
       }
 
       box.innerHTML = html;
-    };
-
-    function buildBomCardHtml(titolo, list, isAlt) {
-      const nastro = list.find((c) => (c.codice || "").match(/^[NMBTL]/i));
-      const spessNastro = getSpessoreComp(nastro) || 0.5;
-      const rowsHtml = list.map((c) => {
-        const isPacco = (c.descrizione || "").toLowerCase().includes("pacco");
-        const hMatch = (c.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i);
-        const hVal = hMatch ? parseFloat(hMatch[1].replace(",", ".")) : 0;
-        const qtaLam = isPacco ? calcolaQtaLamieriniBom(hVal, spessNastro, c.codice) : 1;
-
-        let figHtml = "";
-        if (isPacco && nastro) {
-          figHtml = `
-            <tr>
-              <td class="mono" style="text-align:left;padding-left:26px;">↳ ${nastro.codice}</td>
-              <td class="mono" style="text-align:center;font-weight:700;">${qtaLam > 0 ? qtaLam : "1"}</td>
-              <td style="text-align:center;font-weight:700;">PZ</td>
-              <td style="text-align:center;">SEMI</td>
-            </tr>
-          `;
-        } else if (c.matPrimaCollegata) {
-          figHtml = `
-            <tr>
-              <td class="mono" style="text-align:left;padding-left:26px;">↳ ${c.matPrimaCollegata}</td>
-              <td class="mono" style="text-align:center;font-weight:700;">${c.qtaAggiuntivo || "1"}</td>
-              <td style="text-align:center;font-weight:700;">KG</td>
-              <td style="text-align:center;">MP</td>
-            </tr>
-          `;
-        } else if (nastro && c.codice !== nastro.codice) {
-          const pesoNetto = parseFloat(String(c.peso || "0").replace(",", ".")) || 0;
-          figHtml = `
-            <tr>
-              <td class="mono" style="text-align:left;padding-left:26px;">↳ ${nastro.codice}</td>
-              <td class="mono" style="text-align:center;font-weight:700;">${pesoNetto > 0 ? pesoNetto.toFixed(3) : "1"}</td>
-              <td style="text-align:center;font-weight:700;">KG</td>
-              <td style="text-align:center;">MP</td>
-            </tr>
-          `;
-        }
-
-        return `
-          <tr style="background:${isAlt ? "#fffbeb" : "#f0fdf4"};font-weight:700;">
-            <td colspan="4" style="text-align:left;color:${isAlt ? "#b45309" : "var(--primary)"};">${c.fase ? c.fase + " - " : ""}${c.codice} - ${c.descrizione}</td>
-          </tr>
-          ${figHtml}
-        `;
-      }).join("");
-
-      return `
-        <div class="bom-box ${isAlt ? "bom-box-alt" : ""}">
-          <div class="bom-head ${isAlt ? "bom-head-alt" : ""}">${titolo}</div>
-          <table class="tbl">
-            <thead>
-              <tr>
-                <th style="text-align:left;">Componente / Materia Prima</th>
-                <th style="width:120px;">Quantità</th>
-                <th style="width:70px;">UM</th>
-                <th style="width:130px;">Tipo Legame</th>
-              </tr>
-            </thead>
-            <tbody style="background:#fff;">${rowsHtml}</tbody>
-          </table>
-        </div>
-      `;
     }
 
-    // Step 4 & 5 Cicli completi
-    window.aggiornaTendinaComponentiCicli = function () {
-      const sel = document.getElementById("selectComponenteCiclo");
-      sel.innerHTML = '<option value="">-- Seleziona un componente interno --</option>';
-      componentiProgetto.filter((c) => !c.isObsoleto && !(c.codice || "").match(/^[NMBTL]/i)).forEach((c) => {
-        sel.innerHTML += `<option value="${c.codice}">${c.codice} - ${c.descrizione}</option>`;
-      });
-    };
+    function buildBomCardHtml(titolo, list, isAlt) {
+      var nastro = list.find(function (c) { return /^[NMBTL]/i.test(c.codice || ""); });
+      var spessNastro = getSpessoreComp(nastro) || 0.5;
+      var rowsHtml = list.map(function (c) {
+        var isPacco = (c.descrizione || "").toLowerCase().indexOf("pacco") >= 0;
+        var hMatch = (c.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i);
+        var hVal = hMatch ? parseFloat(hMatch[1].replace(",", ".")) : 0;
+        var qtaLam = isPacco ? calcolaQtaLamieriniBom(hVal, spessNastro, c.codice) : 1;
 
-    window.abilitaPulsantiCiclo = function (stato) {
+        var figHtml = "";
+        if (isPacco && nastro) {
+          figHtml =
+            '<tr>' +
+            '<td class="mono" style="text-align:left;padding-left:26px;">↳ ' + nastro.codice + '</td>' +
+            '<td class="mono" style="text-align:center;font-weight:700;">' + (qtaLam > 0 ? qtaLam : "1") + '</td>' +
+            '<td style="text-align:center;font-weight:700;">PZ</td>' +
+            '<td style="text-align:center;">SEMI</td>' +
+            '</tr>';
+        } else if (c.matPrimaCollegata) {
+          figHtml =
+            '<tr>' +
+            '<td class="mono" style="text-align:left;padding-left:26px;">↳ ' + c.matPrimaCollegata + '</td>' +
+            '<td class="mono" style="text-align:center;font-weight:700;">' + (c.qtaAggiuntivo || "1") + '</td>' +
+            '<td style="text-align:center;font-weight:700;">KG</td>' +
+            '<td style="text-align:center;">MP</td>' +
+            '</tr>';
+        } else if (nastro && c.codice !== nastro.codice) {
+          var pesoNetto = parseFloat(String(c.peso || "0").replace(",", ".")) || 0;
+          figHtml =
+            '<tr>' +
+            '<td class="mono" style="text-align:left;padding-left:26px;">↳ ' + nastro.codice + '</td>' +
+            '<td class="mono" style="text-align:center;font-weight:700;">' + (pesoNetto > 0 ? pesoNetto.toFixed(3) : "1") + '</td>' +
+            '<td style="text-align:center;font-weight:700;">KG</td>' +
+            '<td style="text-align:center;">MP</td>' +
+            '</tr>';
+        }
+
+        return (
+          '<tr style="background:' + (isAlt ? "#fffbeb" : "#f0fdf4") + ';font-weight:700;">' +
+          '<td colspan="4" style="text-align:left;color:' + (isAlt ? "#b45309" : "var(--primary)") + ';">' + (c.fase ? (c.fase + " - ") : "") + c.codice + ' - ' + c.descrizione + '</td>' +
+          '</tr>' + figHtml
+        );
+      }).join("");
+
+      return (
+        '<div class="bom-box ' + (isAlt ? "bom-box-alt" : "") + '">' +
+        '<div class="bom-head ' + (isAlt ? "bom-head-alt" : "") + '">' + titolo + '</div>' +
+        '<table class="tbl"><thead><tr>' +
+        '<th style="text-align:left;">Componente / Materia Prima</th>' +
+        '<th style="width:120px;">Quantità</th>' +
+        '<th style="width:70px;">UM</th>' +
+        '<th style="width:130px;">Tipo Legame</th>' +
+        '</tr></thead><tbody style="background:#fff;">' + rowsHtml + '</tbody></table></div>'
+      );
+    }
+
+    function aggiornaTendinaComponentiCicli() {
+      var sel = document.getElementById("selectComponenteCiclo");
+      sel.innerHTML = '<option value="">-- Seleziona un componente interno --</option>';
+      componentiProgetto.filter(function (c) { return !c.isObsoleto && !/^[NMBTL]/i.test(c.codice || ""); }).forEach(function (c) {
+        sel.innerHTML += '<option value="' + c.codice + '">' + c.codice + ' - ' + c.descrizione + '</option>';
+      });
+    }
+
+    function abilitaPulsantiCiclo(stato) {
       document.getElementById("btnAggiungiFase").disabled = !stato;
       document.getElementById("btnSalvaCiclo").disabled = !stato;
-    };
+    }
 
-    window.caricaCicloComponente = function () {
-      const cod = document.getElementById("selectComponenteCiclo").value;
-      const box = document.getElementById("containerCicli");
+    function caricaCicloComponente() {
+      var cod = document.getElementById("selectComponenteCiclo").value;
+      var box = document.getElementById("containerCicli");
       if (!cod) { abilitaPulsantiCiclo(false); return; }
       abilitaPulsantiCiclo(true);
       box.innerHTML = "";
-      const comp = componentiProgetto.find((c) => c.codice === cod);
+      var comp = componentiProgetto.find(function (c) { return c.codice === cod; });
       if (comp && Array.isArray(comp.cicli) && comp.cicli.length) {
-        comp.cicli.forEach((f) => aggiungiFase(f, comp));
+        comp.cicli.forEach(function (f) { aggiungiFase(f, comp); });
       } else {
         aggiungiFase(null, comp);
       }
-    };
+    }
 
-    window.aggiornaStatoPersone = function (inpTempo) {
-      const card = inpTempo.closest(".card-fase");
-      const inpPers = card?.querySelector(".inp-npers");
+    function aggiornaStatoPersone(inpTempo) {
+      var card = inpTempo.closest(".card-fase");
+      var inpPers = card && card.querySelector(".inp-npers");
       if (!inpPers) return;
-      const val = parseFloat(inpTempo.value) || 0;
+      var val = parseFloat(inpTempo.value) || 0;
       if (val > 0) {
         inpPers.disabled = false;
         if ((parseFloat(inpPers.value) || 0) === 0) inpPers.value = 1;
@@ -2467,84 +2445,70 @@
         inpPers.disabled = true;
         inpPers.value = 0;
       }
-    };
+    }
 
-    window.aggiungiFase = function (dati = null, compRef = null) {
-      const box = document.getElementById("containerCicli");
-      const nextNum = String((box.children.length + 1) * 10).padStart(4, "0");
-      const stDefault = compRef?.tuttiStampi?.[0] || "";
-      const repSel = dati?.reparto || "";
-      const cdlSel = dati?.cdl || "";
-      const umSel = dati?.um || "2";
-      const tUomoNum = parseFloat(dati?.tUomo || 0) || 0;
-      const nPersVal = tUomoNum > 0 ? (dati?.nUomini || "1") : "0";
+    function aggiungiFase(dati, compRef) {
+      var d = dati || {};
+      var box = document.getElementById("containerCicli");
+      var nextNum = ("000" + String((box.children.length + 1) * 10)).slice(-4);
+      var stDefault = (compRef && compRef.tuttiStampi && compRef.tuttiStampi[0]) || "";
+      var repSel = d.reparto || "";
+      var cdlSel = d.cdl || "";
+      var umSel = d.um || "2";
+      var tUomoNum = parseFloat(d.tUomo || 0) || 0;
+      var nPersVal = tUomoNum > 0 ? (d.nUomini || "1") : "0";
 
-      const cdlGroups = Object.entries(DATI_CICLI.cdl).map(([grp, list]) => `
-        <optgroup label="${grp}">
-          ${list.map((m) => {
-            const code = m.split("-")[0].trim();
-            return `<option value="${code}" ${cdlSel === code ? "selected" : ""}>${m}</option>`;
-          }).join("")}
-        </optgroup>
-      `).join("");
+      var cdlGroups = Object.keys(DATI_CICLI.cdl).map(function (grp) {
+        var opts = DATI_CICLI.cdl[grp].map(function (m) {
+          var code = m.split("-")[0].trim();
+          return '<option value="' + code + '" ' + (cdlSel === code ? "selected" : "") + '>' + m + '</option>';
+        }).join("");
+        return '<optgroup label="' + grp + '">' + opts + '</optgroup>';
+      }).join("");
 
-      const umOpts = DATI_CICLI.umTempi.map((u) => `<option value="${u.val}" ${umSel === u.val ? "selected" : ""}>${u.label}</option>`).join("");
-      const opOpts = DATI_CICLI.operazioni.map((o) => `<option value="${o}">${o}</option>`).join("");
+      var umOpts = DATI_CICLI.umTempi.map(function (u) {
+        return '<option value="' + u.val + '" ' + (umSel === u.val ? "selected" : "") + '>' + u.label + '</option>';
+      }).join("");
 
-      const card = document.createElement("div");
+      var opOpts = DATI_CICLI.operazioni.map(function (o) {
+        return '<option value="' + o + '">' + o + '</option>';
+      }).join("");
+
+      var card = document.createElement("div");
       card.className = "card-fase";
       card.style.cssText = "background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px;margin-bottom:12px;position:relative;";
-      card.innerHTML = `
-        <button type="button" onclick="this.parentElement.remove()" style="position:absolute;top:10px;right:10px;background:#fee2e2;color:#dc2626;border:none;border-radius:4px;padding:4px 8px;font-size:0.7rem;font-weight:700;cursor:pointer;">✕ Rimuovi</button>
-        <div class="grid-4" style="margin-bottom:10px;">
-          <div><label class="lbl">Tipo Ciclo</label><select class="inp inp-tipo"><option value="S" ${dati?.tipo!=="A"?"selected":""}>S - Standard</option><option value="A" ${dati?.tipo==="A"?"selected":""}>A - Alternativo</option></select></div>
-          <div><label class="lbl">Num. Fase</label><input type="text" class="inp mono inp-num-fase" style="text-align:center;font-weight:700;color:#1d4ed8;" value="${dati?.numFase || nextNum}" /></div>
-          <div style="grid-column: span 2;">
-            <label class="lbl">Descrizione Operazione</label>
-            <div style="display:flex;gap:6px;">
-              <select class="inp inp-desc-sel" style="max-width:170px;" onchange="this.nextElementSibling.value=this.value"><option value="">Base...</option>${opOpts}</select>
-              <input type="text" class="inp inp-desc-txt" value="${dati?.descrizione || ""}" placeholder="Operazione..." />
-            </div>
-          </div>
-        </div>
-        <div class="grid-3" style="margin-bottom:10px;">
-          <div>
-            <label class="lbl">Reparto</label>
-            <select class="inp inp-reparto">
-              <option value="">-- Reparto --</option>
-              <option value="IMP3" ${repSel==="IMP3"?"selected":""}>IMP3</option>
-              <option value="TRA3" ${repSel==="TRA3"?"selected":""}>TRA3</option>
-              <option value="PNZ3" ${repSel==="PNZ3"?"selected":""}>PNZ3</option>
-              <option value="EXT" ${repSel==="EXT"?"selected":""}>EXT (Esterno)</option>
-              <option value="PREF" ${repSel==="PREF"?"selected":""}>PREF (Pressofusione)</option>
-              <option value="ALBE" ${repSel==="ALBE"?"selected":""}>ALBE (Alberatura)</option>
-              <option value="IMPA" ${repSel==="IMPA"?"selected":""}>IMPA (Impaccaggio)</option>
-            </select>
-          </div>
-          <div><label class="lbl">Centro di Lavoro (CDL)</label><select class="inp inp-cdl"><option value="">-- Seleziona CDL --</option>${cdlGroups}</select></div>
-          <div><label class="lbl">UM Tempi</label><select class="inp inp-um">${umOpts}</select></div>
-        </div>
-        <div class="grid-5" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:10px;margin-bottom:10px;">
-          <div><label class="lbl" style="color:#c2410c;">T. Attr. (Set)</label><input type="number" step="0.01" class="inp mono inp-tattr" style="text-align:center;" value="${dati?.tAttr || "0"}" /></div>
-          <div><label class="lbl" style="color:#c2410c;">N° Attr.</label><input type="number" min="0" class="inp mono inp-nattr" style="text-align:center;" value="${dati?.nAttr || "1"}" /></div>
-          <div><label class="lbl" style="color:#1d4ed8;">T. Macchina</label><input type="number" step="0.01" class="inp mono inp-tmacch" style="text-align:center;" value="${dati?.tMacch || "0"}" /></div>
-          <div><label class="lbl" style="color:#047857;">T. Manodopera</label><input type="number" step="0.01" class="inp mono inp-tuomo" style="text-align:center;" value="${dati?.tUomo || "0"}" oninput="aggiornaStatoPersone(this)" /></div>
-          <div><label class="lbl" style="color:#047857;">N° Persone</label><input type="number" min="0" class="inp mono inp-npers" style="text-align:center;" value="${nPersVal}" ${tUomoNum > 0 ? "" : "disabled"} /></div>
-        </div>
-        <div class="grid-2">
-          <div><label class="lbl">Stampo Base</label><input type="text" class="inp mono inp-st1" style="font-weight:700;text-transform:uppercase;" value="${dati?.stampo1 || stDefault}" /></div>
-          <div><label class="lbl">Stampo Alternativo</label><input type="text" class="inp mono inp-st2" style="text-transform:uppercase;" value="${dati?.stampo2 || ""}" /></div>
-        </div>
-      `;
+      card.innerHTML =
+        '<button type="button" onclick="this.parentElement.remove()" style="position:absolute;top:10px;right:10px;background:#fee2e2;color:#dc2626;border:none;border-radius:4px;padding:4px 8px;font-size:0.7rem;font-weight:700;cursor:pointer;">✕ Rimuovi</button>' +
+        '<div class="grid-4" style="margin-bottom:10px;">' +
+        '<div><label class="lbl">Tipo Ciclo</label><select class="inp inp-tipo"><option value="S" ' + (d.tipo !== "A" ? "selected" : "") + '>S - Standard</option><option value="A" ' + (d.tipo === "A" ? "selected" : "") + '>A - Alternativo</option></select></div>' +
+        '<div><label class="lbl">Num. Fase</label><input type="text" class="inp mono inp-num-fase" style="text-align:center;font-weight:700;color:#1d4ed8;" value="' + (d.numFase || nextNum) + '" /></div>' +
+        '<div style="grid-column: span 2;"><label class="lbl">Descrizione Operazione</label><div style="display:flex;gap:6px;"><select class="inp inp-desc-sel" style="max-width:170px;" onchange="this.nextElementSibling.value=this.value"><option value="">Base...</option>' + opOpts + '</select><input type="text" class="inp inp-desc-txt" value="' + (d.descrizione || "") + '" placeholder="Operazione..." /></div></div>' +
+        '</div>' +
+        '<div class="grid-3" style="margin-bottom:10px;">' +
+        '<div><label class="lbl">Reparto</label><select class="inp inp-reparto"><option value="">-- Reparto --</option><option value="IMP3" ' + (repSel === "IMP3" ? "selected" : "") + '>IMP3</option><option value="TRA3" ' + (repSel === "TRA3" ? "selected" : "") + '>TRA3</option><option value="PNZ3" ' + (repSel === "PNZ3" ? "selected" : "") + '>PNZ3</option><option value="EXT" ' + (repSel === "EXT" ? "selected" : "") + '>EXT (Esterno)</option><option value="PREF" ' + (repSel === "PREF" ? "selected" : "") + '>PREF (Pressofusione)</option><option value="ALBE" ' + (repSel === "ALBE" ? "selected" : "") + '>ALBE (Alberatura)</option><option value="IMPA" ' + (repSel === "IMPA" ? "selected" : "") + '>IMPA (Impaccaggio)</option></select></div>' +
+        '<div><label class="lbl">Centro di Lavoro (CDL)</label><select class="inp inp-cdl"><option value="">-- Seleziona CDL --</option>' + cdlGroups + '</select></div>' +
+        '<div><label class="lbl">UM Tempi</label><select class="inp inp-um">' + umOpts + '</select></div>' +
+        '</div>' +
+        '<div class="grid-5" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:10px;margin-bottom:10px;">' +
+        '<div><label class="lbl" style="color:#c2410c;">T. Attr. (Set)</label><input type="number" step="0.01" class="inp mono inp-tattr" style="text-align:center;" value="' + (d.tAttr || "0") + '" /></div>' +
+        '<div><label class="lbl" style="color:#c2410c;">N° Attr.</label><input type="number" min="0" class="inp mono inp-nattr" style="text-align:center;" value="' + (d.nAttr || "1") + '" /></div>' +
+        '<div><label class="lbl" style="color:#1d4ed8;">T. Macchina</label><input type="number" step="0.01" class="inp mono inp-tmacch" style="text-align:center;" value="' + (d.tMacch || "0") + '" /></div>' +
+        '<div><label class="lbl" style="color:#047857;">T. Manodopera</label><input type="number" step="0.01" class="inp mono inp-tuomo" style="text-align:center;" value="' + (d.tUomo || "0") + '" oninput="aggiornaStatoPersone(this)" /></div>' +
+        '<div><label class="lbl" style="color:#047857;">N° Persone</label><input type="number" min="0" class="inp mono inp-npers" style="text-align:center;" value="' + nPersVal + '" ' + (tUomoNum > 0 ? "" : "disabled") + ' /></div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+        '<div><label class="lbl">Stampo Base</label><input type="text" class="inp mono inp-st1" style="font-weight:700;text-transform:uppercase;" value="' + (d.stampo1 || stDefault) + '" /></div>' +
+        '<div><label class="lbl">Stampo Alternativo</label><input type="text" class="inp mono inp-st2" style="text-transform:uppercase;" value="' + (d.stampo2 || "") + '" /></div>' +
+        '</div>';
       box.appendChild(card);
-    };
+    }
 
-    window.salvaCicloComponente = function () {
-      const cod = document.getElementById("selectComponenteCiclo").value;
-      const idx = componentiProgetto.findIndex((c) => c.codice === cod);
+    function salvaCicloComponente() {
+      var cod = document.getElementById("selectComponenteCiclo").value;
+      var idx = componentiProgetto.findIndex(function (c) { return c.codice === cod; });
       if (idx < 0) return;
-      const fasi = [];
-      document.querySelectorAll("#containerCicli .card-fase").forEach((card) => {
+      var fasi = [];
+      document.querySelectorAll("#containerCicli .card-fase").forEach(function (card) {
         fasi.push({
           tipo: card.querySelector(".inp-tipo").value,
           numFase: card.querySelector(".inp-num-fase").value,
@@ -2562,118 +2526,117 @@
         });
       });
       componentiProgetto[idx].cicli = fasi;
-      showToast(`Ciclo salvato per ${cod}`);
-    };
+      showToast("Ciclo salvato per " + cod);
+    }
 
-    window.renderizzaRiepilogoCicli = function () {
-      const box = document.getElementById("containerRiepilogoCicli");
-      const conCicli = componentiProgetto.filter((c) => !c.isObsoleto && Array.isArray(c.cicli) && c.cicli.length > 0);
+    function renderizzaRiepilogoCicli() {
+      var box = document.getElementById("containerRiepilogoCicli");
+      var conCicli = componentiProgetto.filter(function (c) { return !c.isObsoleto && Array.isArray(c.cicli) && c.cicli.length > 0; });
       if (!conCicli.length) {
-        box.innerHTML = `<div style="padding:28px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;color:#64748b;">Nessun ciclo di lavorazione configurato in questo progetto.</div>`;
+        box.innerHTML = '<div style="padding:28px;text-align:center;background:#f8fafc;border:2px dashed #e2e8f0;border-radius:8px;color:#64748b;">Nessun ciclo di lavorazione configurato in questo progetto.</div>';
         return;
       }
-      box.innerHTML = conCicli.map((c) => `
-        <div style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;">
-          <div style="font-weight:800;font-size:0.84rem;color:#1e3a8a;margin-bottom:8px;">⚙ ${c.codice} - ${c.descrizione}</div>
-          ${c.cicli.map((f) => `<div class="mono" style="font-size:0.76rem;padding:4px 0;border-top:1px solid #f1f5f9;">Fase ${f.numFase} [${f.tipo}] • ${f.descrizione} • Rep: ${f.reparto || "-"} • CDL: ${f.cdl || "-"} • T.Attr: ${f.tAttr || 0} • T.Macch: ${f.tMacch || 0} • T.Uomo: ${f.tUomo || 0} (x${f.nUomini || 0})</div>`).join("")}
-        </div>
-      `).join("");
-    };
+      box.innerHTML = conCicli.map(function (c) {
+        var righe = c.cicli.map(function (f) {
+          return '<div class="mono" style="font-size:0.76rem;padding:4px 0;border-top:1px solid #f1f5f9;">Fase ' + f.numFase + ' [' + f.tipo + '] • ' + f.descrizione + ' • Rep: ' + (f.reparto || "-") + ' • CDL: ' + (f.cdl || "-") + ' • T.Attr: ' + (f.tAttr || 0) + ' • T.Macch: ' + (f.tMacch || 0) + ' • T.Uomo: ' + (f.tUomo || 0) + ' (x' + (f.nUomini || 0) + ')</div>';
+        }).join("");
+        return '<div style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;"><div style="font-weight:800;font-size:0.84rem;color:#1e3a8a;margin-bottom:8px;">⚙ ' + c.codice + ' - ' + c.descrizione + '</div>' + righe + '</div>';
+      }).join("");
+    }
 
-    window.aggiornaTendinaVendita = function () {
-      const box = document.getElementById("containerMappaturaPadri");
-      const attivi = componentiProgetto.filter((c) => !c.isObsoleto);
+    function aggiornaTendinaVendita() {
+      var box = document.getElementById("containerMappaturaPadri");
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
       if (!attivi.length) { box.innerHTML = '<div style="color:#64748b;font-style:italic;">Nessun componente presente.</div>'; return; }
-      box.innerHTML = attivi.map((c) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #a7f3d0;border-radius:6px;padding:8px 12px;margin-bottom:6px;">
-          <span class="mono" style="font-size:0.78rem;font-weight:700;">⚙ ${c.codice} (${c.descrizione})</span>
-          <select class="inp mappatura-padre-select" data-figlio="${c.codice}" style="max-width:300px;font-size:0.76rem;">
-            <option value="ROOT">⭐ NESSUN PADRE (È Radice)</option>
-            ${attivi.filter((p) => p.codice !== c.codice).map((p) => `<option value="${p.codice}">↳ Sotto: ${p.codice}</option>`).join("")}
-          </select>
-        </div>
-      `).join("");
-    };
+      box.innerHTML = attivi.map(function (c) {
+        var opts = attivi.filter(function (p) { return p.codice !== c.codice; }).map(function (p) {
+          return '<option value="' + p.codice + '">↳ Sotto: ' + p.codice + '</option>';
+        }).join("");
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #a7f3d0;border-radius:6px;padding:8px 12px;margin-bottom:6px;"><span class="mono" style="font-size:0.78rem;font-weight:700;">⚙ ' + c.codice + ' (' + c.descrizione + ')</span><select class="inp mappatura-padre-select" data-figlio="' + c.codice + '" style="max-width:300px;font-size:0.76rem;"><option value="ROOT">⭐ NESSUN PADRE (È Radice)</option>' + opts + '</select></div>';
+      }).join("");
+    }
 
-    window.renderizzaCommesseERDA = function () {
-      const tbody = document.getElementById("tabellaCommesseRDA");
-      const setCod = new Set();
-      componentiProgetto.filter((c) => !c.isObsoleto).forEach((c) => {
-        (c.tuttiStampi || []).forEach((s) => { if (s) setCod.add(s.toUpperCase()); });
-        if (c.stampo1) setCod.add(c.stampo1.toUpperCase());
-        if (c.stampo2) setCod.add(c.stampo2.toUpperCase());
+    function renderizzaCommesseERDA() {
+      var tbody = document.getElementById("tabellaCommesseRDA");
+      var setCod = {};
+      componentiProgetto.filter(function (c) { return !c.isObsoleto; }).forEach(function (c) {
+        (c.tuttiStampi || []).forEach(function (s) { if (s) setCod[s.toUpperCase()] = true; });
+        if (c.stampo1) setCod[c.stampo1.toUpperCase()] = true;
+        if (c.stampo2) setCod[c.stampo2.toUpperCase()] = true;
       });
-      Object.keys(attrezzatureProgetto).forEach((k) => setCod.add(k.toUpperCase()));
+      Object.keys(attrezzatureProgetto).forEach(function (k) { setCod[k.toUpperCase()] = true; });
 
-      if (!setCod.size) {
+      var keys = Object.keys(setCod);
+      if (!keys.length) {
         tbody.innerHTML = '<tr><td colspan="5" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessuna attrezzatura rilevata nel progetto.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = Array.from(setCod).map((cod) => {
-        const d = attrezzatureProgetto[cod] || {};
-        return `
-          <tr class="riga-attrezzatura">
-            <td><input type="text" class="inp mono attr-codice" style="font-weight:700;color:var(--primary);" value="${cod}" /></td>
-            <td><input type="text" class="inp attr-desc" value="${d.descrizione || ""}" placeholder="Descrizione..." /></td>
-            <td><input type="text" class="inp mono attr-commessa" value="${d.commessa || ""}" placeholder="es. ES1983A.00" /></td>
-            <td><input type="text" class="inp mono attr-rda" style="text-align:center;" value="${d.rda || ""}" placeholder="Nr. RDA" /></td>
-            <td><input type="text" class="inp attr-costruttore" value="${d.costruttore || ""}" placeholder="Costruttore..." /></td>
-          </tr>
-        `;
+      tbody.innerHTML = keys.map(function (cod) {
+        var d = attrezzatureProgetto[cod] || {};
+        return (
+          '<tr class="riga-attrezzatura">' +
+          '<td><input type="text" class="inp mono attr-codice" style="font-weight:700;color:var(--primary);" value="' + cod + '" /></td>' +
+          '<td><input type="text" class="inp attr-desc" value="' + (d.descrizione || "") + '" placeholder="Descrizione..." /></td>' +
+          '<td><input type="text" class="inp mono attr-commessa" value="' + (d.commessa || "") + '" placeholder="es. ES1983A.00" /></td>' +
+          '<td><input type="text" class="inp mono attr-rda" style="text-align:center;" value="' + (d.rda || "") + '" placeholder="Nr. RDA" /></td>' +
+          '<td><input type="text" class="inp attr-costruttore" value="' + (d.costruttore || "") + '" placeholder="Costruttore..." /></td>' +
+          '</tr>'
+        );
       }).join("");
-    };
+    }
 
-    window.aggiungiRigaAttrezzaturaManuale = function () {
-      const tbody = document.getElementById("tabellaCommesseRDA");
+    function aggiungiRigaAttrezzaturaManuale() {
+      var tbody = document.getElementById("tabellaCommesseRDA");
       if (tbody.querySelectorAll(".riga-attrezzatura").length === 0) tbody.innerHTML = "";
-      const tr = document.createElement("tr");
+      var tr = document.createElement("tr");
       tr.className = "riga-attrezzatura";
-      tr.innerHTML = `
-        <td><input type="text" class="inp mono attr-codice" style="font-weight:700;color:var(--primary);" placeholder="Codice attrezzatura" /></td>
-        <td><input type="text" class="inp attr-desc" placeholder="Descrizione..." /></td>
-        <td><input type="text" class="inp mono attr-commessa" placeholder="es. ES1983A.00" /></td>
-        <td><input type="text" class="inp mono attr-rda" style="text-align:center;" placeholder="Nr. RDA" /></td>
-        <td><input type="text" class="inp attr-costruttore" placeholder="Costruttore..." /></td>
-      `;
+      tr.innerHTML =
+        '<td><input type="text" class="inp mono attr-codice" style="font-weight:700;color:var(--primary);" placeholder="Codice attrezzatura" /></td>' +
+        '<td><input type="text" class="inp attr-desc" placeholder="Descrizione..." /></td>' +
+        '<td><input type="text" class="inp mono attr-commessa" placeholder="es. ES1983A.00" /></td>' +
+        '<td><input type="text" class="inp mono attr-rda" style="text-align:center;" placeholder="Nr. RDA" /></td>' +
+        '<td><input type="text" class="inp attr-costruttore" placeholder="Costruttore..." /></td>';
       tbody.appendChild(tr);
-    };
+    }
 
     function leggiTabellaCommesseRDA() {
-      document.querySelectorAll("#tabellaCommesseRDA .riga-attrezzatura").forEach((tr) => {
-        const cod = (tr.querySelector(".attr-codice")?.value || "").trim().toUpperCase();
+      document.querySelectorAll("#tabellaCommesseRDA .riga-attrezzatura").forEach(function (tr) {
+        var cod = ((tr.querySelector(".attr-codice") && tr.querySelector(".attr-codice").value) || "").trim().toUpperCase();
         if (!cod) return;
         attrezzatureProgetto[cod] = {
           codice: cod,
-          descrizione: (tr.querySelector(".attr-desc")?.value || "").trim(),
-          commessa: (tr.querySelector(".attr-commessa")?.value || "").trim().toUpperCase(),
-          rda: (tr.querySelector(".attr-rda")?.value || "").trim(),
-          costruttore: (tr.querySelector(".attr-costruttore")?.value || "").trim()
+          descrizione: ((tr.querySelector(".attr-desc") && tr.querySelector(".attr-desc").value) || "").trim(),
+          commessa: ((tr.querySelector(".attr-commessa") && tr.querySelector(".attr-commessa").value) || "").trim().toUpperCase(),
+          rda: ((tr.querySelector(".attr-rda") && tr.querySelector(".attr-rda").value) || "").trim(),
+          costruttore: ((tr.querySelector(".attr-costruttore") && tr.querySelector(".attr-costruttore").value) || "").trim()
         };
       });
     }
 
-    window.salvaCommesseERDA = async function () {
+    async function salvaCommesseERDA() {
       leggiTabellaCommesseRDA();
       if (window.eseguiSalvataggioFirestore) {
         await window.eseguiSalvataggioFirestore();
       } else {
         showToast("Dati attrezzature aggiornati in memoria");
       }
-    };
+    }
 
-    window.eseguiSalvataggio = async function () {
+    async function eseguiSalvataggio() {
       leggiTabellaCommesseRDA();
       if (window.eseguiSalvataggioFirestore) {
         await window.eseguiSalvataggioFirestore();
       } else {
         showToast("Dati salvati in memoria locale");
       }
-    };
+    }
 
-    window.lanciaEsportazione = window.eseguiSalvataggio;
+    function lanciaEsportazione() {
+      return eseguiSalvataggio();
+    }
 
-    window.addEventListener("DOMContentLoaded", () => {
+    window.addEventListener("DOMContentLoaded", function () {
       document.getElementById("statusCaricamento").textContent = "● Pronto (Accedi per sync Firestore)";
     });
   </script>
