@@ -374,6 +374,7 @@
       </div>
       <div class="header-actions">
         <a href="hub.html" class="btn-hub-link">← Hub</a>
+        <button type="button" id="btnApriAppCicli" onclick="apriAppCicliEsterna()" class="btn btn-auth-pill" style="background:#059669;color:#ffffff;border:1px solid #34d399;">⚙ App Cicli</button>
         <div id="statusCaricamento" class="status-pill">
           <span>●</span> Caricamento configurazioni...
         </div>
@@ -702,6 +703,8 @@
 
             <div style="display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap;">
               <button type="button" onclick="aggiungiFase()" id="btnAggiungiFase" disabled class="btn btn-blue">+ Aggiungi Fase (0010, 0020...)</button>
+              <button type="button" onclick="apriAppCicliEsterna()" class="btn btn-slate">🔗 Apri in App Cicli</button>
+              <button type="button" onclick="impostaUrlAppCicli()" class="btn btn-light" title="Imposta URL App Cicli">⚙ URL Cicli</button>
               <button type="button" onclick="salvaCicloComponente()" id="btnSalvaCiclo" disabled class="btn btn-emerald" style="margin-left:auto;">💾 Salva Ciclo sul Componente</button>
             </div>
 
@@ -3173,6 +3176,57 @@
       } else {
         showToast("Dati salvati in memoria locale");
       }
+    }
+
+    var APP_CICLI_STORAGE_KEY = "euroslot_app_cicli_url";
+    var APP_CICLI_URL = (function () {
+      try {
+        return localStorage.getItem(APP_CICLI_STORAGE_KEY) || "cicli.html";
+      } catch (e) {
+        return "cicli.html";
+      }
+    })();
+
+    function impostaUrlAppCicli() {
+      var attuale = APP_CICLI_URL || "cicli.html";
+      var nuovo = prompt("Inserisci l'URL o il percorso dell'App Cicli:", attuale);
+      if (nuovo && nuovo.trim()) {
+        APP_CICLI_URL = nuovo.trim();
+        try { localStorage.setItem(APP_CICLI_STORAGE_KEY, APP_CICLI_URL); } catch (e) {}
+        showToast("URL App Cicli aggiornato: " + APP_CICLI_URL);
+      }
+    }
+
+    function apriAppCicliEsterna() {
+      var selCiclo = document.getElementById("selectComponenteCiclo");
+      var codInp = document.getElementById("codiceProdotto");
+      var codice = (selCiclo && selCiclo.value) || (codInp && codInp.value) || "";
+      var nomeProj = (document.getElementById("displayProgettoNome") && document.getElementById("displayProgettoNome").textContent) || "";
+      var cliente = (document.getElementById("displayProgettoCliente") && document.getElementById("displayProgettoCliente").textContent) || "";
+      var compSelezionato = componentiProgetto.find(function (c) { return c.codice === codice; }) || null;
+
+      try {
+        localStorage.setItem("euroslot_handoff_cicli", JSON.stringify({
+          codice: codice,
+          progetto: nomeProj !== "---" ? nomeProj : "",
+          cliente: cliente !== "---" ? cliente : "",
+          componente: compSelezionato,
+          componenti: componentiProgetto,
+          timestamp: new Date().toISOString()
+        }));
+      } catch (e) {}
+
+      var url = APP_CICLI_URL || "cicli.html";
+      var params = [];
+      if (codice) params.push("codice=" + encodeURIComponent(codice));
+      if (nomeProj && nomeProj !== "---") params.push("progetto=" + encodeURIComponent(nomeProj));
+      if (cliente && cliente !== "---") params.push("cliente=" + encodeURIComponent(cliente));
+      if (params.length > 0) {
+        url += (url.indexOf("?") >= 0 ? "&" : "?") + params.join("&");
+      }
+
+      window.open(url, "_blank", "noopener,noreferrer");
+      showToast("Apertura App Cicli" + (codice ? (" per " + codice) : ""));
     }
 
     function lanciaEsportazione() {
