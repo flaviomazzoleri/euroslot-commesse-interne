@@ -2,19 +2,20 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <title>Importazione Cicli su Firestore</title>
+  <title>Migrazione Dati → Firestore</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 40px auto; padding: 20px; background: #f8fafc; }
+    body { font-family: system-ui, sans-serif; max-width: 540px; margin: 40px auto; padding: 20px; background: #f8fafc; }
     .card { background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
     button { background: #1e293b; color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
+    select, input[type="file"] { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; box-sizing: border-box; margin-top: 6px; }
     .step { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
-    #log { margin-top: 16px; font-size: 14px; color: #0f172a; white-space: pre-line; }
+    #log { margin-top: 16px; font-size: 14px; color: #0f172a; white-space: pre-line; line-height: 1.5; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>Migrazione Cicli → Firestore</h2>
+    <h2>Migrazione Tabelle → Firestore</h2>
 
     <div class="step">
       <strong>1. Autenticazione</strong><br><br>
@@ -23,9 +24,16 @@
     </div>
 
     <div class="step" style="border:none; margin-bottom:0; padding-bottom:0;">
-      <strong>2. Carica cicli_export.json</strong><br><br>
+      <strong>2. Seleziona destinazione e file JSON</strong><br><br>
+      <label for="collezioneTarget" style="font-size: 13px; font-weight: 600;">Collezione Firestore:</label>
+      <select id="collezioneTarget">
+        <option value="centri_lavoro">centri_lavoro (centri_lavoro_export.json)</option>
+        <option value="fornitori">fornitori (fornitori_export.json)</option>
+        <option value="storico_cicli">storico_cicli (storico_export.json)</option>
+      </select><br><br>
+
       <input type="file" id="fileInput" accept=".json"><br><br>
-      <button id="btnImport" disabled>Importa 178 Cicli su Firestore</button>
+      <button id="btnImport" disabled>Importa su Firestore</button>
     </div>
 
     <div id="log"></div>
@@ -34,7 +42,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, writeBatch, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, writeBatch, doc, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCM-i7WET7aV9jR0zxTl6oZLZELK5K7ZHs",
@@ -67,25 +75,35 @@
 
     btnImport.onclick = async () => {
       const file = document.getElementById("fileInput").files[0];
-      if (!file) return alert("Seleziona prima il file cicli_export.json");
+      const target = document.getElementById("collezioneTarget").value;
+      if (!file) return alert("Seleziona prima un file JSON");
 
       try {
         btnImport.disabled = true;
-        log.textContent = "⏳ Lettura file e scrittura batch su Firestore...";
+        log.textContent = `⏳ Caricamento in "${target}"...`;
 
-        const cicli = JSON.parse(await file.text());
-        const batch = writeBatch(db);
+        const records = JSON.parse(await file.text());
+        const CHUNK_SIZE = 450;
 
-        cicli.forEach(ciclo => {
-          const { id, ...datiDocumento } = ciclo;
-          batch.set(doc(db, "cicli", id), datiDocumento);
-        });
+        for (let i = 0; i < records.length; i += CHUNK_SIZE) {
+          const chunk = records.slice(i, i + CHUNK_SIZE);
+          const batch = writeBatch(db);
 
-        await batch.commit();
-        log.textContent = `✅ Migrazione completata! Caricati ${cicli.length} documenti nella collezione "cicli".`;
+          chunk.forEach(item => {
+            const { id, ...dati } = item;
+            const ref = id ? doc(db, target, String(id)) : doc(collection(db, target));
+            batch.set(ref, dati);
+          });
+
+          await batch.commit();
+        }
+
+        log.textContent += `\n✅ Importati ${records.length} record in "${target}".`;
+        document.getElementById("fileInput").value = "";
+        btnImport.disabled = false;
       } catch (e) {
         console.error(e);
-        log.textContent = "❌ Errore importazione: " + e.message;
+        log.textContent += `\n❌ Errore (${target}): ` + e.message;
         btnImport.disabled = false;
       }
     };
