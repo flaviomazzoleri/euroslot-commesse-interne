@@ -3314,11 +3314,10 @@
         csvLines.push(row.join(";"));
       });
 
-      var blob = new Blob(["﻿" + csvLines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      var blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
-      var nomeP = (righe[0] && righe[0].progetto || "report_progetto").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      var nomeP = ((righe[0] && righe[0].progetto) || "report_progetto").replace(/[^a-zA-Z0-9_-]+/g, "_");
       a.href = url;
       a.download = nomeP + "_report_industrializzazione.csv";
       document.body.appendChild(a);
