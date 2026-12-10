@@ -94,6 +94,29 @@
       gap: 12px;
     }
 
+    .btn-back-hub {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      text-decoration: none;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      flex-shrink: 0;
+    }
+    .btn-back-hub:hover {
+      background: #ffffff;
+      color: var(--egla-teal-dark);
+      border-color: #ffffff;
+    }
+
     .brand-divider {
       width: 1px;
       height: 26px;
@@ -667,6 +690,8 @@
   <!-- Testata Istituzionale EGLA + Titolo DATABASE CICLI -->
   <div class="app-header">
     <div class="header-left">
+      <a href="hub.html" class="btn-back-hub" title="Torna all'Hub Gestionale">🏠 Hub</a>
+      <div class="brand-divider"></div>
       <svg width="34" height="34" viewBox="0 0 100 100" style="flex-shrink: 0;">
         <circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-width="8"/>
         <circle cx="50" cy="50" r="32" fill="none" stroke="#ffffff" stroke-width="7" stroke-dasharray="3.2 3.3"/>
