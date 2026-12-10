@@ -2992,16 +2992,111 @@
       }).join("");
     }
 
+    function calcolaPadreSuggerito(comp, attivi) {
+      if (!comp || !comp.codice) return "ROOT";
+      if (comp.isAggiuntivo && comp.padreLogico) {
+        var existsPadre = attivi.some(function (p) { return p.codice === comp.padreLogico; });
+        if (existsPadre) return comp.padreLogico;
+      }
+
+      var paccoConTestata = attivi.find(function (p) { return p.testataCollegata === comp.codice; });
+      if (paccoConTestata) return paccoConTestata.codice;
+
+      var isCL = function (cod) { return /^[LBFGPIH]/i.test(cod || ""); };
+      var getFam = function (c) {
+        var codUp = (c.codice || "").toUpperCase();
+        var descUp = (c.descrizione || "").toUpperCase();
+        if (/^[SUIF]/.test(codUp) || (/^[ZX]/.test(codUp) && descUp.indexOf("ST") >= 0)) return "ST";
+        if (/^[RG]/.test(codUp) || c.isDiscoRT || (/^[ZX]/.test(codUp) && descUp.indexOf("RT") >= 0)) return "RT";
+        return "CM";
+      };
+
+      var miaFase = parseInt(comp.fase, 10);
+      var isCompCL = isCL(comp.codice);
+      var miaFam = getFam(comp);
+
+      if (!isNaN(miaFase)) {
+        var candidatiSuperiori = attivi.filter(function (p) {
+          if (p.codice === comp.codice || p.isAggiuntivo) return false;
+          if (isCL(p.codice) !== isCompCL) return false;
+          var suaFase = parseInt(p.fase, 10);
+          if (isNaN(suaFase) || suaFase <= miaFase) return false;
+          var suaFam = getFam(p);
+          if (miaFam === "ST" && suaFam === "RT") return false;
+          if (miaFam === "RT" && suaFam === "ST") return false;
+          if ((miaFam === "ST" || miaFam === "RT") && suaFam === "CM") return false;
+          if (comp.codice.length >= 10 && p.codice.length >= 10 && !comp.isAlternativa && !p.isAlternativa) {
+            if (comp.codice.slice(-4) !== p.codice.slice(-4)) return false;
+          }
+          if ((comp.descrizione || "").toLowerCase().indexOf("pacco") >= 0 && (p.descrizione || "").toLowerCase().indexOf("pacco") >= 0) {
+            var hMia = (((comp.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) || [])[1] || comp.codice.substring(8, 11)).replace(",", ".");
+            var hSua = (((p.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) || [])[1] || p.codice.substring(8, 11)).replace(",", ".");
+            if (hMia !== hSua) return false;
+          }
+          return true;
+        });
+
+        if (candidatiSuperiori.length > 0) {
+          candidatiSuperiori.sort(function (a, b) {
+            var diffFase = (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0);
+            if (diffFase !== 0) return diffFase;
+            var matchA = (comp.codice.length >= 7 && a.codice.substring(1, 7) === comp.codice.substring(1, 7)) ? 1 : 0;
+            var matchB = (comp.codice.length >= 7 && b.codice.substring(1, 7) === comp.codice.substring(1, 7)) ? 1 : 0;
+            return matchB - matchA;
+          });
+          return candidatiSuperiori[0].codice;
+        }
+      }
+
+      // Se è un Nastro o Foglio (N/L/M/B) e non ha padre superiore, è una radice di materia prima
+      if (/^[NMBTL]/i.test(comp.codice || "")) {
+        return "ROOT";
+      }
+
+      // Se è un Disco o Lamierino senza fase superiore, cerca un pacco della stessa famiglia
+      var paccoStessaFam = attivi.find(function (p) {
+        return p.codice !== comp.codice && (p.descrizione || "").toLowerCase().indexOf("pacco") >= 0 && getFam(p) === miaFam && isCL(p.codice) === isCompCL;
+      });
+      if (paccoStessaFam) return paccoStessaFam.codice;
+
+      var nastroRif = attivi.find(function (p) { return /^[NMBTL]/i.test(p.codice || "") && isCL(p.codice) === isCompCL; });
+      if (nastroRif && nastroRif.codice !== comp.codice) return nastroRif.codice;
+
+      return "ROOT";
+    }
+
     function aggiornaTendinaVendita() {
       var box = document.getElementById("containerMappaturaPadri");
       var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
-      if (!attivi.length) { box.innerHTML = '<div style="color:#64748b;font-style:italic;">Nessun componente presente.</div>'; return; }
+      if (!attivi.length) {
+        box.innerHTML = '<div style="color:#64748b;font-style:italic;">Nessun componente presente.</div>';
+        return;
+      }
+
       box.innerHTML = attivi.map(function (c) {
+        var padreScelto = c.padreAssegnato || calcolaPadreSuggerito(c, attivi);
         var opts = attivi.filter(function (p) { return p.codice !== c.codice; }).map(function (p) {
-          return '<option value="' + p.codice + '">↳ Sotto: ' + p.codice + '</option>';
+          var isSel = padreScelto === p.codice ? "selected" : "";
+          return '<option value="' + p.codice + '" ' + isSel + '>↳ Sotto: ' + p.codice + ' (' + p.descrizione + ')</option>';
         }).join("");
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #a7f3d0;border-radius:6px;padding:8px 12px;margin-bottom:6px;"><span class="mono" style="font-size:0.78rem;font-weight:700;">⚙ ' + c.codice + ' (' + c.descrizione + ')</span><select class="inp mappatura-padre-select" data-figlio="' + c.codice + '" style="max-width:300px;font-size:0.76rem;"><option value="ROOT">⭐ NESSUN PADRE (È Radice)</option>' + opts + '</select></div>';
+
+        return (
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #a7f3d0;border-radius:6px;padding:8px 12px;margin-bottom:6px;">' +
+          '<span class="mono" style="font-size:0.78rem;font-weight:700;">' + (c.fase ? ('<span style="color:#1d4ed8;margin-right:6px;">' + c.fase + '</span>') : '') + '⚙ ' + c.codice + ' (' + c.descrizione + ')</span>' +
+          '<select class="inp mappatura-padre-select" data-figlio="' + c.codice + '" style="max-width:360px;font-size:0.76rem;font-weight:600;" onchange="aggiornaPadreSingolo(this)">' +
+          '<option value="ROOT" ' + (padreScelto === "ROOT" ? "selected" : "") + '>⭐ NESSUN PADRE (È Radice)</option>' +
+          opts +
+          '</select>' +
+          '</div>'
+        );
       }).join("");
+    }
+
+    function aggiornaPadreSingolo(selEl) {
+      var codFiglio = selEl && selEl.getAttribute("data-figlio");
+      if (!codFiglio) return;
+      var comp = componentiProgetto.find(function (c) { return c.codice === codFiglio; });
+      if (comp) comp.padreAssegnato = selEl.value;
     }
 
     function renderizzaCommesseERDA() {
@@ -3185,6 +3280,11 @@
       };
       batch.set(doc(db, "progetti_industrializzazione", projId), projDoc, { merge: true });
 
+      componentiProgetto.forEach((c) => {
+        if (c && c.codice && mappaPadri[c.codice]) {
+          c.padreAssegnato = mappaPadri[c.codice];
+        }
+      });
       componentiProgetto.filter((c) => !c.isObsoleto).forEach((c) => {
         if (!c.codice) return;
         const pid = cleanDocId(c.codice);
