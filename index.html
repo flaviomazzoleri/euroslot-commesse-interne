@@ -75,6 +75,41 @@
       gap: 10px;
     }
 
+    .btn-back-hub {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #EEF6F5;
+      border: 1px solid var(--egla-verde-1);
+      color: var(--egla-verde-2);
+      text-decoration: none;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-back-hub:hover {
+      background: var(--egla-verde-2);
+      color: #fff;
+      border-color: var(--egla-verde-2);
+    }
+
+    .loading-box {
+      padding: 20px;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--egla-verde-2);
+      background: #F4FAF9;
+      border: 1px dashed var(--egla-verde-1);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
     .brand-mark {
       background: var(--egla-verde-2);
       color: #fff;
@@ -474,6 +509,7 @@
   <header>
     <div class="page-shell header-inner">
       <div class="brand">
+        <a href="hub.html" class="btn-back-hub" title="Torna all'Hub Gestionale">🏠 Hub</a>
         <div class="brand-mark">EUROSLOT</div>
         <div class="brand-title">
           <h1>Commesse Interne · Gestione Tecnica</h1>
@@ -549,6 +585,7 @@
     <aside class="card">
       <div class="card-header">
         <h2>Elenco Commesse</h2>
+        <span id="commesseCount" class="small-note"></span>
       </div>
       <input id="searchCommesse" class="search-box" type="text" placeholder="Cerca commessa o cliente..." />
       <div id="commesseList" class="commesse-list"></div>
@@ -732,6 +769,7 @@
           progetto: "Segm. 521x785 4C",
           descrizione: "STB Segmento 521x785 4C (un colpo due segmenti)",
           autore: "Operatore Tecnico",
+          _vociLoaded: true,
           voci: [
             {
               voce: "A",
@@ -840,18 +878,24 @@
       list.innerHTML = "";
 
       const filtered = commesseStore
-  .filter((c) => {
-    if (!q) return true;
-    const hay = `${c.codiceCommessa || ""} ${c.cliente || ""}`.toLowerCase();
-    return hay.includes(q);
-  })
-  .sort(compareCommessaCodeAsc);
+        .filter((c) => {
+          if (!q) return true;
+          const hay = `${c.codiceCommessa || ""} ${c.cliente || ""} ${c.progetto || ""}`.toLowerCase();
+          return hay.includes(q);
+        })
+        .sort(compareCommessaCodeAsc);
+
+      const countEl = $("commesseCount");
+      if (countEl) {
+        countEl.textContent = `${filtered.length}/${commesseStore.length}`;
+      }
 
       if (!filtered.length) {
         list.innerHTML = `<div class="small-note">Nessuna commessa trovata.</div>`;
         return;
       }
 
+      const frag = document.createDocumentFragment();
       for (const c of filtered) {
         const div = document.createElement("div");
         div.className = `commessa-item ${c.id === activeCommessaId ? "active" : ""}`;
@@ -861,14 +905,70 @@
           ${clienteText ? `<div class="commessa-meta">${clienteText}</div>` : ""}
         `;
         div.addEventListener("click", () => {
-          activeCommessaId = c.id;
-          const firstVoce = (c.voci && c.voci[0]) ? c.voci[0].voce : "A";
-          selectedVoce = firstVoce;
-          const firstRiga = (c.voci && c.voci[0] && c.voci[0].righe && c.voci[0].righe[0]) ? c.voci[0].righe[0].id : null;
-          selectedRigaId = firstRiga;
-          renderAll();
+          selectCommessa(c);
         });
-        list.appendChild(div);
+        frag.appendChild(div);
+      }
+      list.appendChild(frag);
+    }
+
+    async function loadVociForCommessa(commessa) {
+      if (!commessa || commessa._vociLoaded || !useFirestore || !currentUser) return;
+      if (commessa._loadingPromise) {
+        await commessa._loadingPromise;
+        return;
+      }
+
+      commessa._loadingPromise = (async () => {
+        const vociSnap = await getDocs(collection(dbInstance, "commesse", commessa.id, "voci"));
+        const voci = await Promise.all(
+          vociSnap.docs.map(async (vDoc) => {
+            const vData = vDoc.data();
+            const righeSnap = await getDocs(
+              collection(dbInstance, "commesse", commessa.id, "voci", vDoc.id, "righe")
+            );
+            const righe = righeSnap.docs
+              .map((rDoc) => ({ id: rDoc.id, ...rDoc.data() }))
+              .sort((a, b) => Number(a.riga) - Number(b.riga));
+            return {
+              voce: vData.voce || vDoc.id,
+              ordine: vData.ordine || 1,
+              descrizione: vData.descrizione || "",
+              righe
+            };
+          })
+        );
+        voci.sort((a, b) => (a.voce || "").localeCompare(b.voce || ""));
+        commessa.voci = voci;
+        commessa._vociLoaded = true;
+      })();
+
+      try {
+        await commessa._loadingPromise;
+      } finally {
+        delete commessa._loadingPromise;
+      }
+    }
+
+    async function selectCommessa(c) {
+      if (!c) return;
+      activeCommessaId = c.id;
+      selectedVoce = (c.voci && c.voci[0]) ? c.voci[0].voce : "A";
+      selectedRigaId = (c.voci && c.voci[0] && c.voci[0].righe && c.voci[0].righe[0]) ? c.voci[0].righe[0].id : null;
+      renderCommesseList();
+      renderEditor();
+
+      if (!c._vociLoaded && useFirestore && currentUser) {
+        try {
+          await loadVociForCommessa(c);
+          if (activeCommessaId !== c.id) return;
+          selectedVoce = (c.voci && c.voci[0]) ? c.voci[0].voce : "A";
+          selectedRigaId = (c.voci && c.voci[0] && c.voci[0].righe && c.voci[0].righe[0]) ? c.voci[0].righe[0].id : null;
+          renderEditor();
+        } catch (err) {
+          console.error("Errore caricamento dettaglio commessa:", err);
+          showToast("Errore caricamento righe commessa");
+        }
       }
     }
 
@@ -910,10 +1010,12 @@
     async function deleteSingleVoce(commessa, voceObj) {
       if (!confirm(`Eliminare la voce ${voceObj.voce} e tutte le sue righe?`)) return;
       if (useFirestore && currentUser) {
+        const batch = writeBatch(dbInstance);
         for (const r of voceObj.righe || []) {
-          await deleteDoc(doc(dbInstance, "commesse", commessa.id, "voci", voceObj.voce, "righe", String(r.riga)));
+          batch.delete(doc(dbInstance, "commesse", commessa.id, "voci", voceObj.voce, "righe", String(r.riga)));
         }
-        await deleteDoc(doc(dbInstance, "commesse", commessa.id, "voci", voceObj.voce));
+        batch.delete(doc(dbInstance, "commesse", commessa.id, "voci", voceObj.voce));
+        await batch.commit();
       }
       commessa.voci = (commessa.voci || []).filter((v) => v.voce !== voceObj.voce);
       if (!commessa.voci.length) {
@@ -974,6 +1076,11 @@
 
       const vociWrap = $("vociContainer");
       vociWrap.innerHTML = "";
+
+      if (!c._vociLoaded && useFirestore && currentUser) {
+        vociWrap.innerHTML = `<div class="loading-box">⏳ Caricamento voci e righe della commessa ${c.codiceCommessa || c.id}...</div>`;
+        return;
+      }
 
       for (const v of c.voci || []) {
         const block = document.createElement("div");
@@ -1119,8 +1226,19 @@
       commessa.descrizione = $("fDescrizioneCommessa").value.trim();
 
       if (useFirestore && currentUser) {
+        let batch = writeBatch(dbInstance);
+        let ops = 0;
+        const flushBatch = async () => {
+          if (ops > 0) {
+            await batch.commit();
+            batch = writeBatch(dbInstance);
+            ops = 0;
+          }
+        };
+
+        const nowIso = new Date().toISOString();
         const cRef = doc(dbInstance, "commesse", commessa.id);
-        await setDoc(cRef, {
+        batch.set(cRef, {
           codiceCommessa: commessa.codiceCommessa,
           dataApertura: commessa.dataApertura,
           anno: commessa.anno,
@@ -1128,68 +1246,75 @@
           progetto: commessa.progetto,
           descrizione: commessa.descrizione,
           autore: commessa.autore || currentUser.email,
-          aggiornatoIl: new Date().toISOString()
+          aggiornatoIl: nowIso
         }, { merge: true });
+        ops++;
 
         for (let idx = 0; idx < (commessa.voci || []).length; idx++) {
           const v = commessa.voci[idx];
           const vRef = doc(dbInstance, "commesse", commessa.id, "voci", v.voce);
-          await setDoc(vRef, {
+          batch.set(vRef, {
             voce: v.voce,
             ordine: idx + 1,
             descrizione: v.descrizione || "",
-            aggiornatoIl: new Date().toISOString()
+            aggiornatoIl: nowIso
           }, { merge: true });
+          ops++;
+          if (ops >= 450) await flushBatch();
 
           for (const r of v.righe || []) {
             const rRef = doc(dbInstance, "commesse", commessa.id, "voci", v.voce, "righe", String(r.riga));
-            await setDoc(rRef, {
+            batch.set(rRef, {
               ...r,
               voce: v.voce,
               riga: Number(r.riga),
-              aggiornatoIl: new Date().toISOString()
+              aggiornatoIl: nowIso
             }, { merge: true });
+            ops++;
+            if (ops >= 450) await flushBatch();
           }
         }
+        await flushBatch();
       }
     }
 
     async function loadCommesseFromFirestore() {
       if (!useFirestore || !currentUser) return;
-      const snap = await getDocs(collection(dbInstance, "commesse"));
-      const loaded = [];
-      for (const cDoc of snap.docs) {
-        const cData = cDoc.data();
-        const vociSnap = await getDocs(collection(dbInstance, "commesse", cDoc.id, "voci"));
-        const voci = [];
-        for (const vDoc of vociSnap.docs) {
-          const vData = vDoc.data();
-          const righeSnap = await getDocs(collection(dbInstance, "commesse", cDoc.id, "voci", vDoc.id, "righe"));
-          const righe = righeSnap.docs
-            .map((rDoc) => ({ id: rDoc.id, ...rDoc.data() }))
-            .sort((a, b) => Number(a.riga) - Number(b.riga));
-          voci.push({
-            voce: vData.voce || vDoc.id,
-            ordine: vData.ordine || 1,
-            descrizione: vData.descrizione || "",
-            righe
-          });
-        }
-        voci.sort((a, b) => (a.voce || "").localeCompare(b.voce || ""));
-        loaded.push({
-          id: cDoc.id,
-          ...cData,
-          voci
-        });
+      const t0 = performance.now();
+      const list = $("commesseList");
+      if (list) {
+        list.innerHTML = `<div class="small-note" style="padding:8px;">⏳ Caricamento elenco commesse...</div>`;
       }
+
+      // 1 sola query per caricare subito tutto l'elenco commesse (voci/righe caricate on-demand al clic)
+      const snap = await getDocs(collection(dbInstance, "commesse"));
+      const loaded = snap.docs.map((cDoc) => ({
+        id: cDoc.id,
+        ...cDoc.data(),
+        voci: [],
+        _vociLoaded: false
+      }));
+
       if (loaded.length) {
         loaded.sort(compareCommessaCodeAsc);
         commesseStore = loaded;
-        activeCommessaId = commesseStore[0].id;
-        selectedVoce = commesseStore[0].voci?.[0]?.voce || "A";
-        selectedRigaId = commesseStore[0].voci?.[0]?.righe?.[0]?.id || null;
+        const first = commesseStore[0];
+        activeCommessaId = first.id;
+        renderCommesseList();
+        renderEditor();
+
+        // Carica subito in parallelo solo la prima commessa attiva
+        await loadVociForCommessa(first);
+        if (activeCommessaId === first.id) {
+          selectedVoce = first.voci?.[0]?.voce || "A";
+          selectedRigaId = first.voci?.[0]?.righe?.[0]?.id || null;
+          renderEditor();
+        }
+        const sec = ((performance.now() - t0) / 1000).toFixed(2);
+        showToast(`Caricate ${loaded.length} commesse in ${sec}s`);
+      } else {
+        renderAll();
       }
-      renderAll();
     }
 
     async function initFirebase(cfg) {
@@ -1283,6 +1408,7 @@
         progetto: "",
         descrizione: "",
         autore: author,
+        _vociLoaded: true,
         voci: [
           {
             voce: "A",
@@ -1323,6 +1449,7 @@
     $("btnNuovaVoce").addEventListener("click", async () => {
       const c = getActiveCommessa();
       if (!c) return;
+      if (!c._vociLoaded && useFirestore && currentUser) await loadVociForCommessa(c);
       const letter = nextVoceLetter(c);
       const yr = Number($("fAnno").value) || c.anno || currentYear();
       const moduloNum = await getNextModuloNumber(yr);
@@ -1362,6 +1489,7 @@
     $("btnNuovaRiga").addEventListener("click", async () => {
       const c = getActiveCommessa();
       if (!c) return;
+      if (!c._vociLoaded && useFirestore && currentUser) await loadVociForCommessa(c);
       const vObj = (c.voci || []).find((v) => v.voce === selectedVoce) || c.voci[0];
       if (!vObj) return;
 
@@ -1413,12 +1541,24 @@
       if (!c) return;
       if (!confirm(`Eliminare l'intera commessa ${c.codiceCommessa || c.id}?`)) return;
       if (useFirestore && currentUser) {
-        await deleteDoc(doc(dbInstance, "commesse", c.id));
+        await loadVociForCommessa(c);
+        const batch = writeBatch(dbInstance);
+        for (const v of c.voci || []) {
+          for (const r of v.righe || []) {
+            batch.delete(doc(dbInstance, "commesse", c.id, "voci", v.voce, "righe", String(r.riga)));
+          }
+          batch.delete(doc(dbInstance, "commesse", c.id, "voci", v.voce));
+        }
+        batch.delete(doc(dbInstance, "commesse", c.id));
+        await batch.commit();
       }
       commesseStore = commesseStore.filter((item) => item.id !== c.id);
-      activeCommessaId = commesseStore[0]?.id || null;
-      if (!activeCommessaId) seedLocalData();
-      renderAll();
+      if (commesseStore.length) {
+        await selectCommessa(commesseStore[0]);
+      } else {
+        seedLocalData();
+        renderAll();
+      }
       showToast("Commessa eliminata");
     });
 
@@ -1605,6 +1745,7 @@
         progetto: c.progetto,
         descrizione: c.descrizione,
         autore: c.autore,
+        _vociLoaded: true,
         voci: Array.from(c.vociMap.values())
       }));
 
