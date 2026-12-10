@@ -12,7 +12,6 @@
       --primary: #274e36;
       --primary-dark: #1f3f2b;
       --primary-hover: #1a3524;
-      --primary-soft: #eef6f0;
       --accent-blue: #2563eb;
       --accent-blue-hover: #1d4ed8;
       --sidebar-w: 230px;
@@ -50,7 +49,6 @@
       min-height: calc(100vh - 24px);
     }
 
-    /* Top Header */
     .top-header {
       background: var(--primary);
       color: #ffffff;
@@ -63,26 +61,10 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
     }
 
-    .top-header h1 {
-      margin: 0;
-      font-size: 1.45rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-    }
+    .top-header h1 { margin: 0; font-size: 1.45rem; font-weight: 800; }
+    .top-header p { margin: 2px 0 0; font-size: 0.74rem; color: #d1fae5; font-weight: 500; }
 
-    .top-header p {
-      margin: 2px 0 0;
-      font-size: 0.74rem;
-      color: #d1fae5;
-      font-weight: 500;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .btn-hub-link {
       color: #ecfdf5;
@@ -123,12 +105,7 @@
     }
     .btn-auth-pill:hover { background: #f1f5f9; }
 
-    /* Body 2 colonne: Sidebar sx + Contenuto dx */
-    .body-grid {
-      display: flex;
-      flex: 1;
-      min-height: 620px;
-    }
+    .body-grid { display: flex; flex: 1; min-height: 620px; }
 
     .sidebar {
       width: var(--sidebar-w);
@@ -163,14 +140,8 @@
       font-weight: 700;
     }
 
-    .content-area {
-      flex: 1;
-      background: #ffffff;
-      padding: 24px;
-      overflow-x: hidden;
-    }
+    .content-area { flex: 1; background: #ffffff; padding: 24px; overflow-x: hidden; }
 
-    /* Banner Nessun progetto attivo */
     .banner-empty {
       background: #ecfdf5;
       border: 2px dashed var(--primary);
@@ -179,22 +150,9 @@
       text-align: center;
       margin: 12px 0;
     }
+    .banner-empty h2 { margin: 0 0 8px; font-size: 1.45rem; font-weight: 800; color: var(--primary); }
+    .banner-empty p { margin: 0 auto 22px; max-width: 480px; font-size: 0.86rem; color: #475569; }
 
-    .banner-empty h2 {
-      margin: 0 0 8px;
-      font-size: 1.45rem;
-      font-weight: 800;
-      color: var(--primary);
-    }
-
-    .banner-empty p {
-      margin: 0 auto 22px;
-      max-width: 480px;
-      font-size: 0.86rem;
-      color: #475569;
-    }
-
-    /* Header Progetto Attivo */
     .project-header-bar {
       background: var(--primary);
       color: #ffffff;
@@ -209,32 +167,12 @@
       box-shadow: 0 8px 20px rgba(39, 78, 54, 0.18);
     }
 
-    .project-tag {
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: #6ee7b7;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .project-main-title {
-      font-size: 1.45rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      margin-top: 4px;
-    }
-
-    .project-right-meta {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
-    }
-
+    .project-tag { font-size: 0.7rem; font-weight: 700; color: #6ee7b7; text-transform: uppercase; letter-spacing: 0.06em; }
+    .project-main-title { font-size: 1.45rem; font-weight: 900; text-transform: uppercase; margin-top: 4px; }
+    .project-right-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
     .client-label { font-size: 0.7rem; font-weight: 700; color: #6ee7b7; text-transform: uppercase; }
     .client-value { font-size: 1.15rem; font-weight: 800; text-transform: uppercase; }
 
-    /* Buttons */
     .btn {
       font-family: 'Montserrat', sans-serif;
       font-weight: 700;
@@ -251,38 +189,20 @@
 
     .btn-primary { background: var(--primary); color: #ffffff; padding: 9px 16px; font-size: 0.84rem; }
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-
     .btn-emerald { background: #059669; color: #ffffff; padding: 8px 15px; font-size: 0.82rem; }
     .btn-emerald:hover:not(:disabled) { background: #047857; }
-
     .btn-blue { background: var(--accent-blue); color: #ffffff; padding: 8px 15px; font-size: 0.82rem; }
     .btn-blue:hover:not(:disabled) { background: var(--accent-blue-hover); }
-
     .btn-amber { background: #d97706; color: #ffffff; padding: 9px 18px; font-size: 0.85rem; }
     .btn-amber:hover:not(:disabled) { background: #b45309; }
-
     .btn-slate { background: #475569; color: #ffffff; padding: 9px 16px; font-size: 0.84rem; }
     .btn-slate:hover:not(:disabled) { background: #334155; }
-
-    .btn-outline-emerald {
-      background: #ecfdf5;
-      color: #047857;
-      border: 1px solid #6ee7b7;
-      padding: 10px 18px;
-      font-size: 0.84rem;
-    }
+    .btn-light { background: #ffffff; color: var(--text); border: 1px solid #cbd5e1; padding: 8px 14px; font-size: 0.8rem; }
+    .btn-light:hover:not(:disabled) { background: #f8fafc; }
+    .btn-outline-emerald { background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; padding: 10px 18px; font-size: 0.84rem; }
     .btn-outline-emerald:hover:not(:disabled) { background: #d1fae5; }
 
-    /* Form & Griglie */
-    .section-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
+    .section-top-bar { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .section-heading { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text); text-transform: uppercase; }
     .section-sub { margin: 3px 0 0; font-size: 0.76rem; color: var(--muted); }
 
@@ -290,24 +210,16 @@
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
     .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-    .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; }
 
     @media (max-width: 900px) {
       .body-grid { flex-direction: column; }
       .sidebar { width: 100%; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
       .nav-btn { width: auto; white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; padding: 12px 14px; }
       .nav-btn.active { border-bottom-color: var(--primary); }
-      .grid-2, .grid-3, .grid-4, .grid-5, .grid-12 { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
     }
 
-    .lbl {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #475569;
-      margin-bottom: 4px;
-    }
+    .lbl { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 4px; }
 
     .inp {
       width: 100%;
@@ -326,22 +238,8 @@
     .inp-blue { background: #eff6ff; border-color: #bfdbfe; }
     .inp-amber { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
 
-    .box-stampi {
-      background: rgba(239, 246, 255, 0.55);
-      border: 1px solid #dbeafe;
-      border-radius: 8px;
-      padding: 12px;
-      margin: 14px 0;
-    }
-
-    .box-stampi-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #bfdbfe;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-    }
+    .box-stampi { background: rgba(239, 246, 255, 0.55); border: 1px solid #dbeafe; border-radius: 8px; padding: 12px; margin: 14px 0; }
+    .box-stampi-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #bfdbfe; padding-bottom: 8px; margin-bottom: 10px; }
 
     .stamp-chip {
       display: flex;
@@ -367,23 +265,9 @@
       justify-content: center;
     }
 
-    .panel-agg {
-      background: #fff7ed;
-      border: 1px solid #fed7aa;
-      border-radius: 8px;
-      padding: 14px;
-      margin: 14px 0;
-    }
+    .panel-agg { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 14px; margin: 14px 0; }
+    .panel-var { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 14px; }
 
-    .panel-var {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
-      margin-top: 14px;
-    }
-
-    /* Tabelle */
     .tbl-wrap { width: 100%; overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
     table.tbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
     table.tbl th {
@@ -396,7 +280,6 @@
     }
     table.tbl td { padding: 8px 10px; border: 1px solid #e2e8f0; }
 
-    /* Modali */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -435,14 +318,7 @@
     .modal-head h3 { margin: 0; font-size: 1rem; font-weight: 800; }
     .modal-head p { margin: 2px 0 0; font-size: 0.72rem; opacity: 0.88; }
 
-    .modal-x {
-      background: none;
-      border: none;
-      color: #ffffff;
-      font-size: 1.5rem;
-      line-height: 1;
-      cursor: pointer;
-    }
+    .modal-x { background: none; border: none; color: #ffffff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
 
     .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
     .modal-foot {
@@ -486,7 +362,6 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Intestazione -->
     <header class="top-header">
       <div>
         <h1>Industrializzazione di Processo</h1>
@@ -498,13 +373,12 @@
           <span>●</span> Caricamento configurazioni...
         </div>
         <span id="authUserBadge" class="status-pill">Non connesso</span>
-        <button id="btnGoogleLogin" class="btn-auth-pill" type="button">Accedi</button>
-        <button id="btnGoogleLogout" class="btn-auth-pill hidden" type="button">Esci</button>
+        <button id="btnGoogleLogin" onclick="window.eseguiLoginGoogle && window.eseguiLoginGoogle()" class="btn-auth-pill" type="button">Accedi</button>
+        <button id="btnGoogleLogout" onclick="window.eseguiLogoutGoogle && window.eseguiLogoutGoogle()" class="btn-auth-pill hidden" type="button">Esci</button>
       </div>
     </header>
 
     <div class="body-grid">
-      <!-- MENU LATERALE A SINISTRA (1-7) -->
       <aside class="sidebar">
         <button id="tab1" onclick="cambiaStep(1)" class="nav-btn active" type="button">1. Anagrafica</button>
         <button id="tab2" onclick="cambiaStep(2)" class="nav-btn" type="button">2. Riepilogo Progetto</button>
@@ -515,7 +389,6 @@
         <button id="tab7" onclick="cambiaStep(7)" class="nav-btn" type="button">7. Commesse ed RDA</button>
       </aside>
 
-      <!-- CONTENUTO PRINCIPALE A DESTRA -->
       <main class="content-area">
         <form id="mainForm" onsubmit="event.preventDefault();">
 
@@ -596,7 +469,6 @@
                 </div>
               </div>
 
-              <!-- Elenco Stampi / Attrezzature -->
               <div class="box-stampi">
                 <div class="box-stampi-head">
                   <span class="lbl" style="color:#1e40af;margin:0;">Elenco Stampi / Attrezzature collegate</span>
@@ -610,7 +482,6 @@
                 </p>
               </div>
 
-              <!-- Dati tecnici -->
               <div class="grid-5" style="margin-bottom:12px;">
                 <div>
                   <label class="lbl" for="fase" style="color:#1e40af;">Fase (Strutt.)</label>
@@ -680,7 +551,6 @@
                 </div>
               </div>
 
-              <!-- Componente Aggiuntivo -->
               <div class="panel-agg">
                 <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:800;color:#9a3412;text-transform:uppercase;cursor:pointer;">
                   <input type="checkbox" id="flagAggiuntivo" onchange="toggleAggiuntivo()" />
@@ -725,7 +595,6 @@
                 </div>
               </div>
 
-              <!-- Note & Variante -->
               <div>
                 <label class="lbl" for="noteCodifica">Note</label>
                 <textarea id="noteCodifica" class="inp" rows="2" placeholder="Annotazioni tecniche o di processo..."></textarea>
@@ -1041,7 +910,6 @@
           </div>
         </div>
 
-        <!-- Materiale imbuto 5 step -->
         <div style="background:#ffffff;border:1px solid #a7f3d0;border-radius:8px;padding:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <span class="lbl" style="color:#065f46;margin:0;">Composizione Materiale (Ultime 4 cifre) *</span>
@@ -1220,32 +1088,7 @@
 
   <div id="toast" class="toast"></div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      getDocs,
-      collection,
-      writeBatch
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCM-i7WET7aV9jR0zxTl6oZLZELK5K7ZHs",
-      authDomain: "euroslot-commesse-interne.firebaseapp.com",
-      projectId: "euroslot-commesse-interne",
-      storageBucket: "euroslot-commesse-interne.firebasestorage.app",
-      messagingSenderId: "552334605",
-      appId: "1:552334605:web:0e2f7c4cedfd5b8f8dac44"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const provider = new GoogleAuthProvider();
-
+  <script>
     let progettoAttivo = false;
     let DB_CONFIG = { tipologie: [], materiali: [] };
     let listaClientiDb = [];
@@ -1258,95 +1101,22 @@
     let variantiFiltrate = [];
     let currentUser = null;
 
-    function showToast(msg) {
+    window.showToast = function (msg) {
       const el = document.getElementById("toast");
+      if (!el) return;
       el.textContent = msg;
       el.classList.add("show");
       setTimeout(() => el.classList.remove("show"), 2600);
-    }
+    };
 
-    function slugId(s) {
+    window.slugId = function (s) {
       return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-    }
+    };
 
-    function cleanDocId(s) {
+    window.cleanDocId = function (s) {
       return String(s || "").trim().toUpperCase().replace(/\//g, "_");
-    }
+    };
 
-    // Auth listeners
-    document.getElementById("btnGoogleLogin").addEventListener("click", async () => {
-      try { await signInWithPopup(auth, provider); } catch (e) { showToast("Errore accesso: " + e.message); }
-    });
-    document.getElementById("btnGoogleLogout").addEventListener("click", async () => {
-      await signOut(auth);
-    });
-
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      const badge = document.getElementById("authUserBadge");
-      const btnIn = document.getElementById("btnGoogleLogin");
-      const btnOut = document.getElementById("btnGoogleLogout");
-      if (user) {
-        badge.textContent = user.email || "Connesso";
-        btnIn.classList.add("hidden");
-        btnOut.classList.remove("hidden");
-        await caricaConfigurazioniIniziali();
-      } else {
-        badge.textContent = "Non connesso";
-        btnIn.classList.remove("hidden");
-        btnOut.classList.add("hidden");
-        document.getElementById("statusCaricamento").textContent = "● Accedi per caricare config";
-      }
-    });
-
-    async function caricaConfigurazioniIniziali() {
-      const statusEl = document.getElementById("statusCaricamento");
-      statusEl.textContent = "● Caricamento configurazioni...";
-      try {
-        const [docMat, docTip, docCli, docForn, snapProd, snapProj, snapAttr] = await Promise.all([
-          getDoc(doc(db, "config_app", "materiali")),
-          getDoc(doc(db, "config_app", "tipologie")),
-          getDoc(doc(db, "config_app", "clienti")),
-          getDoc(doc(db, "config_app", "fornitori")),
-          getDocs(collection(db, "archivio_prodotti")),
-          getDocs(collection(db, "progetti_industrializzazione")),
-          getDocs(collection(db, "attrezzature_commesse"))
-        ]);
-
-        const mats = docMat.exists() ? (docMat.data().items || []) : [];
-        const rawTip = docTip.exists() ? (docTip.data().items || []) : [];
-        const tips = rawTip.map((t) => Array.isArray(t) ? t : [t.categoria, t.codice, t.descrizione]);
-
-        DB_CONFIG = { materiali: mats, tipologie: tips };
-
-        listaClientiDb = docCli.exists() ? (docCli.data().items || []) : [];
-        listaFornitoriDb = (docForn.exists() ? (docForn.data().items || []) : []).map((f) => typeof f === "string" ? f : (f.nome || f.codice || "")).filter(Boolean);
-
-        prodottiArchivioMap = {};
-        snapProd.forEach((d) => { prodottiArchivioMap[d.id] = d.data(); });
-
-        progettiFirestoreMap = {};
-        snapProj.forEach((d) => { progettiFirestoreMap[d.id] = d.data(); });
-
-        snapAttr.forEach((d) => {
-          if (!attrezzatureProgetto[d.id]) {
-            attrezzatureProgetto[d.id] = d.data();
-          }
-        });
-
-        popolaSelectMacro();
-        popolaMatFam();
-        caricaListaClienti();
-        popolaTendinaFornitori(listaFornitoriDb);
-
-        statusEl.textContent = `✓ Config: ${mats.length} Mat. caricati`;
-      } catch (e) {
-        statusEl.textContent = "⚠ Errore caricamento config";
-        showToast("Errore Firestore: " + e.message);
-      }
-    }
-
-    // Navigazione step 1-7
     window.cambiaStep = function (stepIndex) {
       if (!progettoAttivo && stepIndex !== 1) {
         alert("Devi prima creare o selezionare un progetto nello Step 1!");
@@ -1377,8 +1147,11 @@
       if (stepIndex === 7) renderizzaCommesseERDA();
     };
 
-    // Clienti & Progetto
-    window.apriModaleProgetto = function () { document.getElementById("modalNuovoProgetto").classList.remove("hidden"); };
+    window.apriModaleProgetto = function () {
+      caricaListaClienti();
+      document.getElementById("modalNuovoProgetto").classList.remove("hidden");
+    };
+
     window.chiudiModaleProgetto = function () {
       document.getElementById("modalNuovoProgetto").classList.add("hidden");
       document.getElementById("progNomeCliente").value = "";
@@ -1386,21 +1159,23 @@
       document.getElementById("progSelectProgetto").classList.add("hidden");
     };
 
-    function caricaListaClienti() {
+    window.caricaListaClienti = function () {
       const sel = document.getElementById("progNomeCliente");
       if (!sel) return;
+      const prev = sel.value;
       sel.innerHTML = '<option value="">-- Seleziona Cliente --</option>';
       listaClientiDb.forEach((c) => {
         const val = c.nome || "";
         const lbl = c.codice ? `[${c.codice}] ${val}` : val;
         if (val) sel.innerHTML += `<option value="${val}">${lbl}</option>`;
       });
-    }
+      if (prev) sel.value = prev;
+    };
 
     window.controllaSelezioneCliente = function () {
       const sel = document.getElementById("progNomeCliente");
       const btnMod = document.getElementById("btnModificaCliente");
-      btnMod.classList.toggle("hidden", !sel.value);
+      if (btnMod) btnMod.classList.toggle("hidden", !sel.value);
     };
 
     let clienteInModificaNome = null;
@@ -1440,11 +1215,8 @@
         listaClientiDb.push({ codice, nome });
       }
 
-      if (currentUser) {
-        const batch = writeBatch(db);
-        batch.set(doc(db, "config_app", "clienti"), { items: listaClientiDb, updatedAt: new Date().toISOString() }, { merge: true });
-        batch.set(doc(db, "clienti_industrializzazione", codice), { codice, nome, updatedAt: new Date().toISOString() }, { merge: true });
-        await batch.commit();
+      if (window.salvaClientiFirestore) {
+        await window.salvaClientiFirestore(listaClientiDb, codice, nome);
       }
 
       caricaListaClienti();
@@ -1534,7 +1306,7 @@
 
     window.caricaProgettoDalDrive = function () {
       const elenco = Object.values(progettiFirestoreMap);
-      if (!elenco.length) { alert("Nessun progetto salvato su Firestore."); return; }
+      if (!elenco.length) { alert("Nessun progetto salvato su Firestore (accedi con Google se non sei connesso)."); return; }
       const testo = elenco.map((p, i) => `${i + 1}: ${p.nomeProgetto} (${p.cliente || ""})`).join("
 ");
       const scelta = prompt("Seleziona numero progetto da ricaricare:
@@ -1567,7 +1339,6 @@
       cambiaStep(1);
     };
 
-    // Fornitori
     window.popolaTendinaFornitori = function (lista = null) {
       const sel = document.getElementById("fornitoreAggiuntivo");
       if (!sel) return;
@@ -1581,14 +1352,13 @@
       if (!nome || !nome.trim()) return;
       const clean = nome.trim();
       if (!listaFornitoriDb.includes(clean)) listaFornitoriDb.push(clean);
-      if (currentUser) {
-        await writeBatch(db).set(doc(db, "config_app", "fornitori"), { items: listaFornitoriDb, updatedAt: new Date().toISOString() }, { merge: true }).commit();
+      if (window.salvaFornitoriFirestore) {
+        await window.salvaFornitoriFirestore(listaFornitoriDb);
       }
       popolaTendinaFornitori(listaFornitoriDb);
       document.getElementById("fornitoreAggiuntivo").value = clean;
     };
 
-    // Aggiuntivo & Variante & Laser & Area
     window.toggleAggiuntivo = function () {
       const checked = document.getElementById("flagAggiuntivo").checked;
       document.getElementById("boxAggiuntivo").classList.toggle("hidden", !checked);
@@ -1665,7 +1435,6 @@
       pesoEl.value = ((area * spess * 7.85) / 1000000).toFixed(3);
     };
 
-    // Stampi
     window.aggiungiRigaStampoVuota = function (valore = "") {
       const box = document.getElementById("containerElencoStampi");
       document.getElementById("msgNessunStampo").classList.add("hidden");
@@ -1680,8 +1449,9 @@
       box.appendChild(div);
     };
 
-    // Modale Configuratore Prodotto 15 Digit
     window.apriConfiguratoreNuovo = function () {
+      popolaSelectMacro();
+      popolaMatFam();
       document.getElementById("cfgMacro").value = "";
       document.getElementById("cfgFornitura").value = "";
       document.getElementById("cfgFornitura").disabled = true;
@@ -1707,7 +1477,7 @@
       document.getElementById("modalConfiguratore").classList.add("hidden");
     };
 
-    function popolaSelectMacro() {
+    window.popolaSelectMacro = function () {
       const selMacro = document.getElementById("cfgMacro");
       if (!selMacro) return;
       selMacro.innerHTML = '<option value="">-- Seleziona Macro Famiglia --</option>';
@@ -1715,7 +1485,7 @@
         selMacro.innerHTML += `<option value="${m[1]}">${m[2]} (${m[1]})</option>`;
       });
       selMacro.innerHTML += '<option value="ACC">Componenti Accessori (ACC)</option>';
-    }
+    };
 
     window.onMacroChange = function () {
       const macro = document.getElementById("cfgMacro").value;
@@ -1770,7 +1540,7 @@
       aggiornaCalcoloCodice();
     };
 
-    function popolaMenuLavorazioni() {
+    window.popolaMenuLavorazioni = function () {
       const macro = document.getElementById("cfgMacro").value;
       const tipo = document.getElementById("cfgTipo").value;
       const selLav = document.getElementById("cfgLavorazione");
@@ -1794,7 +1564,7 @@
           selLav.innerHTML += `<option value="${l[1]}">${l[1]} - ${l[2]}</option>`;
         });
       }
-    }
+    };
 
     function padNum(val, len) {
       if (!val || String(val).trim() === "") return "_".repeat(len);
@@ -1838,7 +1608,7 @@
       "X": 0.20, "Y": 0.27, "R": 18.00
     };
 
-    function popolaMatFam() {
+    window.popolaMatFam = function () {
       const selFam = document.getElementById("cfgMatFam");
       if (!selFam) return;
       selFam.innerHTML = '<option value="">-- Seleziona Famiglia --</option>';
@@ -1876,7 +1646,7 @@
       Array.from(mapS.values()).sort((a, b) => a.val - b.val).forEach((it) => {
         selSpess.innerHTML += `<option value="${it.char}">${it.char} - ${it.testo}</option>`;
       });
-    }
+    };
 
     window.verificaBasiMateriale = function () {
       const famChar = document.getElementById("cfgMatFam").value;
@@ -2041,7 +1811,6 @@
       chiudiConfiguratore();
     };
 
-    // Nuovo Materiale
     window.apriModalNuovoMateriale = function () {
       const selF = document.getElementById("newMatFam");
       const selS = document.getElementById("newMatSpessLam");
@@ -2103,15 +1872,14 @@
         famiglia: document.getElementById("newMatFam").value.trim()
       };
       DB_CONFIG.materiali.push(nuovo);
-      if (currentUser) {
-        await writeBatch(db).set(doc(db, "config_app", "materiali"), { items: DB_CONFIG.materiali, updatedAt: new Date().toISOString() }, { merge: true }).commit();
+      if (window.salvaMaterialiFirestore) {
+        await window.salvaMaterialiFirestore(DB_CONFIG.materiali);
       }
       popolaMatFam();
       chiudiModalNuovoMateriale();
       showToast(`Materiale ${cod} salvato`);
     };
 
-    // Stampi & Calcolatore Segmenti
     window.apriConfiguratoreStampo = function () { document.getElementById("modalConfiguratoreStampo").classList.remove("hidden"); };
     window.chiudiConfiguratoreStampo = function () { document.getElementById("modalConfiguratoreStampo").classList.add("hidden"); };
     window.apriCalcolatoreSegmenti = function (e) { if (e) e.preventDefault(); document.getElementById("modalCalcolatoreSegmenti").classList.remove("hidden"); };
@@ -2178,7 +1946,6 @@
       chiudiConfiguratoreStampo();
     };
 
-    // Componenti & Tabella Riepilogo
     window.salvaComponenteInRiepilogo = function () {
       const codice = document.getElementById("codiceProdotto").value.trim().toUpperCase();
       let descrizione = document.getElementById("descrizione").value.trim();
@@ -2250,7 +2017,7 @@
       showToast(`Salvato ${codice} nel progetto`);
     };
 
-    function pulisciFormAnagrafica() {
+    window.pulisciFormAnagrafica = function () {
       indiceInModifica = null;
       ["codiceProdotto","descrizione","pos","fase","codiceDisegno","noteCodifica","pesoLamierino","areaLamierino","inputCave","resaLaserInput","resaFoglioAggiuntivo"].forEach((id) => {
         const el = document.getElementById(id);
@@ -2265,9 +2032,9 @@
       document.getElementById("msgNessunStampo").classList.remove("hidden");
       const rStd = document.querySelector('input[name="tipoVariante"][value="S"]');
       if (rStd) { rStd.checked = true; toggleVariante("S"); }
-    }
+    };
 
-    function aggiornaTabellaRiepilogo() {
+    window.aggiornaTabellaRiepilogo = function () {
       const tbody = document.getElementById("tabellaProgettoCascata");
       if (!tbody) return;
       document.getElementById("titoloTabellaProgetto").textContent = document.getElementById("displayProgettoNome")?.textContent || "---";
@@ -2296,9 +2063,9 @@
         `;
         tbody.appendChild(tr);
       });
-    }
+    };
 
-    function modificaComponente(index) {
+    window.modificaComponente = function (index) {
       const c = componentiProgetto[index];
       if (!c) return;
       indiceInModifica = index;
@@ -2317,10 +2084,9 @@
       document.getElementById("containerElencoStampi").innerHTML = "";
       (c.tuttiStampi || []).forEach((st) => aggiungiRigaStampoVuota(st));
       cambiaStep(1);
-    }
+    };
 
-    // Step 3 BOM
-    function renderizzaDistinteBase() {
+    window.renderizzaDistinteBase = function () {
       const box = document.getElementById("containerDistinte");
       if (!box) return;
       const attivi = componentiProgetto.filter((c) => !c.isObsoleto);
@@ -2357,21 +2123,20 @@
           </table>
         </div>
       `;
-    }
+    };
 
-    // Step 4 & 5 Cicli
-    function aggiornaTendinaComponentiCicli() {
+    window.aggiornaTendinaComponentiCicli = function () {
       const sel = document.getElementById("selectComponenteCiclo");
       sel.innerHTML = '<option value="">-- Seleziona un componente interno --</option>';
       componentiProgetto.filter((c) => !c.isObsoleto && !(c.codice || "").match(/^[NMBTL]/i)).forEach((c) => {
         sel.innerHTML += `<option value="${c.codice}">${c.codice} - ${c.descrizione}</option>`;
       });
-    }
+    };
 
-    function abilitaPulsantiCiclo(stato) {
+    window.abilitaPulsantiCiclo = function (stato) {
       document.getElementById("btnAggiungiFase").disabled = !stato;
       document.getElementById("btnSalvaCiclo").disabled = !stato;
-    }
+    };
 
     window.caricaCicloComponente = function () {
       const cod = document.getElementById("selectComponenteCiclo").value;
@@ -2433,7 +2198,7 @@
       showToast(`Ciclo salvato per ${cod}`);
     };
 
-    function renderizzaRiepilogoCicli() {
+    window.renderizzaRiepilogoCicli = function () {
       const box = document.getElementById("containerRiepilogoCicli");
       const conCicli = componentiProgetto.filter((c) => !c.isObsoleto && Array.isArray(c.cicli) && c.cicli.length > 0);
       if (!conCicli.length) {
@@ -2446,10 +2211,9 @@
           ${c.cicli.map((f) => `<div class="mono" style="font-size:0.76rem;padding:4px 0;border-top:1px solid #f1f5f9;">Fase ${f.numFase} [${f.tipo}] • ${f.descrizione} • CDL: ${f.cdl || "-"} • T.Macch: ${f.tMacch || 0}</div>`).join("")}
         </div>
       `).join("");
-    }
+    };
 
-    // Step 6 & 7
-    function aggiornaTendinaVendita() {
+    window.aggiornaTendinaVendita = function () {
       const box = document.getElementById("containerMappaturaPadri");
       const attivi = componentiProgetto.filter((c) => !c.isObsoleto);
       if (!attivi.length) { box.innerHTML = '<div style="color:#64748b;font-style:italic;">Nessun componente presente.</div>'; return; }
@@ -2462,9 +2226,9 @@
           </select>
         </div>
       `).join("");
-    }
+    };
 
-    function renderizzaCommesseERDA() {
+    window.renderizzaCommesseERDA = function () {
       const tbody = document.getElementById("tabellaCommesseRDA");
       const setCod = new Set();
       componentiProgetto.filter((c) => !c.isObsoleto).forEach((c) => {
@@ -2491,7 +2255,7 @@
           </tr>
         `;
       }).join("");
-    }
+    };
 
     window.aggiungiRigaAttrezzaturaManuale = function () {
       const tbody = document.getElementById("tabellaCommesseRDA");
@@ -2524,15 +2288,105 @@
 
     window.salvaCommesseERDA = async function () {
       leggiTabellaCommesseRDA();
-      await eseguiSalvataggio();
+      if (window.eseguiSalvataggioFirestore) {
+        await window.eseguiSalvataggioFirestore();
+      } else {
+        showToast("Dati attrezzature aggiornati in memoria");
+      }
     };
 
     window.eseguiSalvataggio = async function () {
-      if (!currentUser) { alert("Accedi con Google per salvare su Firestore."); return; }
       leggiTabellaCommesseRDA();
+      if (window.eseguiSalvataggioFirestore) {
+        await window.eseguiSalvataggioFirestore();
+      } else {
+        showToast("Dati salvati in memoria locale");
+      }
+    };
+
+    window.lanciaEsportazione = window.eseguiSalvataggio;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("statusCaricamento").textContent = "● Pronto (Accedi per sync Firestore)";
+    });
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      getDocs,
+      collection,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCM-i7WET7aV9jR0zxTl6oZLZELK5K7ZHs",
+      authDomain: "euroslot-commesse-interne.firebaseapp.com",
+      projectId: "euroslot-commesse-interne",
+      storageBucket: "euroslot-commesse-interne.firebasestorage.app",
+      messagingSenderId: "552334605",
+      appId: "1:552334605:web:0e2f7c4cedfd5b8f8dac44"
+    };
+
+    let auth = null;
+    let db = null;
+    const provider = new GoogleAuthProvider();
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } catch (e) {
+      console.warn("Firebase init warning:", e);
+    }
+
+    window.eseguiLoginGoogle = async function () {
+      if (!auth) { alert("Firebase Auth non inizializzato."); return; }
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        alert("Errore accesso Google: " + e.message);
+      }
+    };
+
+    window.eseguiLogoutGoogle = async function () {
+      if (!auth) return;
+      try { await signOut(auth); } catch (e) { alert("Errore uscita: " + e.message); }
+    };
+
+    window.salvaClientiFirestore = async function (clientiArr, codice, nome) {
+      if (!db || !currentUser) return;
+      const batch = writeBatch(db);
+      batch.set(doc(db, "config_app", "clienti"), { items: clientiArr, updatedAt: new Date().toISOString() }, { merge: true });
+      batch.set(doc(db, "clienti_industrializzazione", codice), { codice, nome, updatedAt: new Date().toISOString() }, { merge: true });
+      await batch.commit();
+    };
+
+    window.salvaFornitoriFirestore = async function (fornArr) {
+      if (!db || !currentUser) return;
+      await writeBatch(db).set(doc(db, "config_app", "fornitori"), { items: fornArr, updatedAt: new Date().toISOString() }, { merge: true }).commit();
+    };
+
+    window.salvaMaterialiFirestore = async function (matArr) {
+      if (!db || !currentUser) return;
+      await writeBatch(db).set(doc(db, "config_app", "materiali"), { items: matArr, updatedAt: new Date().toISOString() }, { merge: true }).commit();
+    };
+
+    window.eseguiSalvataggioFirestore = async function () {
+      if (!db || !currentUser) {
+        alert("Accedi con Google per salvare su Firestore.");
+        return;
+      }
       const nomeProgetto = document.getElementById("displayProgettoNome").textContent.trim();
       const cliente = document.getElementById("displayProgettoCliente").textContent.trim();
-      if (!nomeProgetto || nomeProgetto === "---") { alert("Nessun progetto attivo."); return; }
+      if (!nomeProgetto || nomeProgetto === "---") {
+        alert("Nessun progetto attivo.");
+        return;
+      }
 
       const projId = `${slugId(cliente || "generico")}__${slugId(nomeProgetto)}`;
       const batch = writeBatch(db);
@@ -2592,7 +2446,71 @@
       showToast("Salvato tutto su Firestore");
     };
 
-    window.lanciaEsportazione = window.eseguiSalvataggio;
+    if (auth) {
+      onAuthStateChanged(auth, async (user) => {
+        currentUser = user;
+        const badge = document.getElementById("authUserBadge");
+        const btnIn = document.getElementById("btnGoogleLogin");
+        const btnOut = document.getElementById("btnGoogleLogout");
+        if (user) {
+          badge.textContent = user.email || "Connesso";
+          btnIn.classList.add("hidden");
+          btnOut.classList.remove("hidden");
+          await caricaConfigurazioniFirestore();
+        } else {
+          badge.textContent = "Non connesso";
+          btnIn.classList.remove("hidden");
+          btnOut.classList.add("hidden");
+          document.getElementById("statusCaricamento").textContent = "● Accedi per caricare config";
+        }
+      });
+    }
+
+    async function caricaConfigurazioniFirestore() {
+      const statusEl = document.getElementById("statusCaricamento");
+      statusEl.textContent = "● Caricamento configurazioni...";
+      try {
+        const [docMat, docTip, docCli, docForn, snapProd, snapProj, snapAttr] = await Promise.all([
+          getDoc(doc(db, "config_app", "materiali")),
+          getDoc(doc(db, "config_app", "tipologie")),
+          getDoc(doc(db, "config_app", "clienti")),
+          getDoc(doc(db, "config_app", "fornitori")),
+          getDocs(collection(db, "archivio_prodotti")),
+          getDocs(collection(db, "progetti_industrializzazione")),
+          getDocs(collection(db, "attrezzature_commesse"))
+        ]);
+
+        const mats = docMat.exists() ? (docMat.data().items || []) : [];
+        const rawTip = docTip.exists() ? (docTip.data().items || []) : [];
+        const tips = rawTip.map((t) => Array.isArray(t) ? t : [t.categoria, t.codice, t.descrizione]);
+
+        DB_CONFIG = { materiali: mats, tipologie: tips };
+        listaClientiDb = docCli.exists() ? (docCli.data().items || []) : [];
+        listaFornitoriDb = (docForn.exists() ? (docForn.data().items || []) : []).map((f) => typeof f === "string" ? f : (f.nome || f.codice || "")).filter(Boolean);
+
+        prodottiArchivioMap = {};
+        snapProd.forEach((d) => { prodottiArchivioMap[d.id] = d.data(); });
+
+        progettiFirestoreMap = {};
+        snapProj.forEach((d) => { progettiFirestoreMap[d.id] = d.data(); });
+
+        snapAttr.forEach((d) => {
+          if (!attrezzatureProgetto[d.id]) {
+            attrezzatureProgetto[d.id] = d.data();
+          }
+        });
+
+        popolaSelectMacro();
+        popolaMatFam();
+        caricaListaClienti();
+        popolaTendinaFornitori(listaFornitoriDb);
+
+        statusEl.textContent = `✓ Config: ${mats.length} Mat. caricati`;
+      } catch (e) {
+        statusEl.textContent = "⚠ Errore caricamento config";
+        showToast("Errore Firestore: " + e.message);
+      }
+    }
   </script>
 </body>
 </html>
