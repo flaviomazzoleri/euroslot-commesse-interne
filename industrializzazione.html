@@ -732,14 +732,31 @@
           </div>
 
           <div id="step5" class="step-panel hidden">
-            <div style="padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--border);">
-              <h2 class="section-heading" style="font-size:1.2rem;text-transform:none;">Riepilogo Globale Cicli</h2>
-              <p class="section-sub">Anteprima di tutti i cicli di lavorazione assegnati prima del salvataggio.</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--border);">
+              <div>
+                <h2 class="section-heading" style="font-size:1.2rem;text-transform:none;">Riepilogo Globale Cicli</h2>
+                <p class="section-sub">Anteprima di tutti i cicli di lavorazione assegnati prima del salvataggio.</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="lbl" for="selectDivisioneCicli" style="margin:0;">Divisione App Cicli:</label>
+                <select id="selectDivisioneCicli" class="inp" style="width:auto;min-width:175px;font-weight:700;padding:6px 10px;">
+                  <option value="ES">ES - Euroslot</option>
+                  <option value="ET">ET - Eurotranciatura</option>
+                  <option value="AL">AL - Alcast</option>
+                </select>
+                <button type="button" onclick="apriAppCicliDaRiepilogo()" class="btn btn-light" style="padding:7px 12px;">↗ Apri App Cicli</button>
+              </div>
             </div>
             <div id="containerRiepilogoCicli"></div>
-            <div style="display:flex;justify-content:space-between;margin-top:18px;">
+            <div id="esitoImportAppCicli" class="hidden" style="margin-top:12px;padding:10px 14px;border-radius:8px;font-size:0.78rem;font-weight:700;"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px;">
               <button type="button" onclick="cambiaStep(4)" class="btn btn-light">← Indietro (Cicli)</button>
-              <button type="button" onclick="cambiaStep(6); aggiornaTendinaVendita()" class="btn btn-primary">Avanti: Salvataggio Finale ➔</button>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" id="btnImportaAppCicli" onclick="eseguiImportazioneInAppCicli()" class="btn btn-blue" style="padding:9px 18px;">
+                  🚀 Importa Ciclo nell'App Cicli
+                </button>
+                <button type="button" onclick="cambiaStep(6); aggiornaTendinaVendita()" class="btn btn-primary">Avanti: Salvataggio Finale ➔</button>
+              </div>
             </div>
           </div>
 
@@ -3938,6 +3955,218 @@
         '<th style="width:70px;">Pers.</th>' +
         '<th style="width:130px;">Stampo</th>' +
         '</tr></thead><tbody style="background:#fff;font-size:0.76rem;">' + righeAlbero.join("") + '</tbody></table></div>';
+
+      // Auto-rileva divisione consigliata (AL se presenti reparti Alcast, altrimenti ES)
+      var selDiv = document.getElementById("selectDivisioneCicli");
+      if (selDiv && !selDiv.getAttribute("data-user-changed")) {
+        var hasAlcast = attivi.some(function (c) {
+          return Array.isArray(c.cicli) && c.cicli.some(function (f) {
+            return ["PREF", "ALBE", "IMPA"].indexOf(String(f.reparto || "").toUpperCase()) >= 0;
+          });
+        });
+        selDiv.value = hasAlcast ? "AL" : "ES";
+        selDiv.onchange = function () { selDiv.setAttribute("data-user-changed", "1"); };
+      }
+    }
+
+    function calcolaRepartoCicloExport(ciclo, tipoFornituraLabel) {
+      if (tipoFornituraLabel !== "Interno (Produzione)") return "EXT";
+      var rep = String((ciclo && ciclo.reparto) || "").trim().toUpperCase();
+      if (rep) return rep;
+      var cdl = String((ciclo && ciclo.cdl) || "").trim().toUpperCase();
+      if (cdl.indexOf("TE") === 0) return "TRA3";
+      if (cdl.indexOf("PZ") === 0) return "PNZ3";
+      if (cdl.indexOf("PF") === 0 || cdl.indexOf("SMA") === 0) return "PREF";
+      if (cdl.indexOf("L0") === 0) return "ALBE";
+      if (cdl.indexOf("IM") === 0) return "IMPA";
+      if (cdl.indexOf("BRO") === 0 || cdl.indexOf("RL") === 0) return "PREF";
+      return "IMP3";
+    }
+
+    function costruisciDocumentiCicliApp(divCodeOverride) {
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
+      if (!attivi.length) return [];
+
+      var selDiv = document.getElementById("selectDivisioneCicli");
+      var divCode = String(divCodeOverride || (selDiv && selDiv.value) || "ES").toUpperCase();
+      var divMap = { ES: "Euroslot", ET: "Eurotranciatura", AL: "Alcast" };
+      var divNome = divMap[divCode] || "Euroslot";
+
+      var nomeProgetto = ((document.getElementById("displayProgettoNome") && document.getElementById("displayProgettoNome").textContent) || "").trim();
+      var cliente = ((document.getElementById("displayProgettoCliente") && document.getElementById("displayProgettoCliente").textContent) || "").trim();
+
+      var mappaPadri = costruisciMappaPadriAlbero(attivi);
+      var figliDi = {};
+      attivi.forEach(function (c) { figliDi[c.codice] = []; });
+      var radici = [];
+
+      attivi.forEach(function (c) {
+        var p = mappaPadri[c.codice];
+        if (p && p !== "ROOT" && p !== c.codice && figliDi[p]) {
+          figliDi[p].push(c);
+        } else {
+          radici.push(c);
+        }
+      });
+
+      if (!radici.length) radici = [attivi[0]];
+
+      var documenti = [];
+      var nowIso = new Date().toISOString();
+
+      radici.forEach(function (radice) {
+        var righeDoc = [];
+        var progRiga = 1;
+        var visitati = {};
+
+        function aggiungiRigheComp(comp, padreCodice, isRoot) {
+          if (!comp || !comp.codice || visitati[comp.codice]) return;
+          visitati[comp.codice] = true;
+
+          var tF = getTipoFornituraComp(comp);
+          var fornNome = getFornitoreComp(comp);
+          var isMatPrima = /^[NMBTL]/i.test(comp.codice || "");
+          if (isMatPrima && !tF) tF = "F";
+
+          var tipoFornLabel = tF === "T" ? "Terzista" : (tF === "F" || fornNome ? "Fornitore" : "Interno (Produzione)");
+          var fasiStd = Array.isArray(comp.cicli) ? comp.cicli.filter(function (f) { return !f.isAlternativa && f.tipo !== "A"; }) : [];
+          var fasiDaScrivere = fasiStd.length > 0 ? fasiStd : [{}];
+
+          fasiDaScrivere.forEach(function (f) {
+            var rep = calcolaRepartoCicloExport(f, tipoFornLabel);
+            righeDoc.push({
+              n: progRiga++,
+              codProduzione: isRoot ? "" : comp.codice,
+              codicePadre: isRoot ? comp.codice : padreCodice,
+              descrizione: comp.descrizione || "",
+              descrizioneOperazione: f.descrizione || "",
+              attrezzature: f.stampo1 || comp.stampo1 || "",
+              stampoAlternativo: f.stampo2 || comp.stampo2 || "",
+              reparto: rep,
+              umTempi: f.um || "3",
+              modifica: "",
+              daCiclo: {
+                cdl: tipoFornLabel === "Interno (Produzione)" ? (f.cdl || "") : "",
+                tmpMan: tipoFornLabel === "Interno (Produzione)" ? (parseFloat(f.tUomo || 0) || 0) : 0,
+                tmpMac: tipoFornLabel === "Interno (Produzione)" ? (parseFloat(f.tMacch || 0) || 0) : 0,
+                tmpAttr: tipoFornLabel === "Interno (Produzione)" ? (parseFloat(f.tAttr || 0) || 0) : 0,
+                nAttrez: tipoFornLabel === "Interno (Produzione)" ? (parseInt(f.nAttr || 0, 10) || 0) : 0,
+                nOperat: tipoFornLabel === "Interno (Produzione)" ? (parseInt(f.nUomini || 0, 10) || 0) : 0
+              },
+              reali: {
+                cdl: "",
+                tmpMan: 0,
+                tmpMac: 0,
+                tmpAttr: 0,
+                nAttrez: 0,
+                nOperat: 0
+              },
+              fornitura: {
+                tipo: tipoFornLabel,
+                nomeFornitore: fornNome,
+                noteFornitura: ""
+              },
+              note: comp.note || ""
+            });
+          });
+
+          var figli = figliDi[comp.codice] || [];
+          figli.forEach(function (fg) {
+            aggiungiRigheComp(fg, comp.codice, false);
+          });
+        }
+
+        aggiungiRigheComp(radice, radice.codice, true);
+
+        var docId = divCode + "_" + cleanDocId(radice.codice);
+        documenti.push({
+          docId: docId,
+          payload: {
+            codicePrincipale: radice.codice,
+            divisioneOrigine: divCode,
+            divisione: divNome,
+            stabilimento: divCode,
+            descrizione: radice.descrizione || "",
+            um: "NR",
+            pzTot: 0,
+            fatturatoTot: 0,
+            nuovoTipo: "",
+            descrizioneNuovo: "",
+            progetto: nomeProgetto,
+            cliente: cliente,
+            righe: righeDoc,
+            aggiornatoIl: nowIso
+          }
+        });
+      });
+
+      return documenti;
+    }
+
+    async function eseguiImportazioneInAppCicli() {
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
+      if (!attivi.length) {
+        alert("Nessun componente attivo nel progetto da importare.");
+        return;
+      }
+
+      var btn = document.getElementById("btnImportaAppCicli");
+      var boxEsito = document.getElementById("esitoImportAppCicli");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Importazione in corso...";
+      }
+
+      try {
+        var docsCicli = costruisciDocumentiCicliApp();
+        if (!docsCicli.length) {
+          throw new Error("Nessun ciclo valido generato dall'albero.");
+        }
+
+        if (window.importaCicliSuFirestore) {
+          await window.importaCicliSuFirestore(docsCicli);
+        } else {
+          throw new Error("Modulo Firestore non disponibile.");
+        }
+
+        sincronizzaCicliAutomatici();
+        var idsLabel = docsCicli.map(function (d) { return d.docId + " (" + d.payload.righe.length + " righe)"; }).join(", ");
+        if (boxEsito) {
+          boxEsito.classList.remove("hidden");
+          boxEsito.style.background = "#ecfdf5";
+          boxEsito.style.color = "#065f46";
+          boxEsito.style.border = "1px solid #6ee7b7";
+          boxEsito.innerHTML = '✓ Ciclo importato correttamente nell\'App Cicli (Firestore): <span class="mono">' + idsLabel + '</span>';
+        }
+        showToast("Ciclo importato nell'App Cicli!");
+      } catch (e) {
+        if (boxEsito) {
+          boxEsito.classList.remove("hidden");
+          boxEsito.style.background = "#fef2f2";
+          boxEsito.style.color = "#b91c1c";
+          boxEsito.style.border = "1px solid #fecaca";
+          boxEsito.textContent = "⚠ Errore importazione: " + (e.message || e);
+        }
+        alert("Errore durante l'importazione nell'App Cicli: " + (e.message || e));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "🚀 Importa Ciclo nell'App Cicli";
+        }
+      }
+    }
+
+    function apriAppCicliDaRiepilogo() {
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
+      var mappaPadri = costruisciMappaPadriAlbero(attivi);
+      var radice = attivi.find(function (c) { return !mappaPadri[c.codice] || mappaPadri[c.codice] === "ROOT"; }) || attivi[0];
+      var selDiv = document.getElementById("selectDivisioneCicli");
+      var divCode = (selDiv && selDiv.value) || "ES";
+      var url = "cicli.html";
+      if (radice && radice.codice) {
+        url += "?divisione=" + encodeURIComponent(divCode) + "&codice=" + encodeURIComponent(radice.codice);
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
     }
 
     function aggiornaTendinaVendita() {
@@ -5017,16 +5246,7 @@
         }, { merge: true });
         prodottiArchivioMap[pid] = { codice: c.codice, descrizione: c.descrizione || "" };
 
-        if (Array.isArray(c.cicli) && c.cicli.length > 0) {
-          const cid = `ET_${pid}`;
-          batch.set(doc(db, "cicli", cid), {
-            codicePrincipale: c.codice,
-            descrizione: c.descrizione || "",
-            stabilimento: "ET",
-            righe: c.cicli,
-            aggiornatoIl: new Date().toISOString()
-          }, { merge: true });
-        }
+        // I documenti strutturati nella collezione 'cicli' vengono allineati qui sotto per albero radice
       });
 
       Object.entries(attrezzatureProgetto).forEach(([cod, att]) => {
@@ -5045,9 +5265,35 @@
         batch.set(doc(db, "archivio_stampi", aid), payload, { merge: true });
       });
 
+      if (typeof costruisciDocumentiCicliApp === "function") {
+        const docsCicliSave = costruisciDocumentiCicliApp();
+        docsCicliSave.forEach((d) => {
+          d.payload.updatedBy = currentUser.email || "";
+          batch.set(doc(db, "cicli", d.docId), d.payload, { merge: true });
+        });
+      }
+
       await batch.commit();
       progettiFirestoreMap[projId] = projDoc;
       showToast("Salvato tutto su Firestore");
+    };
+
+    window.importaCicliSuFirestore = async function (docsCicli) {
+      if (!db || !currentUser) {
+        throw new Error("Accedi prima con Google in alto a destra per importare su Firestore.");
+      }
+      if (!Array.isArray(docsCicli) || docsCicli.length === 0) {
+        throw new Error("Nessun documento ciclo da importare.");
+      }
+      const batch = writeBatch(db);
+      docsCicli.forEach((item) => {
+        const payload = Object.assign({}, item.payload, {
+          updatedBy: currentUser.email || "",
+          aggiornatoIl: new Date().toISOString()
+        });
+        batch.set(doc(db, "cicli", item.docId), payload, { merge: true });
+      });
+      await batch.commit();
     };
 
     if (auth) {
