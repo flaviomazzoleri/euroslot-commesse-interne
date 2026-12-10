@@ -281,7 +281,7 @@
     table.tbl td { padding: 8px 10px; border: 1px solid #e2e8f0; }
 
     .bom-box { border: 2px solid var(--primary); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
-    .bom-head { background: var(--primary); color: #fff; padding: 10px 14px; font-weight: 800; font-size: 0.84rem; }
+    .bom-head { background: var(--primary); color: #fff; padding: 10px 14px; font-weight: 800; font-size: 0.84rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .bom-box-alt { border-color: #b45309; }
     .bom-head-alt { background: #b45309; }
 
@@ -1746,9 +1746,35 @@
 
       document.getElementById("anteprimaCodice").textContent = cod;
 
-      var radiceSenzaProg = cod.replace(progDefault, "");
-      if (radiceSenzaProg.indexOf("_") < 0 && prog === progDefault) {
-        document.getElementById("cfgProg").value = calcolaProgressivoLocale(cod);
+      var progEl = document.getElementById("cfgProg");
+      var progAttuale = (progEl && progEl.value || "").trim().toUpperCase();
+      var deveCalcolareProg = (!progAttuale || progAttuale === "." || progAttuale === ".." || progAttuale === "__" || progAttuale === "_");
+
+      var chiaveCheck = (isNastro || tipo === "M" || tipo === "A" || macro === "ACC") ? cod.substring(0, 5) : cod.substring(0, 8);
+
+      if (deveCalcolareProg && chiaveCheck.length >= 5 && chiaveCheck.indexOf("_") < 0) {
+        var nuovoProg = calcolaProgressivoLocale(cod);
+        if (progEl) {
+          progEl.value = nuovoProg;
+          prog = nuovoProg;
+          if (tipo === "A" || macro === "ACC") {
+            var pref2 = (tipo === "A" || tipo === "Z") ? tipo : "A";
+            var schema2 = (document.getElementById("cfgSchemaAcc") && document.getElementById("cfgSchemaAcc").value) || "NEW";
+            cod = schema2 === "OLD"
+              ? pref2 + padNum(q1, 4) + padNum(q2, 3) + "A" + prog + mat
+              : pref2 + padNum(q1, 4) + prog + "A" + padNum(q2, 3) + mat;
+          } else if (macro === "LAM" || macro === "DIS") {
+            cod = tipo + padNum(q1, 4) + padNum(q2, 3) + lav + prog + mat;
+          } else if (macro === "PAC") {
+            var hPad2 = (h && h.length === 3) ? h.toUpperCase() : padNum(h, 3);
+            cod = tipo + padNum(q1, 4) + prog + lav + hPad2 + mat;
+          } else if (macro === "NAS") {
+            cod = tipo + padNum(q1, 4) + prog + mat;
+          } else if (macro === "FOG") {
+            cod = tipo + padNum(q1, 4) + "0" + prog + mat;
+          }
+          document.getElementById("anteprimaCodice").textContent = cod;
+        }
       }
     }
 
@@ -2217,43 +2243,329 @@
       if (rStd) { rStd.checked = true; toggleVariante("S"); }
     }
 
-    function aggiornaTabellaRiepilogo() {
-      var tbody = document.getElementById("tabellaProgettoCascata");
-      if (!tbody) return;
-      var nomeProjEl = document.getElementById("displayProgettoNome");
-      document.getElementById("titoloTabellaProgetto").textContent = (nomeProjEl && nomeProjEl.textContent) || "---";
-      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
-      if (!attivi.length) {
-        tbody.innerHTML = '<tr><td colspan="10" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessun componente aggiunto al riepilogo.</td></tr>';
-        return;
+    function trovaPesoSpecificoLocale(codiceMateriaPrima) {
+      var psDefault = 7.85;
+      if (!codiceMateriaPrima) return psDefault;
+      var codUpper = String(codiceMateriaPrima).trim().toUpperCase();
+      if (DB_CONFIG && Array.isArray(DB_CONFIG.materiali)) {
+        for (var i = 0; i < DB_CONFIG.materiali.length; i++) {
+          var m = DB_CONFIG.materiali[i];
+          var mCod = String(m.codice || "").trim().toUpperCase();
+          if (mCod && codUpper.slice(-mCod.length) === mCod && m.pesoSpecifico) {
+            var num = parseFloat(String(m.pesoSpecifico).replace(",", "."));
+            if (!isNaN(num) && num >= 7.0 && num <= 9.0) return num;
+          }
+        }
+      }
+      if (/S1D1$|S1DO$|S1D5$/.test(codUpper)) return 7.70;
+      if (/C5$|CA$|CB$|C6$/.test(codUpper)) return 7.65;
+      return psDefault;
+    }
+
+    function getSpessoreComp(comp) {
+      if (!comp) return 0;
+      var descClean = String(comp.descrizione || "").replace(/L\.\s*\d+[,.]?\d*\s*mm/gi, "");
+      var m = descClean.match(/H\s*=?\s*(\d+[,.]?\d*)/i) || descClean.match(/Sp[.\s]*(\d+[,.]?\d*)/i) || descClean.match(/(\d+[,.]?\d*)mm/i);
+      if (m) return parseFloat(m[1].replace(",", "."));
+      if (comp.codice && comp.codice.length >= 15) {
+        var ch = comp.codice.charAt(12).toUpperCase();
+        if (SPESS_MAP[ch] !== undefined) return SPESS_MAP[ch];
+      }
+      return 0;
+    }
+
+    function calcolaQtaLamieriniDettaglio(hPacco, spessNastro, codicePaccoPadre, codiceFiglioDaAggiungere) {
+      if (codiceFiglioDaAggiungere) {
+        var compFiglio = componentiProgetto.find(function (c) { return c.codice === codiceFiglioDaAggiungere; });
+        if (compFiglio && compFiglio.isAggiuntivo) {
+          var qtaSalvata = parseFloat(String(compFiglio.qtaAggiuntivo || "0").replace(",", ".")) || 0;
+          return qtaSalvata > 0 ? qtaSalvata : 1;
+        }
       }
 
-      var contAlt = {};
-      tbody.innerHTML = "";
-      attivi.forEach(function (c) {
-        var idx = componentiProgetto.indexOf(c);
-        var varLabel = "S";
-        if (c.isAlternativa) {
-          var tgt = c.sostituisceComponente || "ALT";
-          contAlt[tgt] = (contAlt[tgt] || 0) + 1;
-          varLabel = "A" + contAlt[tgt];
+      var spessoreAccessori = 0;
+      var paccoPadreObj = componentiProgetto.find(function (c) { return c.codice === codicePaccoPadre; });
+
+      componentiProgetto.filter(function (c) {
+        return !c.isObsoleto && c.isAggiuntivo && c.padreLogico === codicePaccoPadre;
+      }).forEach(function (acc) {
+        if (!/^A/i.test(acc.codice || "")) {
+          var qAcc = parseFloat(String(acc.qtaAggiuntivo || "0").replace(",", ".")) || 0;
+          var spSing = getSpessoreComp(acc);
+          if (spSing === 0 && acc.matPrimaCollegata) {
+            var matAcc = componentiProgetto.find(function (m) { return m.codice === acc.matPrimaCollegata; });
+            spSing = getSpessoreComp(matAcc);
+          }
+          spessoreAccessori += spSing * qAcc;
         }
-        var tr = document.createElement("tr");
-        tr.style.cursor = "pointer";
-        tr.onclick = (function (i) { return function () { modificaComponente(i); }; })(idx);
-        tr.innerHTML =
-          '<td class="mono" style="text-align:left;font-weight:700;color:#274e36;"><span style="color:#1d4ed8;margin-right:6px;">' + (c.fase || "") + '</span>' + c.codice + '</td>' +
-          '<td style="text-align:left;">' + c.descrizione + '</td>' +
-          '<td>' + (c.isAlternativa ? '<span style="background:#ffedd5;color:#c2410c;padding:2px 6px;border-radius:4px;font-weight:800;">' + varLabel + '</span>' : '<span style="color:#94a3b8;">S</span>') + '</td>' +
-          '<td class="mono">' + (c.stampo1 || "") + '</td>' +
-          '<td class="mono">' + (c.stampo2 || "") + '</td>' +
-          '<td style="color:#c2410c;font-weight:700;">' + (c.isAggiuntivo ? (c.tipoFornituraAggiuntivo === "C" ? "T" : "F") : "") + '</td>' +
-          '<td style="color:#c2410c;font-weight:700;">' + (c.isAggiuntivo ? (c.fornitoreAggiuntivo || "") : "") + '</td>' +
-          '<td class="mono">' + (c.pos || "") + '</td>' +
-          '<td class="mono">' + (c.disegno || "") + '</td>' +
-          '<td style="font-style:italic;color:#64748b;">' + (c.note || "") + '</td>';
-        tbody.appendChild(tr);
       });
+
+      if (paccoPadreObj && paccoPadreObj.testataCollegata) {
+        var testataObj = componentiProgetto.find(function (c) { return c.codice === paccoPadreObj.testataCollegata; });
+        var qtaTestate = parseFloat(String(paccoPadreObj.qtaTestate || "0").replace(",", ".")) || 0;
+        if (testataObj) {
+          var sMatchT = (testataObj.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) ||
+                        (testataObj.descrizione || "").match(/Sp[.\s]*(\d+[,.]?\d*)/i) ||
+                        (testataObj.descrizione || "").match(/(\d+[,.]?\d*)mm/i);
+          var spSingT = sMatchT ? parseFloat(sMatchT[1].replace(",", ".")) : (spessNastro || getSpessoreComp(testataObj));
+          spessoreAccessori += spSingT * qtaTestate;
+        }
+      }
+
+      var hEffettiva = Math.max(0, (parseFloat(hPacco) || 0) - spessoreAccessori);
+      return (spessNastro > 0 && hEffettiva > 0) ? Math.ceil((hEffettiva / spessNastro) - 0.001) : 0;
+    }
+
+    function aggiornaTabellaRiepilogo() {
+      try {
+        var componentiAttivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
+        var tbody = document.getElementById("tabellaProgettoCascata");
+        if (!tbody) return;
+
+        var nomeProj = (document.getElementById("displayProgettoNome") && document.getElementById("displayProgettoNome").textContent) || "---";
+        var titoloTab = document.getElementById("titoloTabellaProgetto");
+        if (titoloTab) titoloTab.textContent = nomeProj;
+
+        var usaStampo1 = componentiAttivi.some(function (comp) { return comp.stampo1 && comp.stampo1 !== ""; });
+        var usaStampo2 = componentiAttivi.some(function (comp) { return comp.stampo2 && comp.stampo2 !== ""; });
+        var usaFornitore = componentiAttivi.some(function (comp) { return comp.fornitoreAggiuntivo && comp.fornitoreAggiuntivo !== ""; });
+        var usaPos = componentiAttivi.some(function (comp) { return comp.pos && comp.pos !== ""; });
+        var usaDisegno = componentiAttivi.some(function (comp) { return comp.disegno && comp.disegno !== ""; });
+        var usaNote = componentiAttivi.some(function (comp) { return comp.note && comp.note !== ""; });
+
+        var thStampo1 = document.getElementById("thStampo1");
+        var thStampo2 = document.getElementById("thStampo2");
+        var thFornitore = document.getElementById("thFornitore");
+        var thTipoFornitura = document.getElementById("thTipoFornitura");
+        var thPos = document.getElementById("thPos");
+        var thDisegno = document.getElementById("thDisegno");
+        var thNote = document.getElementById("thNote");
+
+        if (thStampo1) thStampo1.style.display = usaStampo1 ? "" : "none";
+        if (thStampo2) thStampo2.style.display = usaStampo2 ? "" : "none";
+        if (thTipoFornitura) thTipoFornitura.style.display = usaFornitore ? "" : "none";
+        if (thFornitore) thFornitore.style.display = usaFornitore ? "" : "none";
+        if (thPos) thPos.style.display = usaPos ? "" : "none";
+        if (thDisegno) thDisegno.style.display = usaDisegno ? "" : "none";
+        if (thNote) thNote.style.display = usaNote ? "" : "none";
+
+        if (componentiAttivi.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="10" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessun componente aggiunto al riepilogo. Utilizza lo Step 1 per inserire i codici.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = "";
+        var isCL = function (cod) { return /^[LBFGPIH]/i.test(cod || ""); };
+
+        var lamStatori = componentiAttivi.filter(function (c) {
+          return /^[SUIF]/i.test(c.codice || "") && (c.descrizione || "").toLowerCase().indexOf("pacco") < 0;
+        }).sort(function (a, b) { return b.codice.substring(9, 11).localeCompare(a.codice.substring(9, 11)); });
+
+        var lamRotori = componentiAttivi.filter(function (c) {
+          return /^[RG]/i.test(c.codice || "") && (c.descrizione || "").toLowerCase().indexOf("pacco") < 0;
+        }).sort(function (a, b) { return b.codice.substring(9, 11).localeCompare(a.codice.substring(9, 11)); });
+
+        var mappaDerivazioni = {};
+        var indiceOriginale = {};
+        var contatoreAlternative = {};
+        var etichettaVariante = {};
+
+        componentiAttivi.forEach(function (comp) {
+          indiceOriginale[comp.codice] = componentiProgetto.findIndex(function (orig) { return orig.codice === comp.codice; });
+          if (comp.isAlternativa) {
+            var tgt = comp.sostituisceComponente || "ALT";
+            contatoreAlternative[tgt] = (contatoreAlternative[tgt] || 0) + 1;
+            etichettaVariante[comp.codice] = "A" + contatoreAlternative[tgt];
+          } else {
+            etichettaVariante[comp.codice] = "S";
+          }
+
+          var padre = null;
+          var isCompCL = isCL(comp.codice);
+
+          if (comp.isAggiuntivo && comp.padreLogico) {
+            padre = comp.padreLogico;
+          } else {
+            var miaFase = parseInt(comp.fase, 10);
+            if (!isNaN(miaFase)) {
+              var miaFam = /^[SUIF]/i.test(comp.codice || "") ? "ST" : ((/^[RG]/i.test(comp.codice || "") || comp.isDiscoRT) ? "RT" : "CM");
+              var candidati = componentiAttivi.filter(function (c) {
+                if (c.isAggiuntivo || c.codice === comp.codice) return false;
+                if (isCL(c.codice) !== isCompCL) return false;
+                var suaFase = parseInt(c.fase, 10);
+                if (isNaN(suaFase) || suaFase >= miaFase) return false;
+                var suaFam = /^[SUIF]/i.test(c.codice || "") ? "ST" : ((/^[RG]/i.test(c.codice || "") || c.isDiscoRT) ? "RT" : "CM");
+                if (miaFam === "ST" && suaFam === "RT") return false;
+                if (miaFam === "RT" && suaFam === "ST") return false;
+                if (miaFam === "CM" && (suaFam === "ST" || suaFam === "RT")) return false;
+                if (comp.codice.length >= 10 && c.codice.length >= 10 && comp.codice.slice(-4) !== c.codice.slice(-4)) return false;
+                if ((comp.descrizione || "").toLowerCase().indexOf("pacco") >= 0 && (c.descrizione || "").toLowerCase().indexOf("pacco") >= 0) {
+                  var hMia = (((comp.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) || [])[1] || comp.codice.substring(8, 11)).replace(",", ".");
+                  var hSua = (((c.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i) || [])[1] || c.codice.substring(8, 11)).replace(",", ".");
+                  if (hMia !== hSua) return false;
+                }
+                return true;
+              });
+
+              if (candidati.length > 0) {
+                candidati.sort(function (a, b) {
+                  var diffFase = (parseInt(b.fase, 10) || 0) - (parseInt(a.fase, 10) || 0);
+                  if (diffFase !== 0) return diffFase;
+                  var matchA = (comp.codice.length >= 7 && a.codice.substring(1, 7) === comp.codice.substring(1, 7)) ? 1 : 0;
+                  var matchB = (comp.codice.length >= 7 && b.codice.substring(1, 7) === comp.codice.substring(1, 7)) ? 1 : 0;
+                  return matchB - matchA;
+                });
+                padre = candidati[0].codice;
+              }
+            }
+
+            if (!padre) {
+              var isStessaVar = function (c) {
+                return comp.codice.length < 10 || c.codice.length < 10 || comp.codice.slice(-4) === c.codice.slice(-4);
+              };
+              var nastroComp = componentiAttivi.find(function (c) { return /^[NMBTL]/i.test(c.codice || "") && isCL(c.codice) === isCompCL && isStessaVar(c); });
+              var discoComp = componentiAttivi.find(function (c) { return /^[DEPH]/i.test(c.codice || "") && !c.isDiscoRT && isCL(c.codice) === isCompCL && isStessaVar(c); });
+              var discoRtComp = componentiAttivi.find(function (c) { return c.isDiscoRT && isCL(c.codice) === isCompCL && isStessaVar(c); });
+              var myStatori = lamStatori.filter(function (c) { return isCL(c.codice) === isCompCL && isStessaVar(c); });
+              var myRotori = lamRotori.filter(function (c) { return isCL(c.codice) === isCompCL && isStessaVar(c); });
+
+              if (/^[NMBTL]/i.test(comp.codice || "")) {
+                var parenteAgg = componentiAttivi.find(function (c) { return c.isAggiuntivo && c.matPrimaCollegata === comp.codice; });
+                if (parenteAgg) padre = parenteAgg.codice;
+              } else if (/^[DEPH]/i.test(comp.codice || "") && !comp.isDiscoRT) {
+                padre = nastroComp ? nastroComp.codice : null;
+              } else if (comp.isDiscoRT) {
+                padre = discoComp ? discoComp.codice : (nastroComp ? nastroComp.codice : null);
+              } else if (/^[SF]/i.test(comp.codice || "") && (comp.descrizione || "").toLowerCase().indexOf("pacco") < 0) {
+                var iSt = myStatori.findIndex(function (c) { return c.codice === comp.codice; });
+                padre = (iSt >= 0 && iSt < myStatori.length - 1) ? myStatori[iSt + 1].codice : (discoComp ? discoComp.codice : (nastroComp ? nastroComp.codice : null));
+              } else if (/^[UI]/i.test(comp.codice || "") && (comp.descrizione || "").toLowerCase().indexOf("pacco") < 0) {
+                var iSeg = myStatori.findIndex(function (c) { return c.codice === comp.codice; });
+                padre = (iSeg >= 0 && iSeg < myStatori.length - 1) ? myStatori[iSeg + 1].codice : null;
+              } else if (/^[RG]/i.test(comp.codice || "") && (comp.descrizione || "").toLowerCase().indexOf("pacco") < 0) {
+                var iRt = myRotori.findIndex(function (c) { return c.codice === comp.codice; });
+                padre = (iRt >= 0 && iRt < myRotori.length - 1) ? myRotori[iRt + 1].codice : (discoRtComp ? discoRtComp.codice : (discoComp ? discoComp.codice : (nastroComp ? nastroComp.codice : null)));
+              } else if (/^[ZX]/i.test(comp.codice || "")) {
+                var paccoRef = componentiAttivi.find(function (c) { return c.testataCollegata === comp.codice; });
+                if (paccoRef) padre = paccoRef.codice;
+              }
+            }
+          }
+          mappaDerivazioni[comp.codice] = padre;
+        });
+
+        componentiAttivi.forEach(function (comp) {
+          if (comp.isAlternativa && comp.sostituisceComponente && mappaDerivazioni[comp.sostituisceComponente] !== undefined) {
+            mappaDerivazioni[comp.codice] = mappaDerivazioni[comp.sostituisceComponente];
+          }
+        });
+
+        window.alberoGerarchicoGlobale = Object.assign({}, mappaDerivazioni);
+
+        var figliDi = {};
+        componentiAttivi.forEach(function (c) { figliDi[c.codice] = []; });
+        var radici = [];
+
+        componentiAttivi.forEach(function (c) {
+          var p = mappaDerivazioni[c.codice];
+          if (p && p !== c.codice && figliDi[p]) figliDi[p].push(c);
+          else radici.push(c);
+        });
+
+        var ordinati = [];
+        var visitati = {};
+
+        var getGerarchiaNodo = function (c) {
+          var p = (c.codice || "").toUpperCase();
+          var d = (c.descrizione || "").toUpperCase();
+          if (/^[SUIF]/.test(p) || (p.charAt(0) === "Z" && d.indexOf("ST") >= 0)) return 1;
+          if (/^[RG]/.test(p) || c.isDiscoRT || (p.charAt(0) === "Z" && d.indexOf("RT") >= 0)) return 2;
+          if (/^[DEPH]/.test(p) && !c.isDiscoRT) return 3;
+          if (/^[NMBTL]/.test(p)) return 4;
+          return 5;
+        };
+
+        function visita(nodo, depth, indexFiglio, numFigli, ramiAttivi) {
+          if (visitati[nodo.codice]) return;
+          visitati[nodo.codice] = true;
+
+          var prefisso = "";
+          if (depth > 0) {
+            for (var i = 0; i < depth - 1; i++) {
+              prefisso += ramiAttivi[i] ? "&nbsp;&nbsp;│" : "&nbsp;&nbsp;&nbsp;";
+            }
+            prefisso += (indexFiglio === numFigli - 1) ? "&nbsp;&nbsp;└─ " : "&nbsp;&nbsp;├─ ";
+          }
+
+          ordinati.push({ comp: nodo, prefisso: prefisso, origIdx: indiceOriginale[nodo.codice] });
+
+          var figli = figliDi[nodo.codice] || [];
+          figli.sort(function (a, b) {
+            if (!!a.isAlternativa !== !!b.isAlternativa) return (a.isAlternativa ? 1 : 0) - (b.isAlternativa ? 1 : 0);
+            var gDiff = getGerarchiaNodo(a) - getGerarchiaNodo(b);
+            if (gDiff !== 0) return gDiff;
+            var fDiff = (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0);
+            if (fDiff !== 0) return fDiff;
+            return String(a.codice || "").localeCompare(String(b.codice || ""));
+          });
+
+          var nuoviRami = ramiAttivi.slice();
+          if (depth > 0) nuoviRami[depth - 1] = (indexFiglio < numFigli - 1);
+          figli.forEach(function (f, fIdx) {
+            visita(f, depth + 1, fIdx, figli.length, nuoviRami);
+          });
+        }
+
+        radici.sort(function (a, b) {
+          var nA = /^[NMBTL]/i.test(a.codice || "") ? -1 : 1;
+          var nB = /^[NMBTL]/i.test(b.codice || "") ? -1 : 1;
+          if (nA !== nB) return nA - nB;
+          return (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0);
+        });
+        radici.forEach(function (r, rIdx) { visita(r, 0, rIdx, radici.length, []); });
+        componentiAttivi.forEach(function (c, cIdx) {
+          if (!visitati[c.codice]) visita(c, 0, cIdx, componentiAttivi.length, []);
+        });
+
+        ordinati.forEach(function (item) {
+          var comp = item.comp;
+          var index = item.origIdx;
+          var valVar = etichettaVariante[comp.codice] || "S";
+          var badgeVar = valVar === "S"
+            ? '<span style="color:#94a3b8;font-weight:700;">S</span>'
+            : '<span style="background:#ffedd5;color:#c2410c;border:1px solid #fdba74;padding:2px 6px;border-radius:4px;font-weight:800;" title="Sostituisce: ' + (comp.sostituisceComponente || "") + '">' + valVar + '</span>';
+
+          var tr = document.createElement("tr");
+          tr.style.cursor = "pointer";
+          tr.onclick = (function (i) { return function () { modificaComponente(i); }; })(index);
+
+          var htmlRiga =
+            '<td class="mono" style="text-align:left;font-weight:700;white-space:nowrap;">' +
+            '<span style="color:#1d4ed8;font-weight:800;display:inline-block;width:24px;text-align:right;margin-right:6px;">' + (comp.fase || "") + '</span>' +
+            '<span style="color:#64748b;font-weight:400;">' + item.prefisso + '</span>' +
+            '<span style="color:#274e36;">' + comp.codice + '</span>' +
+            '</td>' +
+            '<td style="text-align:left;font-weight:600;">' + comp.descrizione + '</td>' +
+            '<td>' + badgeVar + '</td>';
+
+          if (usaStampo1) htmlRiga += '<td class="mono" style="color:#1d4ed8;font-weight:700;">' + (comp.stampo1 || "") + '</td>';
+          if (usaStampo2) htmlRiga += '<td class="mono" style="color:#1d4ed8;font-weight:700;">' + (comp.stampo2 || "") + '</td>';
+          if (usaFornitore) {
+            var tF = comp.isAggiuntivo ? (comp.tipoFornituraAggiuntivo === "C" ? "T" : "F") : "";
+            var forn = comp.isAggiuntivo ? (comp.fornitoreAggiuntivo || "") : "";
+            htmlRiga += '<td style="color:#c2410c;font-weight:700;">' + tF + '</td>';
+            htmlRiga += '<td style="color:#c2410c;font-weight:700;text-transform:uppercase;">' + forn + '</td>';
+          }
+          if (usaPos) htmlRiga += '<td class="mono">' + (comp.pos || "") + '</td>';
+          if (usaDisegno) htmlRiga += '<td class="mono">' + (comp.disegno || "") + '</td>';
+          if (usaNote) htmlRiga += '<td style="font-style:italic;color:#64748b;">' + (comp.note || "") + '</td>';
+
+          tr.innerHTML = htmlRiga;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        console.error("Errore render tabella riepilogo:", e);
+      }
     }
 
     function modificaComponente(index) {
@@ -2295,32 +2607,6 @@
       cambiaStep(1);
     }
 
-    function getSpessoreComp(comp) {
-      if (!comp) return 0;
-      var descClean = String(comp.descrizione || "").replace(/L\.\s*\d+[,.]?\d*\s*mm/gi, "");
-      var m = descClean.match(/H\s*=?\s*(\d+[,.]?\d*)/i) || descClean.match(/Sp[.\s]*(\d+[,.]?\d*)/i) || descClean.match(/(\d+[,.]?\d*)mm/i);
-      if (m) return parseFloat(m[1].replace(",", "."));
-      if (comp.codice && comp.codice.length >= 15) {
-        var ch = comp.codice.charAt(12).toUpperCase();
-        if (SPESS_MAP[ch] !== undefined) return SPESS_MAP[ch];
-      }
-      return 0;
-    }
-
-    function calcolaQtaLamieriniBom(hPacco, spessNastro, codicePacco) {
-      var spessAcc = 0;
-      componentiProgetto.filter(function (c) {
-        return !c.isObsoleto && c.isAggiuntivo && c.padreLogico === codicePacco;
-      }).forEach(function (acc) {
-        if (!/^A/i.test(acc.codice || "")) {
-          var qAcc = parseFloat(String(acc.qtaAggiuntivo || "0").replace(",", ".")) || 0;
-          spessAcc += getSpessoreComp(acc) * qAcc;
-        }
-      });
-      var hEff = Math.max(0, (parseFloat(hPacco) || 0) - spessAcc);
-      return (spessNastro > 0 && hEff > 0) ? Math.ceil((hEff / spessNastro) - 0.001) : 0;
-    }
-
     function renderizzaDistinteBase() {
       var box = document.getElementById("containerDistinte");
       if (!box) return;
@@ -2332,7 +2618,6 @@
 
       var stdComps = attivi.filter(function (c) { return !c.isAlternativa; });
       var altComps = attivi.filter(function (c) { return c.isAlternativa; });
-
       var html = buildBomCardHtml("DISTINTA BASE STANDARD", stdComps, false);
 
       if (altComps.length > 0) {
@@ -2350,54 +2635,217 @@
       box.innerHTML = html;
     }
 
-    function buildBomCardHtml(titolo, list, isAlt) {
-      var nastro = list.find(function (c) { return /^[NMBTL]/i.test(c.codice || ""); });
-      var spessNastro = getSpessoreComp(nastro) || 0.5;
-      var rowsHtml = list.map(function (c) {
-        var isPacco = (c.descrizione || "").toLowerCase().indexOf("pacco") >= 0;
-        var hMatch = (c.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i);
-        var hVal = hMatch ? parseFloat(hMatch[1].replace(",", ".")) : 0;
-        var qtaLam = isPacco ? calcolaQtaLamieriniBom(hVal, spessNastro, c.codice) : 1;
+    function generaRigaFiglioBom(codice, quantita, tipo) {
+      var isScarto = tipo === "SCARTO";
+      var um = (tipo === "SEMI" || tipo === "COEF") ? "PZ" : "KG";
+      var styleCod = isScarto ? "color:#b91c1c;background:#fef2f2;border-color:#fecaca;" : "color:#1e40af;background:#f8fafc;border-color:#cbd5e1;";
+      return (
+        '<tr>' +
+        '<td style="text-align:left;padding-left:24px;"><span style="color:#94a3b8;font-weight:700;margin-right:6px;">↳</span>' +
+        '<input type="text" class="inp mono db-componente" style="width:290px;font-weight:700;text-transform:uppercase;' + styleCod + '" value="' + codice + '" readonly /></td>' +
+        '<td><input type="number" step="0.001" class="inp mono db-coeff" style="width:95px;text-align:center;font-weight:700;' + styleCod + '" value="' + quantita + '" /></td>' +
+        '<td><input type="text" class="inp mono db-um" style="width:60px;text-align:center;font-weight:700;' + styleCod + '" value="' + um + '" readonly /></td>' +
+        '<td><select class="inp db-tipo" style="font-size:0.74rem;font-weight:700;' + styleCod + '">' +
+        '<option value="MP" ' + (tipo === "MP" ? "selected" : "") + '>Materia Prima</option>' +
+        '<option value="SEMI" ' + (tipo === "SEMI" ? "selected" : "") + '>Semilavorato</option>' +
+        '<option value="COEF" ' + (tipo === "COEF" ? "selected" : "") + '>Coprodotto</option>' +
+        '<option value="PF" ' + (tipo === "PF" ? "selected" : "") + '>Prodotto Finito</option>' +
+        '<option value="SCARTO" ' + (tipo === "SCARTO" ? "selected" : "") + '>Scarto (-)</option>' +
+        '</select></td>' +
+        '</tr>'
+      );
+    }
 
-        var figHtml = "";
-        if (isPacco && nastro) {
-          figHtml =
-            '<tr>' +
-            '<td class="mono" style="text-align:left;padding-left:26px;">↳ ' + nastro.codice + '</td>' +
-            '<td class="mono" style="text-align:center;font-weight:700;">' + (qtaLam > 0 ? qtaLam : "1") + '</td>' +
-            '<td style="text-align:center;font-weight:700;">PZ</td>' +
-            '<td style="text-align:center;">SEMI</td>' +
-            '</tr>';
-        } else if (c.matPrimaCollegata) {
-          figHtml =
-            '<tr>' +
-            '<td class="mono" style="text-align:left;padding-left:26px;">↳ ' + c.matPrimaCollegata + '</td>' +
-            '<td class="mono" style="text-align:center;font-weight:700;">' + (c.qtaAggiuntivo || "1") + '</td>' +
-            '<td style="text-align:center;font-weight:700;">KG</td>' +
-            '<td style="text-align:center;">MP</td>' +
-            '</tr>';
-        } else if (nastro && c.codice !== nastro.codice) {
-          var pesoNetto = parseFloat(String(c.peso || "0").replace(",", ".")) || 0;
-          figHtml =
-            '<tr>' +
-            '<td class="mono" style="text-align:left;padding-left:26px;">↳ ' + nastro.codice + '</td>' +
-            '<td class="mono" style="text-align:center;font-weight:700;">' + (pesoNetto > 0 ? pesoNetto.toFixed(3) : "1") + '</td>' +
-            '<td style="text-align:center;font-weight:700;">KG</td>' +
-            '<td style="text-align:center;">MP</td>' +
-            '</tr>';
+    function buildBomCardHtml(titolo, listaComp, isAlt) {
+      var isCL = function (cod) { return /^[LBFGPIH]/i.test(cod || ""); };
+
+      function getDatiFisici(isCLFlag) {
+        var nastroOrigine = listaComp.find(function (c) { return /^[NL]/i.test(c.codice || "") && isCL(c.codice) === isCLFlag; });
+        var foglio = listaComp.find(function (c) { return /^[MB]/i.test(c.codice || "") && isCL(c.codice) === isCLFlag; });
+        var nastro = foglio || nastroOrigine;
+
+        var discoPrimario = listaComp.find(function (c) { return /^[DEPH]/i.test(c.codice || "") && !c.isDiscoRT && isCL(c.codice) === isCLFlag; });
+        var discoRT = listaComp.find(function (c) { return c.isDiscoRT && isCL(c.codice) === isCLFlag; });
+
+        var lamStatori = listaComp.filter(function (c) {
+          return /^[SUIF]/i.test(c.codice || "") && (c.descrizione || "").toLowerCase().indexOf("pacco") < 0 && isCL(c.codice) === isCLFlag;
+        });
+        var lamRotori = listaComp.filter(function (c) {
+          return /^[RG]/i.test(c.codice || "") && (c.descrizione || "").toLowerCase().indexOf("pacco") < 0 && isCL(c.codice) === isCLFlag;
+        });
+
+        var dOuter = 0;
+        var testataMain = listaComp.find(function (c) { return /^[ZX]/i.test(c.codice || "") && (c.descrizione || "").toLowerCase().indexOf("pacco") < 0; });
+        if (discoPrimario) dOuter = parseInt(discoPrimario.codice.substring(1, 5), 10) || 0;
+        else if (lamStatori.length > 0) dOuter = parseInt(lamStatori[0].codice.substring(1, 5), 10) || 0;
+        else if (discoRT) dOuter = parseInt(discoRT.codice.substring(1, 5), 10) || 0;
+        else if (testataMain) dOuter = parseInt(testataMain.codice.substring(1, 5), 10) || 0;
+
+        var pesoQuadrotto = 0;
+        var pesoDiscoNetto = 0;
+        var sfridoPasso = 3;
+
+        if (dOuter > 0 && nastro) {
+          var sMatch = (nastro.descrizione || "").match(/(\d+[,.]\d+)mm/i);
+          var spessore = sMatch ? parseFloat(sMatch[1].replace(",", ".")) : getSpessoreComp(nastro);
+          var wMatch = (nastro.descrizione || "").match(/(\d+)\s*x/i);
+          var psNastro = trovaPesoSpecificoLocale(nastro.codice);
+
+          var pezziLaser = 0;
+          var compRif = discoPrimario || testataMain;
+          if (compRif) {
+            pezziLaser = parseInt(compRif.resaFoglio, 10) || 0;
+            if (!pezziLaser) {
+              var rM = (compRif.descrizione || "").match(/Resa\s*(\d+)/i);
+              if (rM) pezziLaser = parseInt(rM[1], 10);
+            }
+          }
+
+          if (pezziLaser > 0 && /^[MB]/i.test(nastro.codice || "")) {
+            var pesoFoglio = parseFloat(String(nastro.peso || "0").replace(",", ".")) || 0;
+            if (pesoFoglio <= 0) {
+              var dimMatch = (nastro.descrizione || "").match(/(\d+)\s*x\s*(\d+)/i);
+              if (dimMatch) pesoFoglio = (parseFloat(dimMatch[1]) * parseFloat(dimMatch[2]) * spessore * psNastro) / 1000000;
+            }
+            pesoQuadrotto = pesoFoglio > 0 ? (pesoFoglio / pezziLaser) : 0;
+          } else {
+            var listaNastro = wMatch ? parseFloat(wMatch[1]) : (dOuter + sfridoPasso);
+            pesoQuadrotto = (listaNastro * (dOuter + sfridoPasso) * spessore * psNastro) / 1000000;
+          }
+
+          pesoDiscoNetto = (Math.PI * Math.pow(dOuter / 2, 2) * spessore * psNastro) / 1000000;
+          if (discoPrimario) {
+            var pIn = parseFloat(String(discoPrimario.peso || "0").replace(",", "."));
+            if (!isNaN(pIn) && pIn > 0 && pIn < pesoQuadrotto) pesoDiscoNetto = pIn;
+          }
         }
 
-        return (
+        var pesoST = lamStatori.length > 0 ? (parseFloat(String(lamStatori[lamStatori.length - 1].peso || "0").replace(",", ".")) || 0) : 0;
+        var pesoRT = discoRT ? (parseFloat(String(discoRT.peso || "0").replace(",", ".")) || 0) : (lamRotori.length > 0 ? (parseFloat(String(lamRotori[lamRotori.length - 1].peso || "0").replace(",", ".")) || 0) : 0);
+
+        var isCoprodotto = false;
+        if (lamStatori.length > 0 && (lamRotori.length > 0 || discoRT)) {
+          var compRtAlt = discoRT || lamRotori[lamRotori.length - 1];
+          if (compRtAlt) {
+            var stST = [lamStatori[lamStatori.length - 1].stampo1, lamStatori[lamStatori.length - 1].stampo2].filter(Boolean);
+            var stRT = [compRtAlt.stampo1, compRtAlt.stampo2].filter(Boolean);
+            if (stST.some(function (s) { return stRT.indexOf(s) >= 0; })) isCoprodotto = true;
+          }
+        }
+
+        var isCoprodottoDaNastro = isCoprodotto && !discoPrimario && !!nastro;
+        var isCoprodottoDaDisco = isCoprodotto && !!discoPrimario;
+        var coeffST = 0, coeffRT = 0, coprodKgST = 0, coprodKgRT = 0, scartoNastroST = 0, scartoNastroRT = 0;
+
+        if (isCoprodottoDaDisco) {
+          var sommaPesi = pesoST + pesoRT;
+          if (sommaPesi > 0) {
+            coeffRT = pesoRT / sommaPesi;
+            coeffST = pesoST / sommaPesi;
+          } else if (pesoDiscoNetto > 0 && pesoRT > 0) {
+            coeffRT = pesoRT / pesoDiscoNetto;
+            coeffST = 1 - coeffRT;
+          }
+        } else if (isCoprodottoDaNastro) {
+          var coefST = Math.max(0, pesoQuadrotto - pesoST);
+          var coefRT = Math.max(0, pesoQuadrotto - coefST);
+          var scartoTot = Math.max(0, pesoQuadrotto - (pesoST + pesoRT));
+          scartoNastroST = scartoTot * coefST;
+          scartoNastroRT = scartoTot * coefRT;
+          coprodKgST = coefST;
+          coprodKgRT = coefRT;
+        }
+
+        return {
+          nastro: nastro,
+          nastroOrigine: nastroOrigine,
+          discoPrimario: discoPrimario,
+          discoRT: discoRT,
+          pesoQuadrotto: pesoQuadrotto,
+          pesoDiscoNetto: pesoDiscoNetto,
+          isCoprodottoDaNastro: isCoprodottoDaNastro,
+          isCoprodottoDaDisco: isCoprodottoDaDisco,
+          coeffST: coeffST,
+          coeffRT: coeffRT,
+          coprodKgST: coprodKgST,
+          coprodKgRT: coprodKgRT,
+          scartoNastroST: scartoNastroST,
+          scartoNastroRT: scartoNastroRT
+        };
+      }
+
+      var datiFP = getDatiFisici(false);
+      var datiCL = getDatiFisici(true);
+      var hasCopro = datiFP.isCoprodottoDaNastro || datiFP.isCoprodottoDaDisco || datiCL.isCoprodottoDaNastro || datiCL.isCoprodottoDaDisco;
+
+      var rowsHtml = "";
+      listaComp.forEach(function (comp) {
+        var D = isCL(comp.codice) ? datiCL : datiFP;
+        var isPacco = (comp.descrizione || "").toLowerCase().indexOf("pacco") >= 0;
+        var isDiscoPrim = /^[DEPH]/i.test(comp.codice || "") && !comp.isDiscoRT;
+        var isNastro = /^[NMBTL]/i.test(comp.codice || "");
+        var mioPeso = parseFloat(String(comp.peso || "0").replace(",", ".")) || 0;
+
+        rowsHtml +=
           '<tr style="background:' + (isAlt ? "#fffbeb" : "#f0fdf4") + ';font-weight:700;">' +
-          '<td colspan="4" style="text-align:left;color:' + (isAlt ? "#b45309" : "var(--primary)") + ';">' + (c.fase ? (c.fase + " - ") : "") + c.codice + ' - ' + c.descrizione + '</td>' +
-          '</tr>' + figHtml
-        );
-      }).join("");
+          '<td colspan="4" style="text-align:left;color:' + (isAlt ? "#b45309" : "var(--primary)") + ';">' +
+          (comp.fase ? ('<span style="color:#1d4ed8;margin-right:6px;">' + comp.fase + '</span>') : "") +
+          comp.codice + ' - ' + comp.descrizione + '</td></tr>';
+
+        if (comp.isAggiuntivo) {
+          if (comp.matPrimaCollegata) {
+            rowsHtml += generaRigaFiglioBom(comp.matPrimaCollegata, comp.qtaAggiuntivo || "1", "MP");
+          } else {
+            rowsHtml += '<tr><td colspan="4" style="text-align:left;padding-left:26px;color:#64748b;font-style:italic;">Componente in Fornitura Piena' + (comp.fornitoreAggiuntivo ? (" (" + comp.fornitoreAggiuntivo + ")") : "") + '.</td></tr>';
+          }
+          return;
+        }
+
+        if (isPacco && D.nastro) {
+          var hMatch = (comp.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i);
+          var hPacco = hMatch ? parseFloat(hMatch[1].replace(",", ".")) : 0;
+          var spessN = getSpessoreComp(D.nastro) || 0.5;
+          var qtaLam = calcolaQtaLamieriniDettaglio(hPacco, spessN, comp.codice, "");
+          rowsHtml += generaRigaFiglioBom(D.nastro.codice, qtaLam > 0 ? String(qtaLam) : "1", "SEMI");
+        } else if (isDiscoPrim && D.nastro) {
+          var qDisc = D.pesoQuadrotto > 0 ? D.pesoQuadrotto.toFixed(3) : "1";
+          rowsHtml += generaRigaFiglioBom(D.nastro.codice, qDisc, "MP");
+          var scartoDisc = Math.max(0, D.pesoQuadrotto - (mioPeso > 0 ? mioPeso : D.pesoDiscoNetto));
+          if (scartoDisc > 0.001) {
+            rowsHtml += generaRigaFiglioBom("SCARTO-QUADROTTO", scartoDisc.toFixed(3), "SCARTO");
+          }
+        } else if (!isNastro && D.nastro) {
+          var isSt = /^[SUIF]/i.test(comp.codice || "");
+          var qChild = D.pesoQuadrotto > 0 ? D.pesoQuadrotto.toFixed(3) : "1";
+          var tipoChild = "MP";
+
+          if (D.isCoprodottoDaNastro) {
+            qChild = (isSt ? D.coprodKgST : D.coprodKgRT).toFixed(3);
+            rowsHtml += generaRigaFiglioBom(D.nastro.codice, qChild, "MP");
+            var scN = isSt ? D.scartoNastroST : D.scartoNastroRT;
+            if (scN > 0.001) rowsHtml += generaRigaFiglioBom("SCARTO-TRANCIATURA", scN.toFixed(3), "SCARTO");
+          } else if (D.discoPrimario) {
+            var qDiscChild = D.isCoprodottoDaDisco ? (isSt ? D.coeffST : D.coeffRT).toFixed(4) : "1";
+            tipoChild = D.isCoprodottoDaDisco ? "COEF" : "SEMI";
+            rowsHtml += generaRigaFiglioBom(D.discoPrimario.codice, qDiscChild, tipoChild);
+            var rifPeso = D.isCoprodottoDaDisco ? (D.pesoDiscoNetto * (isSt ? D.coeffST : D.coeffRT)) : D.pesoDiscoNetto;
+            var scTr = Math.max(0, rifPeso - mioPeso);
+            if (scTr > 0.001 && mioPeso > 0) rowsHtml += generaRigaFiglioBom("SCARTO-TRANCIATURA", scTr.toFixed(3), "SCARTO");
+          } else {
+            rowsHtml += generaRigaFiglioBom(D.nastro.codice, qChild, "MP");
+            var scQ = Math.max(0, D.pesoQuadrotto - mioPeso);
+            if (scQ > 0.001 && mioPeso > 0) rowsHtml += generaRigaFiglioBom("SCARTO-QUADROTTO", scQ.toFixed(3), "SCARTO");
+          }
+        } else if (isNastro && D.nastroOrigine && D.nastroOrigine.codice !== comp.codice) {
+          rowsHtml += generaRigaFiglioBom(D.nastroOrigine.codice, "1", "MP");
+        }
+      });
 
       return (
         '<div class="bom-box ' + (isAlt ? "bom-box-alt" : "") + '">' +
-        '<div class="bom-head ' + (isAlt ? "bom-head-alt" : "") + '">' + titolo + '</div>' +
-        '<table class="tbl"><thead><tr>' +
+        '<div class="bom-head ' + (isAlt ? "bom-head-alt" : "") + '">' + titolo +
+        (hasCopro ? ' <span style="background:#fbbf24;color:#78350f;padding:2px 7px;border-radius:4px;font-size:0.68rem;margin-left:8px;">⚡ COPRODOTTO RILEVATO</span>' : "") +
+        '</div><table class="tbl"><thead><tr>' +
         '<th style="text-align:left;">Componente / Materia Prima</th>' +
         '<th style="width:120px;">Quantità</th>' +
         '<th style="width:70px;">UM</th>' +
