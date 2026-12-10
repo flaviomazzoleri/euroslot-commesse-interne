@@ -364,6 +364,7 @@
     }
     .toast.show { opacity: 1; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -737,8 +738,9 @@
                   <p style="font-size:0.75rem;color:#64748b;margin:2px 0 0;">Genera il report tabellare completo o scaricalo in formato CSV impaginato.</p>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" onclick="renderizzaReportFoglioFinale()" class="btn btn-emerald">📄 Aggiorna Report</button>
-                  <button type="button" onclick="esportaReportFoglioCSV()" class="btn btn-blue">⬇ Scarica CSV (Foglio)</button>
+                  <button type="button" onclick="renderizzaReportFoglioFinale()" class="btn btn-light">📄 Anteprima Report</button>
+                  <button type="button" onclick="esportaProgettoExcelXLSX()" class="btn btn-emerald">📊 Scarica Excel (.xlsx) Formattato</button>
+                  <button type="button" onclick="esportaReportFoglioCSV()" class="btn btn-blue">⬇ Scarica CSV</button>
                 </div>
               </div>
               <div id="contenutoReportFoglio"></div>
@@ -3298,6 +3300,676 @@
       box.innerHTML =
         '<div style="font-size:0.72rem;color:#047857;font-weight:700;margin-bottom:6px;">Anteprima impaginazione CSV (Riepilogo Componenti, Materia Prima, Attrezzature, BOM, Cicli)</div>' +
         '<div class="tbl-wrap" style="max-height:320px;overflow:auto;"><table class="tbl"><tbody style="background:#fff;font-size:0.72rem;">' + previewRows + '</tbody></table></div>';
+    }
+
+    function raccogliDistintePerExport() {
+      var attivi = componentiProgetto.filter(function (c) { return !c.isObsoleto; });
+      if (!attivi.length) return [];
+
+      // Assicuriamoci che le tabelle BOM nello Step 3 siano aggiornate nel DOM
+      if (document.querySelectorAll("#containerDistinte .bom-box").length === 0) {
+        renderizzaDistinteBase();
+      }
+
+      var distinte = [];
+      var boxes = document.querySelectorAll("#containerDistinte .bom-box");
+      boxes.forEach(function (box) {
+        var headEl = box.querySelector(".bom-head");
+        var titolo = headEl ? headEl.textContent.trim() : "DISTINTA BASE STANDARD";
+        var righe = [];
+        var padreCorrente = "";
+
+        box.querySelectorAll("tbody tr").forEach(function (tr) {
+          var inpComp = tr.querySelector(".db-componente");
+          if (!inpComp) {
+            // Riga padre
+            var txt = tr.textContent.trim();
+            // Formato: [fase] CODICE - DESCRIZIONE
+            var m = txt.match(/^(?:\d+\s+)?([A-Z0-9\/_-]+)\s+-\s+/i);
+            if (m) padreCorrente = m[1].trim();
+          } else if (padreCorrente) {
+            var figlioCod = inpComp.value.trim();
+            var qtaVal = parseFloat((tr.querySelector(".db-coeff") && tr.querySelector(".db-coeff").value || "0").replace(",", ".")) || 0;
+            var umVal = (tr.querySelector(".db-um") && tr.querySelector(".db-um").value || "PZ").trim();
+            var tipoVal = (tr.querySelector(".db-tipo") && tr.querySelector(".db-tipo").value || "MP").trim();
+            righe.push({
+              padre: padreCorrente,
+              figlio: figlioCod,
+              quantita: qtaVal,
+              um: umVal,
+              tipo: tipoVal
+            });
+          }
+        });
+
+        distinte.push({ nome: titolo, righe: righe });
+      });
+      return distinte;
+    }
+
+    async function esportaProgettoExcelXLSX() {
+      if (typeof ExcelJS === "undefined") {
+        alert("Libreria ExcelJS non caricata. Controlla la connessione internet o ricarica la pagina.");
+        return;
+      }
+
+      var nomeProgetto = ((document.getElementById("displayProgettoNome") && document.getElementById("displayProgettoNome").textContent) || "PROGETTO").trim();
+      var clienteScelto = ((document.getElementById("displayProgettoCliente") && document.getElementById("displayProgettoCliente").textContent) || "").trim();
+
+      var rawComponenti = componentiProgetto.filter(function (c) {
+        var isObs = (c.isObsoleto === true) || (String(c.isObsoleto).toLowerCase() === "true");
+        return !isObs;
+      });
+
+      if (!rawComponenti.length) {
+        alert("Nessun componente attivo nel progetto da esportare.");
+        return;
+      }
+
+      leggiTabellaCommesseRDA();
+
+      var dictComp = {};
+      rawComponenti.forEach(function (c) { dictComp[c.codice] = c; });
+
+      var componentiMain = [];
+      var seenCodes = {};
+      rawComponenti.forEach(function (c) {
+        if (!seenCodes[c.codice]) {
+          seenCodes[c.codice] = true;
+          componentiMain.push(c);
+        }
+      });
+
+      var wb = new ExcelJS.Workbook();
+      wb.creator = "Industrializzazione di Processo";
+      wb.created = new Date();
+
+      var fontBase = { name: "Arial", size: 10 };
+      var fontBold = { name: "Arial", size: 10, bold: true };
+      var fontHeader = { name: "Arial", size: 10, bold: true, color: { argb: "FFFFFFFF" } };
+      var fontTitle = { name: "Arial", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
+      var thinBlackBorder = {
+        top: { style: "thin", color: { argb: "FF000000" } },
+        left: { style: "thin", color: { argb: "FF000000" } },
+        bottom: { style: "thin", color: { argb: "FF000000" } },
+        right: { style: "thin", color: { argb: "FF000000" } }
+      };
+
+      // ======================================================================
+      // FOGLIO 1: "Riepilogo Componenti"
+      // ======================================================================
+      var sheetTarget = wb.addWorksheet("Riepilogo Componenti", {
+        views: [{ showGridLines: false }]
+      });
+
+      var verdeScuro = "FF0D4A22";
+      var currentRow = 1;
+
+      function ptHeight(px) { return Math.round(px * 0.75 * 10) / 10; }
+      function charWidth(px) { return Math.max(3, Math.round((px / 7) * 10) / 10); }
+
+      function disegnaBlocco(compList, titoloSuffisso, argbBg) {
+        if (!compList || compList.length === 0) return;
+        var bgColor = argbBg || verdeScuro;
+
+        var usaStampo1 = componentiMain.some(function (c) { return c.stampo1 && c.stampo1 !== ""; });
+        var usaStampo2 = componentiMain.some(function (c) { return c.stampo2 && c.stampo2 !== ""; });
+        var usaFornitore = componentiMain.some(function (c) {
+          return c.isAggiuntivo && (c.tipoFornituraAggiuntivo === "C" || c.tipoFornituraAggiuntivo === "F" || (c.fornitoreAggiuntivo && c.fornitoreAggiuntivo !== ""));
+        });
+        var usaPos = componentiMain.some(function (c) { return c.pos && c.pos !== ""; });
+        var usaDisegno = componentiMain.some(function (c) { return c.disegno && c.disegno !== ""; });
+        var usaNote = componentiMain.some(function (c) { return c.note && c.note !== ""; });
+
+        var headersSx = ["CODICE PRODOTTO", "DESCRIZIONE"];
+        if (usaStampo1) headersSx.push("STAMPO 1");
+        if (usaStampo2) headersSx.push("STAMPO 2");
+        if (usaFornitore) headersSx.push("FORNITORE");
+        if (usaPos) headersSx.push("POS.");
+        if (usaDisegno) headersSx.push("CODICE DISEGNO");
+        if (usaNote) headersSx.push("NOTE");
+
+        var numColsSx = headersSx.length;
+        var hasColE = numColsSx < 5;
+        var idxColE = hasColE ? 5 : null;
+        var idxColF = hasColE ? 6 : (numColsSx + 1);
+        var idxPeso = hasColE ? 7 : (numColsSx + 2);
+        var idxUM   = hasColE ? 8 : (numColsSx + 3);
+        var totalCols = idxUM;
+
+        var titoloReale = titoloSuffisso ? (nomeProgetto.toUpperCase() + " - " + titoloSuffisso) : nomeProgetto.toUpperCase();
+
+        // Riga Titolo
+        sheetTarget.mergeCells(currentRow, 1, currentRow, numColsSx);
+        var cellTit = sheetTarget.getCell(currentRow, 1);
+        cellTit.value = titoloReale;
+        cellTit.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
+        cellTit.font = fontTitle;
+        cellTit.alignment = { horizontal: "center", vertical: "middle" };
+        sheetTarget.getRow(currentRow).height = ptHeight(28);
+        currentRow++;
+
+        // Riga Intestazioni
+        var rHead = sheetTarget.getRow(currentRow);
+        rHead.height = ptHeight(22);
+        for (var hIdx = 0; hIdx < numColsSx; hIdx++) {
+          var cH = rHead.getCell(hIdx + 1);
+          cH.value = headersSx[hIdx];
+          cH.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
+          cH.font = fontHeader;
+          cH.alignment = { horizontal: "center", vertical: "middle" };
+        }
+        sheetTarget.mergeCells(currentRow, idxPeso, currentRow, idxUM);
+        var cPesoHead = rHead.getCell(idxPeso);
+        cPesoHead.value = "PESO UM";
+        cPesoHead.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
+        cPesoHead.font = fontHeader;
+        cPesoHead.alignment = { horizontal: "center", vertical: "middle" };
+        currentRow++;
+
+        function getFamigliaGerarchia(c) {
+          var cod = (c.codice || "").toUpperCase();
+          var d = (c.descrizione || "").toUpperCase();
+          var isVarianteRT = c.isAlternativa && c.sostituisceComponente && c.sostituisceComponente.toUpperCase().indexOf("R") === 0;
+
+          if (c.isAggiuntivo && c.padreLogico) {
+            var padreObj = compList.find(function (p) { return p.codice === c.padreLogico; });
+            if (padreObj) {
+              var pCod = padreObj.codice.toUpperCase();
+              if (/^[SUIF]/.test(pCod)) return 3;
+              if (/^[RG]/.test(pCod)) return 4;
+            }
+          } else if (/^[ZX]/.test(cod)) {
+            var figlioObj = compList.find(function (p) { return p.testataCollegata === c.codice; });
+            if (figlioObj) {
+              var pCod2 = figlioObj.codice.toUpperCase();
+              if (/^[SUIF]/.test(pCod2)) return 3;
+              if (/^[RG]/.test(pCod2)) return 4;
+            }
+            if (d.indexOf("RT") >= 0) return 4;
+            if (d.indexOf("ST") >= 0) return 3;
+          }
+
+          if (/^[NMBTL]/.test(cod)) return 1;
+          if (/^[DEPH]/.test(cod) && !c.isDiscoRT && !isVarianteRT) return 2;
+          if (/^[SUIF]/.test(cod)) return 3;
+          if (/^[RG]/.test(cod) || c.isDiscoRT || isVarianteRT) return 4;
+          return 5;
+        }
+
+        var componentiOrdinati = compList.slice().sort(function (a, b) {
+          var famA = getFamigliaGerarchia(a);
+          var famB = getFamigliaGerarchia(b);
+          if (famA !== famB) return famA - famB;
+
+          var isPaccoA = (a.descrizione || "").toLowerCase().indexOf("pacco") >= 0 ? 1 : 0;
+          var isPaccoB = (b.descrizione || "").toLowerCase().indexOf("pacco") >= 0 ? 1 : 0;
+          if (isPaccoA !== isPaccoB) return isPaccoA - isPaccoB;
+
+          var isAggA = a.isAggiuntivo ? 1 : 0;
+          var isAggB = b.isAggiuntivo ? 1 : 0;
+          if (isAggA !== isAggB) return isAggA - isAggB;
+
+          var faseA = parseInt(a.fase, 10) || 0;
+          var faseB = parseInt(b.fase, 10) || 0;
+          if (faseA !== faseB) return faseA - faseB;
+
+          return String(a.codice || "").localeCompare(String(b.codice || ""));
+        });
+
+        var rigaMateriale = null;
+        var lastFam = -1;
+
+        componentiOrdinati.forEach(function (c) {
+          var fam = getFamigliaGerarchia(c);
+          if (fam === 1) rigaMateriale = c;
+
+          if (lastFam !== -1 && fam > lastFam && lastFam >= 3) {
+            var rSep = sheetTarget.getRow(currentRow);
+            rSep.height = ptHeight(8);
+            for (var s1 = 1; s1 <= numColsSx; s1++) {
+              rSep.getCell(s1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
+            }
+            for (var s2 = idxPeso; s2 <= idxUM; s2++) {
+              rSep.getCell(s2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
+            }
+            currentRow++;
+          }
+
+          var rData = sheetTarget.getRow(currentRow);
+          rData.height = ptHeight(21);
+          var posCol = 1;
+          rData.getCell(posCol++).value = c.codice;
+          rData.getCell(posCol++).value = c.descrizione;
+          if (usaStampo1) rData.getCell(posCol++).value = c.stampo1 || "";
+          if (usaStampo2) rData.getCell(posCol++).value = c.stampo2 || "";
+          if (usaFornitore) rData.getCell(posCol++).value = c.isAggiuntivo ? (c.fornitoreAggiuntivo || "") : "";
+          if (usaPos) rData.getCell(posCol++).value = c.pos || "";
+          if (usaDisegno) rData.getCell(posCol++).value = c.disegno || "";
+          if (usaNote) rData.getCell(posCol++).value = c.note || "";
+
+          for (var colI = 1; colI <= numColsSx; colI++) {
+            var cell = rData.getCell(colI);
+            cell.font = fontBase;
+            cell.border = thinBlackBorder;
+            cell.alignment = { horizontal: colI === 2 ? "left" : "center", vertical: "middle" };
+          }
+
+          var pesoNum = parseFloat(String(c.peso || "").replace(",", "."));
+          var hasPeso = !isNaN(pesoNum) && pesoNum > 0;
+          var cPeso = rData.getCell(idxPeso);
+          var cUm = rData.getCell(idxUM);
+          cPeso.value = hasPeso ? pesoNum : "";
+          if (hasPeso) cPeso.numFmt = "0.000#";
+          cUm.value = hasPeso ? "Kg" : "";
+          cPeso.font = fontBase;
+          cUm.font = fontBase;
+          cPeso.border = thinBlackBorder;
+          cUm.border = thinBlackBorder;
+          cPeso.alignment = { horizontal: "center", vertical: "middle" };
+          cUm.alignment = { horizontal: "center", vertical: "middle" };
+
+          currentRow++;
+          lastFam = fam;
+        });
+
+        if (rigaMateriale) {
+          currentRow++;
+          var medBorder = {
+            top: { style: "medium", color: { argb: bgColor } },
+            left: { style: "medium", color: { argb: bgColor } },
+            bottom: { style: "medium", color: { argb: bgColor } },
+            right: { style: "medium", color: { argb: bgColor } }
+          };
+          sheetTarget.mergeCells(currentRow, 1, currentRow, numColsSx);
+          var cMpTit = sheetTarget.getCell(currentRow, 1);
+          cMpTit.value = "MATERIA PRIMA";
+          cMpTit.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
+          cMpTit.font = fontHeader;
+          cMpTit.alignment = { horizontal: "center", vertical: "middle" };
+          sheetTarget.getRow(currentRow).height = ptHeight(21);
+          for (var m1 = 1; m1 <= numColsSx; m1++) {
+            sheetTarget.getCell(currentRow, m1).border = {
+              top: medBorder.top,
+              left: m1 === 1 ? medBorder.left : undefined,
+              right: m1 === numColsSx ? medBorder.right : undefined
+            };
+          }
+          currentRow++;
+
+          sheetTarget.mergeCells(currentRow, 1, currentRow, numColsSx);
+          var cMpVal = sheetTarget.getCell(currentRow, 1);
+          cMpVal.value = rigaMateriale.codice + " - " + rigaMateriale.descrizione;
+          cMpVal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFFF" } };
+          cMpVal.font = fontBold;
+          cMpVal.alignment = { horizontal: "center", vertical: "middle" };
+          sheetTarget.getRow(currentRow).height = ptHeight(22);
+          for (var m2 = 1; m2 <= numColsSx; m2++) {
+            sheetTarget.getCell(currentRow, m2).border = {
+              bottom: medBorder.bottom,
+              left: m2 === 1 ? medBorder.left : undefined,
+              right: m2 === numColsSx ? medBorder.right : undefined
+            };
+          }
+          currentRow++;
+        }
+
+        // Impostazione larghezze colonne come nello script Apps Script
+        sheetTarget.getColumn(1).width = charWidth(235);
+        sheetTarget.getColumn(2).width = charWidth(510);
+        if (numColsSx >= 3) sheetTarget.getColumn(3).width = charWidth(160);
+        if (numColsSx >= 4) sheetTarget.getColumn(4).width = charWidth(185);
+        for (var col = 5; col <= numColsSx; col++) {
+          var headTitle = headersSx[col - 1];
+          if (headTitle === "POS.") sheetTarget.getColumn(col).width = charWidth(65);
+          else if (headTitle === "STAMPO 1" || headTitle === "STAMPO 2") sheetTarget.getColumn(col).width = charWidth(160);
+          else if (headTitle === "CODICE DISEGNO") sheetTarget.getColumn(col).width = charWidth(185);
+          else if (headTitle === "FORNITORE") sheetTarget.getColumn(col).width = charWidth(140);
+        }
+        if (idxColE !== null) sheetTarget.getColumn(idxColE).width = charWidth(125);
+        sheetTarget.getColumn(idxColF).width = 2.2;
+        sheetTarget.getColumn(idxPeso).width = charWidth(75);
+        sheetTarget.getColumn(idxUM).width = charWidth(45);
+
+        currentRow += 2;
+      }
+
+      var isCL = function (cod) { return /^[LBFGPIH]/i.test(cod || ""); };
+      var compStandard = componentiMain.filter(function (c) { return !c.isAlternativa; });
+      var varianti = componentiMain.filter(function (c) { return c.isAlternativa; });
+
+      var getGruppoComponente = function (c, allComps) {
+        var targetCode = c.codice;
+        if (c.isAggiuntivo && c.padreLogico) {
+          targetCode = c.padreLogico;
+        } else if (/^[ZX]/i.test(c.codice || "")) {
+          var genitore = allComps.find(function (x) { return x.testataCollegata === c.codice; });
+          if (genitore) targetCode = genitore.codice;
+        }
+        if (!targetCode) return "BASE";
+        if (targetCode.length >= 10) return targetCode.slice(-4);
+        return "BASE";
+      };
+
+      var gruppiStandard = {};
+      compStandard.forEach(function (c) {
+        var suff = getGruppoComponente(c, compStandard);
+        if (!gruppiStandard[suff]) gruppiStandard[suff] = [];
+        gruppiStandard[suff].push(c);
+      });
+
+      Object.keys(gruppiStandard).forEach(function (suffisso) {
+        var gruppo = gruppiStandard[suffisso];
+        var stdFP = gruppo.filter(function (c) { return !isCL(c.codice); });
+        var stdCL = gruppo.filter(function (c) { return isCL(c.codice); });
+        var labelExt = Object.keys(gruppiStandard).length > 1 ? (" - " + suffisso) : (suffisso !== "BASE" ? (" (" + suffisso + ")") : "");
+
+        if (stdFP.length > 0 && stdCL.length > 0) {
+          disegnaBlocco(stdFP, "STANDARD" + labelExt + " (FORNITURA PIENA)", verdeScuro);
+          disegnaBlocco(stdCL, "STANDARD" + labelExt + " (CONTO LAVORO)", verdeScuro);
+        } else {
+          disegnaBlocco(gruppo, "STANDARD" + labelExt, verdeScuro);
+        }
+      });
+
+      var contatoreAlt = {};
+      varianti.forEach(function (alt) {
+        var target = alt.sostituisceComponente;
+        contatoreAlt[target] = (contatoreAlt[target] || 0) + 1;
+        var numVar = contatoreAlt[target];
+
+        var cloneCompVariante = compStandard.map(function (c) {
+          var clone = JSON.parse(JSON.stringify(c));
+          if (clone.matPrimaCollegata === target) clone.matPrimaCollegata = alt.codice;
+          if (clone.padreLogico === target) clone.padreLogico = alt.codice;
+          return clone;
+        }).filter(function (c) { return c.codice !== target; });
+
+        var altClone = JSON.parse(JSON.stringify(alt));
+        var compOriginale = compStandard.find(function (c) { return c.codice === target; });
+        if (compOriginale) {
+          if (!altClone.fase) altClone.fase = compOriginale.fase;
+          if (!altClone.peso) altClone.peso = compOriginale.peso;
+          if (!altClone.stampo1 && compOriginale.stampo1) altClone.stampo1 = compOriginale.stampo1;
+          if (compOriginale.codice.indexOf("R") === 0 || compOriginale.isDiscoRT) altClone.isDiscoRT = true;
+        }
+        cloneCompVariante.push(altClone);
+
+        var gruppiVarianti = {};
+        cloneCompVariante.forEach(function (c) {
+          var suff = getGruppoComponente(c, cloneCompVariante);
+          if (!gruppiVarianti[suff]) gruppiVarianti[suff] = [];
+          gruppiVarianti[suff].push(c);
+        });
+
+        Object.keys(gruppiVarianti).forEach(function (suffisso) {
+          var gruppoVar = gruppiVarianti[suffisso];
+          var varFP = gruppoVar.filter(function (c) { return !isCL(c.codice); });
+          var varCL = gruppoVar.filter(function (c) { return isCL(c.codice); });
+          var colorArancio = "FFB45309";
+          var labelBase = "VARIANTE A" + numVar + " (SOST: " + target + ")";
+          var labelExt = Object.keys(gruppiVarianti).length > 1 ? (" - " + suffisso) : (suffisso !== "BASE" ? (" (" + suffisso + ")") : "");
+
+          if (varFP.length > 0 && varCL.length > 0) {
+            disegnaBlocco(varFP, labelBase + labelExt + " - FORNITURA PIENA", colorArancio);
+            disegnaBlocco(varCL, labelBase + labelExt + " - CONTO LAVORO", colorArancio);
+          } else {
+            disegnaBlocco(gruppoVar, labelBase + labelExt, colorArancio);
+          }
+        });
+      });
+
+      // Tabella finale Attrezzatura
+      var attrezzatureFinali = [];
+      var seenAttrFinale = {};
+      var tuttiCodiciAttr = [];
+      componentiMain.forEach(function (c) {
+        if (Array.isArray(c.tuttiStampi)) tuttiCodiciAttr = tuttiCodiciAttr.concat(c.tuttiStampi);
+        if (c.stampo1) tuttiCodiciAttr.push(c.stampo1);
+        if (c.stampo2) tuttiCodiciAttr.push(c.stampo2);
+      });
+      Object.keys(attrezzatureProgetto).forEach(function (k) { tuttiCodiciAttr.push(k); });
+
+      tuttiCodiciAttr.forEach(function (stRaw) {
+        var stCod = String(stRaw || "").trim().toUpperCase();
+        if (!stCod || seenAttrFinale[stCod]) return;
+        seenAttrFinale[stCod] = true;
+        var metaApp = attrezzatureProgetto[stCod] || {};
+        attrezzatureFinali.push([
+          stCod,
+          metaApp.descrizione || "",
+          metaApp.commessa || "",
+          metaApp.rda || "",
+          metaApp.costruttore || ""
+        ]);
+      });
+
+      if (attrezzatureFinali.length > 0) {
+        sheetTarget.mergeCells(currentRow, 1, currentRow, 5);
+        var cAttrTit = sheetTarget.getCell(currentRow, 1);
+        cAttrTit.value = "Attrezzatura";
+        cAttrTit.fill = { type: "pattern", pattern: "solid", fgColor: { argb: verdeScuro } };
+        cAttrTit.font = { name: "Arial", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
+        cAttrTit.alignment = { horizontal: "center", vertical: "middle" };
+        sheetTarget.getRow(currentRow).height = ptHeight(24);
+        for (var a1 = 1; a1 <= 5; a1++) sheetTarget.getCell(currentRow, a1).border = thinBlackBorder;
+        currentRow++;
+
+        var attrHeaders = ["CODICE", "DESCRIZIONE", "COMMESSA", "RDA", "COSTRUTTORE"];
+        var rAttrHead = sheetTarget.getRow(currentRow);
+        rAttrHead.height = ptHeight(21);
+        attrHeaders.forEach(function (hTxt, idx) {
+          var cell = rAttrHead.getCell(idx + 1);
+          cell.value = hTxt;
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: verdeScuro } };
+          cell.font = fontHeader;
+          cell.alignment = { horizontal: "center", vertical: "middle" };
+          cell.border = thinBlackBorder;
+        });
+        currentRow++;
+
+        attrezzatureFinali.forEach(function (rowVals) {
+          var rAttr = sheetTarget.getRow(currentRow);
+          rAttr.height = ptHeight(21);
+          rowVals.forEach(function (v, idx) {
+            var cell = rAttr.getCell(idx + 1);
+            cell.value = v;
+            cell.font = fontBase;
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFFF" } };
+            cell.alignment = { horizontal: "center", vertical: "middle" };
+            cell.border = thinBlackBorder;
+          });
+          currentRow++;
+        });
+      }
+
+      // ======================================================================
+      // FOGLIO 2+: "BOM Standard" e varianti
+      // ======================================================================
+      var distinteArray = raccogliDistintePerExport();
+      distinteArray.forEach(function (distintaObj) {
+        var isVariante = distintaObj.nome.indexOf("VARIANTE") >= 0 || distintaObj.nome.indexOf("ALTERNATIVA") >= 0;
+        var nomeFoglio = isVariante ? "BOM Alternativa" : "BOM Standard";
+        var colorBg = isVariante ? "FFB45309" : "FF1F3F2B";
+
+        var sheetDistinta = wb.addWorksheet(nomeFoglio, {
+          views: [{ showGridLines: false, state: "frozen", ySplit: 2 }],
+          properties: { tabColor: { argb: colorBg } }
+        });
+
+        sheetDistinta.mergeCells("A1:F1");
+        var cBomTit = sheetDistinta.getCell("A1");
+        cBomTit.value = distintaObj.nome;
+        cBomTit.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colorBg } };
+        cBomTit.font = fontHeader;
+        cBomTit.alignment = { horizontal: "center", vertical: "middle" };
+        sheetDistinta.getRow(1).height = ptHeight(24);
+
+        var headerRow = ["LIVELLO", "CODICE COMPONENTE", "DESCRIZIONE", "QUANTITÀ", "UM", "TIPO LEGAME"];
+        var rBomHead = sheetDistinta.getRow(2);
+        rBomHead.height = ptHeight(21);
+        headerRow.forEach(function (hTxt, idx) {
+          var cell = rBomHead.getCell(idx + 1);
+          cell.value = hTxt;
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+          cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF334155" } };
+          cell.alignment = { horizontal: "center", vertical: "middle" };
+        });
+
+        var grouped = {};
+        var uniquePadri = [];
+        distintaObj.righe.forEach(function (r) {
+          if (!grouped[r.padre]) {
+            grouped[r.padre] = [];
+            uniquePadri.push(r.padre);
+          }
+          grouped[r.padre].push(r);
+        });
+
+        var rIdx = 3;
+        uniquePadri.forEach(function (padreCodice) {
+          var pData = dictComp[padreCodice] || { descrizione: "COMPONENTE NON IN ANAGRAFICA", fase: "" };
+          var prefissoFase = pData.fase ? ("[Fase " + pData.fase + "] ") : "";
+
+          var rPadre = sheetDistinta.getRow(rIdx);
+          rPadre.height = ptHeight(21);
+          var valsPadre = ["📦 PADRE", prefissoFase + padreCodice, pData.descrizione, "", "", ""];
+          valsPadre.forEach(function (v, cI) {
+            var cell = rPadre.getCell(cI + 1);
+            cell.value = v;
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF0FDF4" } };
+            cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF166534" } };
+            cell.alignment = { horizontal: cI === 0 ? "center" : "left", vertical: "middle" };
+            cell.border = {
+              top: { style: "thin", color: { argb: "FFBBF7D0" } },
+              bottom: { style: "thin", color: { argb: "FFBBF7D0" } },
+              left: cI === 0 ? { style: "thin", color: { argb: "FFBBF7D0" } } : undefined,
+              right: cI === 5 ? { style: "thin", color: { argb: "FFBBF7D0" } } : undefined
+            };
+          });
+          rIdx++;
+
+          grouped[padreCodice].forEach(function (f) {
+            var fData = dictComp[f.figlio] || { descrizione: "" };
+            var isScarto = f.tipo === "SCARTO" || f.figlio.indexOf("SCARTO") >= 0;
+            var iconaFiglio = isScarto ? "🗑️ ↳" : (/^[NMBTL]/.test(f.figlio) ? "📜 ↳" : "⚙️ ↳");
+            var descFiglio = isScarto ? f.figlio.replace(/-/g, " ") : fData.descrizione;
+
+            var rFiglio = sheetDistinta.getRow(rIdx);
+            rFiglio.height = ptHeight(20);
+            var valsFiglio = [iconaFiglio, f.figlio, descFiglio, f.quantita, f.um, f.tipo];
+            valsFiglio.forEach(function (v, cI) {
+              var cell = rFiglio.getCell(cI + 1);
+              cell.value = v;
+              cell.alignment = { horizontal: (cI === 0 || cI >= 3) ? "center" : "left", vertical: "middle" };
+              if (isScarto) {
+                cell.font = { name: "Arial", size: 10, bold: cI === 3, color: { argb: "FFDC2626" } };
+              } else {
+                if (cI === 1) cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF1E293B" } };
+                else if (cI === 3) {
+                  cell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF000000" } };
+                  cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+                } else {
+                  cell.font = fontBase;
+                }
+              }
+              if (cI === 3 && typeof v === "number") cell.numFmt = "0.####";
+            });
+            rIdx++;
+          });
+
+          // Riga spaziatura
+          sheetDistinta.getRow(rIdx).height = ptHeight(12);
+          rIdx++;
+        });
+
+        sheetDistinta.getColumn(1).width = charWidth(95);
+        sheetDistinta.getColumn(2).width = charWidth(250);
+        sheetDistinta.getColumn(3).width = charWidth(420);
+        sheetDistinta.getColumn(4).width = charWidth(110);
+        sheetDistinta.getColumn(5).width = charWidth(65);
+        sheetDistinta.getColumn(6).width = charWidth(120);
+      });
+
+      // ======================================================================
+      // FOGLIO 3: "CICLI"
+      // ======================================================================
+      var sheetCicli = wb.addWorksheet("CICLI", {
+        views: [{ showGridLines: false, state: "frozen", ySplit: 1 }],
+        properties: { tabColor: { argb: "FF1E3A8A" } }
+      });
+
+      var headerCicli = [
+        "CODICE COMPONENTE", "DESC. COMPONENTE", "TIPO", "FASE", "DESCRIZIONE OPERAZIONE",
+        "CDL", "UM", "T. ATTR.", "N° ATTR.", "T. MACCH.", "T. MANOD.", "N° PERS.", "STAMPO 1", "STAMPO ALT."
+      ];
+      var rCicliHead = sheetCicli.getRow(1);
+      rCicliHead.height = ptHeight(22);
+      headerCicli.forEach(function (hTxt, idx) {
+        var cell = rCicliHead.getCell(idx + 1);
+        cell.value = hTxt;
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } };
+        cell.font = fontHeader;
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+        cell.border = thinBlackBorder;
+      });
+
+      var rowCicloIdx = 2;
+      rawComponenti.forEach(function (comp) {
+        if (Array.isArray(comp.cicli) && comp.cicli.length > 0) {
+          comp.cicli.forEach(function (ciclo) {
+            var rC = sheetCicli.getRow(rowCicloIdx);
+            rC.height = ptHeight(20);
+            var vals = [
+              comp.codice, comp.descrizione, ciclo.tipo || "S", ciclo.numFase || "", ciclo.descrizione || "",
+              ciclo.cdl || "", ciclo.um || "", parseFloat(ciclo.tAttr || 0), parseInt(ciclo.nAttr || 0, 10),
+              parseFloat(ciclo.tMacch || 0), parseFloat(ciclo.tUomo || 0), parseInt(ciclo.nUomini || 0, 10),
+              ciclo.stampo1 || "", ciclo.stampo2 || ""
+            ];
+            vals.forEach(function (v, idx) {
+              var cell = rC.getCell(idx + 1);
+              cell.value = v;
+              cell.font = fontBase;
+              cell.border = thinBlackBorder;
+              cell.alignment = { horizontal: (idx === 0 || idx === 1 || idx === 4) ? "left" : "center", vertical: "middle" };
+              if (idx === 7 || idx === 8) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF7ED" } };
+              else if (idx === 9) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
+              else if (idx === 10 || idx === 11) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFECFDF5" } };
+            });
+            rowCicloIdx++;
+          });
+        }
+      });
+
+      var cicliWidths = [165, 310, 65, 65, 220, 80, 60, 85, 85, 95, 95, 85, 155, 155];
+      cicliWidths.forEach(function (px, idx) {
+        sheetCicli.getColumn(idx + 1).width = charWidth(px);
+      });
+
+      // ======================================================================
+      // FOGLIO NASCOSTO: "_MemoriaApp"
+      // ======================================================================
+      var sheetMem = wb.addWorksheet("_MemoriaApp", { state: "hidden" });
+      sheetMem.getCell("A1").value = JSON.stringify({
+        cliente: clienteScelto,
+        nomeProgetto: nomeProgetto,
+        anagrafica: componentiProgetto,
+        distinte: distinteArray,
+        attrezzature: attrezzatureProgetto
+      });
+
+      var buffer = await wb.xlsx.writeBuffer();
+      var blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      var fileName = "DB_" + nomeProgetto.toUpperCase().replace(/[^A-Z0-9_-]+/g, "_") + ".xlsx";
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("File " + fileName + " scaricato!");
     }
 
     function esportaReportFoglioCSV() {
