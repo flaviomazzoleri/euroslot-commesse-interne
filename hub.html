@@ -687,22 +687,22 @@
       </div>
 
       <!-- CARD 3: INDUSTRIALIZZAZIONE DI PROCESSO -->
-<div id="cardInd" class="module-card accent-cyan" onclick="window.location.href='industrializzazione.html'" role="button" tabindex="0" onkeydown="if(event.key==='Enter') window.location.href='industrializzazione.html'">
-  <div class="card-top">
-    <div class="card-icon-wrap">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-        <path d="M2 17l10 5 10-5"/>
-        <path d="M2 12l10 5 10-5"/>
-      </svg>
-    </div>
-    <span id="badgeInd" class="status-badge active">Attivo</span>
-  </div>
+      <div class="module-card accent-cyan" onclick="apriModulo('industrializzazione.html', false)" role="button" tabindex="0" onkeydown="if(event.key==='Enter') apriModulo('industrializzazione.html', false)">
+        <div class="card-top">
+          <div class="card-icon-wrap">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+              <path d="M2 17l10 5 10-5"/>
+              <path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <span class="status-badge active">Attiva</span>
+        </div>
 
-        <div class="card-code">MODULO 03 &bull; SUITE TECNICA</div>
+        <div class="card-code">MODULO 03 &bull; FIRESTORE</div>
         <h3 class="card-title">Industrializzazione</h3>
         <p class="card-desc">
-          Codifica prodotti, distinte base, configurazione stampi e attrezzature. Pronto per la migrazione su Firebase o collegabile al link attuale.
+          Codifica prodotti, distinte base, configurazione stampi e attrezzature condivise su Firebase per l'ufficio tecnico.
         </p>
 
         <div class="card-tags">
@@ -712,14 +712,14 @@
         </div>
 
         <div class="card-footer">
-          <span id="ctaInd" class="card-cta">
-            Configura link
+          <span class="card-cta">
+            Apri modulo
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
             </svg>
           </span>
-          <button type="button" class="btn-card-action" title="Imposta o modifica il link dell'app" onclick="event.stopPropagation(); apriModalLinkInd()">
-            ⚙️ Link
+          <button type="button" class="btn-card-action" title="Apri in nuova scheda" onclick="event.stopPropagation(); apriModulo('industrializzazione.html', true)">
+            ↗ Nuova scheda
           </button>
         </div>
       </div>
@@ -732,25 +732,6 @@
     <div><span class="footer-brand">EGLA Industrialization Suite</span> &mdash; Eurotranciatura / Euroslot / Alcast</div>
     <div id="footerDate"></div>
   </footer>
-
-  <!-- Modale Configurazione Link Provvisorio per Industrializzazione -->
-  <div id="modalLinkInd" class="modal-overlay">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>⚙️ Link Modulo Industrializzazione</h3>
-        <button type="button" class="btn-close" onclick="chiudiModalLinkInd()">&times;</button>
-      </div>
-      <div class="modal-body">
-        In attesa di migrare l'app su Firebase (<code>industrializzazione.html</code>), puoi incollare qui il link provvisorio di Google Apps Script così la card si aprirà subito con un clic:
-        <input type="url" id="txtUrlInd" class="form-input" placeholder="https://script.google.com/macros/s/...">
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline" onclick="rimuoviLinkInd()">Rimuovi link</button>
-        <button type="button" class="btn btn-outline" onclick="chiudiModalLinkInd()">Annulla</button>
-        <button type="button" class="btn btn-primary" onclick="salvaLinkInd()">💾 Salva Link</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Firebase Auth (sessione condivisa con Commesse e Database Cicli) -->
   <script type="module">
@@ -798,28 +779,6 @@
     });
     document.getElementById("footerDate").textContent = oggi.charAt(0).toUpperCase() + oggi.slice(1);
 
-    // Gestione link provvisorio Industrializzazione (salvato nel browser)
-    const STORAGE_KEY_IND = "egla_hub_ind_url";
-
-    function aggiornaStatoCardInd() {
-      const urlSalvato = (localStorage.getItem(STORAGE_KEY_IND) || "").trim();
-      const card = document.getElementById("cardInd");
-      const badge = document.getElementById("badgeInd");
-      const cta = document.getElementById("ctaInd");
-
-      if (urlSalvato) {
-        card.classList.remove("is-pending");
-        badge.className = "status-badge active";
-        badge.textContent = "Collegata";
-        cta.innerHTML = `Apri modulo <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`;
-      } else {
-        card.classList.add("is-pending");
-        badge.className = "status-badge pending";
-        badge.textContent = "In migrazione";
-        cta.innerHTML = `Configura link <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`;
-      }
-    }
-
     function apriModulo(url, nuovaScheda) {
       if (nuovaScheda) {
         window.open(url, "_blank");
@@ -828,57 +787,7 @@
       }
     }
 
-    function apriIndustrializzazione(nuovaScheda) {
-      const urlSalvato = (localStorage.getItem(STORAGE_KEY_IND) || "").trim();
-      if (urlSalvato) {
-        window.open(urlSalvato, "_blank");
-      } else {
-        apriModalLinkInd();
-      }
-    }
-
-    function apriModalLinkInd() {
-      const urlSalvato = (localStorage.getItem(STORAGE_KEY_IND) || "").trim();
-      document.getElementById("txtUrlInd").value = urlSalvato;
-      document.getElementById("modalLinkInd").style.display = "flex";
-      setTimeout(() => document.getElementById("txtUrlInd").focus(), 50);
-    }
-
-    function chiudiModalLinkInd() {
-      document.getElementById("modalLinkInd").style.display = "none";
-    }
-
-    function salvaLinkInd() {
-      const val = document.getElementById("txtUrlInd").value.trim();
-      if (val) {
-        localStorage.setItem(STORAGE_KEY_IND, val);
-      } else {
-        localStorage.removeItem(STORAGE_KEY_IND);
-      }
-      aggiornaStatoCardInd();
-      chiudiModalLinkInd();
-    }
-
-    function rimuoviLinkInd() {
-      localStorage.removeItem(STORAGE_KEY_IND);
-      aggiornaStatoCardInd();
-      chiudiModalLinkInd();
-    }
-
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") chiudiModalLinkInd();
-    });
-
-    aggiornaStatoCardInd();
-
-    Object.assign(window, {
-      apriModulo,
-      apriIndustrializzazione,
-      apriModalLinkInd,
-      chiudiModalLinkInd,
-      salvaLinkInd,
-      rimuoviLinkInd
-    });
+    window.apriModulo = apriModulo;
   </script>
 </body>
 </html>
