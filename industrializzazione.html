@@ -812,10 +812,11 @@
                     <th style="width:160px;">Commessa</th>
                     <th style="width:130px;">RDA (Nr.)</th>
                     <th style="width:180px;">Costruttore</th>
+                    <th style="width:72px;text-align:center;">Azioni</th>
                   </tr>
                 </thead>
                 <tbody id="tabellaCommesseRDA" style="background:#fff;">
-                  <tr><td colspan="5" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessuna attrezzatura rilevata nel progetto.</td></tr>
+                  <tr><td colspan="6" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessuna attrezzatura rilevata nel progetto.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1112,6 +1113,7 @@
     var componentiProgetto = [];
     var indiceInModifica = null;
     var attrezzatureProgetto = {};
+    var attrezzatureArchivioMap = {};
     var variantiFiltrate = [];
     var currentUser = null;
     var clienteInModificaNome = null;
@@ -1223,6 +1225,7 @@
     function calcolaProgressivoHLocale(codiceSimulato) {
       var chiave = String(codiceSimulato || "").substring(0, 7).toUpperCase();
       var allAttr = {};
+      Object.keys(attrezzatureArchivioMap).forEach(function (k) { allAttr[k] = true; });
       Object.keys(attrezzatureProgetto).forEach(function (k) { allAttr[k] = true; });
       componentiProgetto.forEach(function (c) {
         (c.tuttiStampi || []).forEach(function (s) { if (s) allAttr[cleanDocId(s)] = true; });
@@ -1266,14 +1269,7 @@
       }
       if (stepIndex === 5) renderizzaRiepilogoCicli();
       if (stepIndex === 6) aggiornaTendinaVendita();
-      if (stepIndex === 7) {
-        renderizzaCommesseERDA();
-        if (window.caricaAttrezzatureSuRichiesta) {
-          window.caricaAttrezzatureSuRichiesta().then(function (loaded) {
-            if (loaded) renderizzaCommesseERDA();
-          });
-        }
-      }
+      if (stepIndex === 7) renderizzaCommesseERDA();
     }
 
     function apriModaleProgetto() {
@@ -2175,39 +2171,27 @@
       var chiaveCheck = (isNastro || tipo === "M" || tipo === "A" || macro === "ACC") ? cod.substring(0, 5) : cod.substring(0, 8);
 
       if (deveCalcolareProg && chiaveCheck.length >= 5 && chiaveCheck.indexOf("_") < 0) {
-        var applicaProgCalcolato = function (valProg) {
-          if (!progEl) return;
-          progEl.value = valProg;
-          var codFinale = cod;
+        var nuovoProg = calcolaProgressivoLocale(cod);
+        if (progEl) {
+          progEl.value = nuovoProg;
+          prog = nuovoProg;
           if (tipo === "A" || macro === "ACC") {
             var pref2 = (tipo === "A" || tipo === "Z") ? tipo : "A";
             var schema2 = (document.getElementById("cfgSchemaAcc") && document.getElementById("cfgSchemaAcc").value) || "NEW";
-            codFinale = schema2 === "OLD"
-              ? pref2 + padNum(q1, 4) + padNum(q2, 3) + "A" + valProg + mat
-              : pref2 + padNum(q1, 4) + valProg + "A" + padNum(q2, 3) + mat;
+            cod = schema2 === "OLD"
+              ? pref2 + padNum(q1, 4) + padNum(q2, 3) + "A" + prog + mat
+              : pref2 + padNum(q1, 4) + prog + "A" + padNum(q2, 3) + mat;
           } else if (macro === "LAM" || macro === "DIS") {
-            codFinale = tipo + padNum(q1, 4) + padNum(q2, 3) + lav + valProg + mat;
+            cod = tipo + padNum(q1, 4) + padNum(q2, 3) + lav + prog + mat;
           } else if (macro === "PAC") {
             var hPad2 = (h && h.length === 3) ? h.toUpperCase() : padNum(h, 3);
-            codFinale = tipo + padNum(q1, 4) + valProg + lav + hPad2 + mat;
+            cod = tipo + padNum(q1, 4) + prog + lav + hPad2 + mat;
           } else if (macro === "NAS") {
-            codFinale = tipo + padNum(q1, 4) + valProg + mat;
+            cod = tipo + padNum(q1, 4) + prog + mat;
           } else if (macro === "FOG") {
-            codFinale = tipo + padNum(q1, 4) + "0" + valProg + mat;
+            cod = tipo + padNum(q1, 4) + "0" + prog + mat;
           }
-          document.getElementById("anteprimaCodice").textContent = codFinale;
-        };
-
-        applicaProgCalcolato(calcolaProgressivoLocale(cod));
-
-        if (window.caricaPrefissoProdottiFirestore && !window.prefissoProdottiGiaCaricato(chiaveCheck)) {
-          var chiaveSnap = chiaveCheck;
-          var codSnap = cod;
-          window.caricaPrefissoProdottiFirestore(chiaveSnap).then(function (ok) {
-            if (ok && document.getElementById("cfgQuota1").value === q1 && document.getElementById("cfgTipo").value === tipo) {
-              applicaProgCalcolato(calcolaProgressivoLocale(codSnap));
-            }
-          });
+          document.getElementById("anteprimaCodice").textContent = cod;
         }
       }
     }
@@ -2484,21 +2468,14 @@
       return (nomeTipo + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave).trim();
     }
 
-    async function applicaCodiceGenerato() {
+    function applicaCodiceGenerato() {
       var cod = document.getElementById("anteprimaCodice").textContent.trim();
       if (cod.indexOf("_") >= 0) {
         alert("Completa tutti i parametri per completare il codice a 15 cifre.");
         return;
       }
       var codAttualeForm = (document.getElementById("codiceProdotto").value || "").trim().toUpperCase();
-      var esisteGia = false;
-      if (cod !== codAttualeForm) {
-        esisteGia = !!prodottiArchivioMap[cleanDocId(cod)];
-        if (!esisteGia && window.verificaEsistenzaCodiceFirestore) {
-          esisteGia = await window.verificaEsistenzaCodiceFirestore(cod);
-        }
-      }
-      if (esisteGia) {
+      if (cod !== codAttualeForm && prodottiArchivioMap[cleanDocId(cod)]) {
         if (!confirm("Il codice " + cod + " è già presente in archivio. Vuoi usarlo comunque?")) return;
       }
       var codInp = document.getElementById("codiceProdotto");
@@ -2612,14 +2589,7 @@
       showToast("Materiale " + cod + " salvato");
     }
 
-    function apriConfiguratoreStampo() {
-      document.getElementById("modalConfiguratoreStampo").classList.remove("hidden");
-      if (window.caricaAttrezzatureSuRichiesta) {
-        window.caricaAttrezzatureSuRichiesta().then(function (loaded) {
-          if (loaded) calcolaAnteprimaStampo();
-        });
-      }
-    }
+    function apriConfiguratoreStampo() { document.getElementById("modalConfiguratoreStampo").classList.remove("hidden"); }
     function chiudiConfiguratoreStampo() { document.getElementById("modalConfiguratoreStampo").classList.add("hidden"); }
     function apriCalcolatoreSegmenti(e) { if (e) e.preventDefault(); document.getElementById("modalCalcolatoreSegmenti").classList.remove("hidden"); }
 
@@ -5175,16 +5145,18 @@
         if (c.stampo1) setCod[c.stampo1.toUpperCase()] = true;
         if (c.stampo2) setCod[c.stampo2.toUpperCase()] = true;
       });
-      Object.keys(attrezzatureProgetto).forEach(function (k) { setCod[k.toUpperCase()] = true; });
+      Object.keys(attrezzatureProgetto).forEach(function (k) {
+        if (k) setCod[k.toUpperCase()] = true;
+      });
 
       var keys = Object.keys(setCod);
       if (!keys.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessuna attrezzatura rilevata nel progetto.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessuna attrezzatura rilevata nel progetto.</td></tr>';
         return;
       }
 
       tbody.innerHTML = keys.map(function (cod) {
-        var d = attrezzatureProgetto[cod] || {};
+        var d = attrezzatureProgetto[cod] || attrezzatureArchivioMap[cod] || {};
         return (
           '<tr class="riga-attrezzatura">' +
           '<td><input type="text" class="inp mono attr-codice" style="font-weight:700;color:var(--primary);" value="' + cod + '" /></td>' +
@@ -5192,6 +5164,7 @@
           '<td><input type="text" class="inp mono attr-commessa" value="' + (d.commessa || "") + '" placeholder="es. ES1983A.00" /></td>' +
           '<td><input type="text" class="inp mono attr-rda" style="text-align:center;" value="' + (d.rda || "") + '" placeholder="Nr. RDA" /></td>' +
           '<td><input type="text" class="inp attr-costruttore" value="' + (d.costruttore || "") + '" placeholder="Costruttore..." /></td>' +
+          '<td style="text-align:center;"><button type="button" onclick="eliminaRigaAttrezzatura(this)" title="Elimina riga" style="background:#fee2e2;color:#dc2626;border:1px solid #fecaca;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">🗑️</button></td>' +
           '</tr>'
         );
       }).join("");
@@ -5207,15 +5180,41 @@
         '<td><input type="text" class="inp attr-desc" placeholder="Descrizione..." /></td>' +
         '<td><input type="text" class="inp mono attr-commessa" placeholder="es. ES1983A.00" /></td>' +
         '<td><input type="text" class="inp mono attr-rda" style="text-align:center;" placeholder="Nr. RDA" /></td>' +
-        '<td><input type="text" class="inp attr-costruttore" placeholder="Costruttore..." /></td>';
+        '<td><input type="text" class="inp attr-costruttore" placeholder="Costruttore..." /></td>' +
+        '<td style="text-align:center;"><button type="button" onclick="eliminaRigaAttrezzatura(this)" title="Elimina riga" style="background:#fee2e2;color:#dc2626;border:1px solid #fecaca;border-radius:6px;padding:5px 9px;font-weight:700;cursor:pointer;">🗑️</button></td>';
       tbody.appendChild(tr);
     }
 
+    function eliminaRigaAttrezzatura(btnEl) {
+      var tr = btnEl && btnEl.closest("tr.riga-attrezzatura");
+      if (!tr) return;
+      var cod = ((tr.querySelector(".attr-codice") && tr.querySelector(".attr-codice").value) || "").trim().toUpperCase();
+      if (cod && !confirm("Eliminare l'attrezzatura " + cod + " da questo progetto?")) return;
+      if (cod && attrezzatureProgetto[cod]) {
+        delete attrezzatureProgetto[cod];
+      }
+      tr.remove();
+      var tbody = document.getElementById("tabellaCommesseRDA");
+      if (tbody && tbody.querySelectorAll(".riga-attrezzatura").length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:20px;text-align:center;color:#94a3b8;font-style:italic;">Nessuna attrezzatura rilevata nel progetto.</td></tr>';
+      }
+      showToast(cod ? ("Attrezzatura " + cod + " rimossa dal progetto") : "Riga rimossa");
+    }
+
     function leggiTabellaCommesseRDA() {
-      document.querySelectorAll("#tabellaCommesseRDA .riga-attrezzatura").forEach(function (tr) {
+      var righe = document.querySelectorAll("#tabellaCommesseRDA .riga-attrezzatura");
+      if (righe.length === 0) {
+        var tbody = document.getElementById("tabellaCommesseRDA");
+        if (tbody && tbody.textContent.indexOf("Nessuna attrezzatura") >= 0) {
+          attrezzatureProgetto = {};
+        }
+        return;
+      }
+      var nuovaMappa = {};
+      righe.forEach(function (tr) {
         var cod = ((tr.querySelector(".attr-codice") && tr.querySelector(".attr-codice").value) || "").trim().toUpperCase();
         if (!cod) return;
-        attrezzatureProgetto[cod] = {
+        nuovaMappa[cod] = {
           codice: cod,
           descrizione: ((tr.querySelector(".attr-desc") && tr.querySelector(".attr-desc").value) || "").trim(),
           commessa: ((tr.querySelector(".attr-commessa") && tr.querySelector(".attr-commessa").value) || "").trim().toUpperCase(),
@@ -5223,6 +5222,7 @@
           costruttore: ((tr.querySelector(".attr-costruttore") && tr.querySelector(".attr-costruttore").value) || "").trim()
         };
       });
+      attrezzatureProgetto = nuovaMappa;
     }
 
     async function salvaCommesseERDA() {
@@ -5261,9 +5261,6 @@
       getDoc,
       getDocs,
       collection,
-      query,
-      where,
-      documentId,
       writeBatch,
       addDoc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -5297,69 +5294,6 @@
         await signInWithPopup(auth, provider);
       } catch (e) {
         alert("Errore accesso Google: " + e.message);
-      }
-    };
-
-    const prefissiProdottiCaricati = new Set();
-    let attrezzatureCaricateDaFirestore = false;
-
-    window.prefissoProdottiGiaCaricato = function (prefix) {
-      const p = String(prefix || "").trim().toUpperCase();
-      return prefissiProdottiCaricati.has(p);
-    };
-
-    window.caricaPrefissoProdottiFirestore = async function (prefix) {
-      const p = String(prefix || "").trim().toUpperCase();
-      if (!db || !currentUser || p.length < 5 || prefissiProdottiCaricati.has(p)) return false;
-      try {
-        const q = query(
-          collection(db, "archivio_prodotti"),
-          where(documentId(), ">=", p),
-          where(documentId(), "<=", p + "\uf8ff")
-        );
-        const snap = await getDocs(q);
-        snap.forEach((d) => {
-          prodottiArchivioMap[d.id] = d.data();
-        });
-        prefissiProdottiCaricati.add(p);
-        return true;
-      } catch (e) {
-        console.warn("Errore query prefisso archivio_prodotti:", e);
-        return false;
-      }
-    };
-
-    window.verificaEsistenzaCodiceFirestore = async function (cod) {
-      const id = cleanDocId(cod);
-      if (!id) return false;
-      if (prodottiArchivioMap[id]) return true;
-      if (!db || !currentUser) return false;
-      try {
-        const snap = await getDoc(doc(db, "archivio_prodotti", id));
-        if (snap.exists()) {
-          prodottiArchivioMap[id] = snap.data();
-          return true;
-        }
-      } catch (e) {
-        console.warn("Errore verifica codice:", e);
-      }
-      return false;
-    };
-
-    window.caricaAttrezzatureSuRichiesta = async function () {
-      if (!db || !currentUser || attrezzatureCaricateDaFirestore) return false;
-      try {
-        const snapAttr = await getDocs(collection(db, "attrezzature_commesse"));
-        snapAttr.forEach((d) => {
-          if (!attrezzatureProgetto[d.id]) {
-            attrezzatureProgetto[d.id] = d.data();
-          }
-        });
-        attrezzatureCaricateDaFirestore = true;
-        return true;
-      } catch (e) {
-        console.warn("Errore caricamento attrezzature su richiesta:", e);
-        return false;
       }
     };
 
@@ -5611,12 +5545,14 @@
       const statusEl = document.getElementById("statusCaricamento");
       statusEl.textContent = "● Caricamento configurazioni...";
       try {
-        const [docMat, docTip, docCli, docForn, snapProj] = await Promise.all([
+        const [docMat, docTip, docCli, docForn, snapProd, snapProj, snapAttr] = await Promise.all([
           getDoc(doc(db, "config_app", "materiali")),
           getDoc(doc(db, "config_app", "tipologie")),
           getDoc(doc(db, "config_app", "clienti")),
           getDoc(doc(db, "config_app", "fornitori")),
-          getDocs(collection(db, "progetti_industrializzazione"))
+          getDocs(collection(db, "archivio_prodotti")),
+          getDocs(collection(db, "progetti_industrializzazione")),
+          getDocs(collection(db, "attrezzature_commesse"))
         ]);
 
         const mats = docMat.exists() ? (docMat.data().items || []) : [];
@@ -5627,13 +5563,16 @@
         listaClientiDb = docCli.exists() ? (docCli.data().items || []) : [];
         listaFornitoriDb = (docForn.exists() ? (docForn.data().items || []) : []).map((f) => typeof f === "string" ? f : (f.nome || f.codice || "")).filter(Boolean);
 
-        // archivio_prodotti e attrezzature_commesse vengono caricati su richiesta (risparmio letture Firestore)
         prodottiArchivioMap = {};
-        prefissiProdottiCaricati.clear();
-        attrezzatureCaricateDaFirestore = false;
+        snapProd.forEach((d) => { prodottiArchivioMap[d.id] = d.data(); });
 
         progettiFirestoreMap = {};
         snapProj.forEach((d) => { progettiFirestoreMap[d.id] = d.data(); });
+
+        attrezzatureArchivioMap = {};
+        snapAttr.forEach((d) => {
+          attrezzatureArchivioMap[d.id.toUpperCase()] = d.data();
+        });
 
         popolaSelectMacro();
         popolaMatFam();
