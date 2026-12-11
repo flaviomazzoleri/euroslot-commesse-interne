@@ -524,6 +524,7 @@
         <span id="userInfoBadge" class="small-note">Non autenticato</span>
         <button id="btnGoogleLogin" class="btn btn-secondary">Accedi con Google</button>
         <button id="btnGoogleLogout" class="btn btn-ghost" style="display:none;">Esci</button>
+        <button id="btnAggiornaIndice" class="btn btn-ghost" title="Esegui una sola volta per salvare i codici prodotto/attrezzatura nel campo di ricerca delle vecchie commesse">🔍 Aggiorna Indice</button>
         <button id="btnToggleImport" class="btn btn-ghost">Importa CSV</button>
         <button id="btnNuovaCommessa" class="btn btn-primary">+ Nuova Commessa</button>
       </div>
@@ -1368,22 +1369,33 @@
         const sec = ((performance.now() - t0) / 1000).toFixed(2);
         showToast(`Caricate ${loaded.length} commesse in ${sec}s`);
 
-        // Indicizzazione in background (1 sola query collectionGroup) per cercare codici prodotto, attrezzatura, esecutore, ecc.
-        buildGlobalSearchIndexInBackground();
+
       } else {
         renderAll();
       }
     }
 
-    async function buildGlobalSearchIndexInBackground() {
-      if (!useFirestore || !currentUser) return;
+    async function ricostruisciIndiceRicercaUnaTantum() {
+      if (!useFirestore || !currentUser) {
+        showToast("Accedi con Google prima di aggiornare l'indice");
+        return;
+      }
+      if (!confirm("Vuoi aggiornare l'indice di ricerca (codici prodotto/attrezzatura) per tutte le commesse storiche? Va eseguito una sola volta.")) {
+        return;
+      }
+
+      const btn = $("btnAggiornaIndice");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Indicizzazione...";
+      }
+
       try {
         const righeSnap = await getDocs(collectionGroup(dbInstance, "righe"));
         const byCommessa = new Map();
 
         for (const rDoc of righeSnap.docs) {
           const pathParts = rDoc.ref.path.split("/");
-          // Path atteso: commesse/{commessaId}/voci/{voceId}/righe/{rigaId}
           if (pathParts[0] !== "commesse" || !pathParts[1]) continue;
           const cId = pathParts[1];
           const r = rDoc.data();
@@ -1398,19 +1410,44 @@
           if (r.nrModulo !== null && r.nrModulo !== undefined && r.nrModulo !== "") bucket.push(String(r.nrModulo));
         }
 
+        let batch = writeBatch(dbInstance);
+        let ops = 0;
+        let updatedCount = 0;
+        const flushBatch = async () => {
+          if (ops > 0) {
+            await batch.commit();
+            batch = writeBatch(dbInstance);
+            ops = 0;
+          }
+        };
+
         for (const c of commesseStore) {
           const arr = byCommessa.get(c.id);
-          if (arr && arr.length) {
-            c._righeSearchText = Array.from(new Set(arr.map((s) => String(s).trim()).filter(Boolean))).join(" ");
+          const searchStr = arr && arr.length
+            ? Array.from(new Set(arr.map((s) => String(s).trim()).filter(Boolean))).join(" ")
+            : "";
+
+          if (searchStr && searchStr !== (c.searchText || "")) {
+            c.searchText = searchStr;
+            c._righeSearchText = searchStr;
+            batch.set(doc(dbInstance, "commesse", c.id), { searchText: searchStr }, { merge: true });
+            ops++;
+            updatedCount++;
+            if (ops >= 450) await flushBatch();
           }
         }
+        await flushBatch();
 
-        // Se l'utente sta già cercando qualcosa, aggiorna subito i risultati
-        if (($("searchCommesse").value || "").trim()) {
-          renderCommesseList();
-        }
+        renderCommesseList();
+        showToast(`Indice aggiornato su ${updatedCount} commesse!`);
       } catch (err) {
-        console.warn("Indice globale righe (collectionGroup) non disponibile:", err);
+        console.error("Errore aggiornamento indice ricerca:", err);
+        showToast("Errore aggiornamento indice (controlla quota Firestore)");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "🔍 Aggiorna Indice";
+        }
       }
     }
 
@@ -1659,6 +1696,7 @@
       showToast("Commessa eliminata");
     });
 
+    $("btnAggiornaIndice").addEventListener("click", ricostruisciIndiceRicercaUnaTantum);
     $("btnToggleImport").addEventListener("click", () => $("importPanel").classList.toggle("open"));
     $("btnCloseImport").addEventListener("click", () => $("importPanel").classList.remove("open"));
 
