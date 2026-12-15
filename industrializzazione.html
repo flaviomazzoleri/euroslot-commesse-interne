@@ -5337,7 +5337,11 @@
       getDocs,
       collection,
       writeBatch,
-      addDoc
+      addDoc,
+      query,
+      where,
+      documentId,
+      limit
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -5383,6 +5387,7 @@
       batch.set(doc(db, "config_app", "clienti"), { items: clientiArr, updatedAt: new Date().toISOString() }, { merge: true });
       batch.set(doc(db, "clienti_industrializzazione", codice), { codice, nome, updatedAt: new Date().toISOString() }, { merge: true });
       await batch.commit();
+      try { localStorage.removeItem(CACHE_CFG_KEY); } catch (e) {}
     };
 
     window.salvaFornitoriFirestore = async function (fornArr) {
@@ -5492,51 +5497,30 @@
       }
 
       const divCode = String(pack.divCode || "ES").toUpperCase();
-      const snapCicli = await getDocs(collection(db, "cicli"));
-
-      // Mappa tutti gli idGruppo (`n`) esistenti nella divisione e quali documenti li usano
-      let maxN = 0;
-      const docsPerN = {};
-      const existingById = {};
-
-      snapCicli.forEach((dSnap) => {
-        const data = dSnap.data() || {};
-        existingById[dSnap.id] = data;
-        if (String(data.divisioneOrigine || "").toUpperCase() !== divCode) return;
-        const righe = Array.isArray(data.righe) ? data.righe : [];
-        righe.forEach((r) => {
-          const nVal = parseInt(r && r.n, 10);
-          if (!isNaN(nVal) && nVal > 0) {
-            if (nVal > maxN) maxN = nVal;
-            if (!docsPerN[nVal]) docsPerN[nVal] = new Set();
-            docsPerN[nVal].add(dSnap.id);
-          }
-        });
-      });
+      const counterRef = doc(db, "config_app", "contatori_cicli");
+      const rootReads = await Promise.all([
+        getDoc(counterRef),
+        ...pack.alberi.map((a) => getDoc(doc(db, "cicli", a.radiceDocId)))
+      ]);
+      const counterSnap = rootReads[0];
+      const counterData = counterSnap.exists() ? (counterSnap.data() || {}) : {};
+      let maxN = parseInt(counterData[divCode], 10) || 5000;
 
       const batch = writeBatch(db);
       const dettagli = [];
       const fornitoriNuovi = new Set();
       const nowIso = new Date().toISOString();
 
-      pack.alberi.forEach((albero) => {
-        const docIdsAlbero = new Set(albero.docs.map((d) => d.docId));
-
-        // Verifica se la radice aveva già un `n` esclusivo (non condiviso con altri articoli estranei)
+      pack.alberi.forEach((albero, idxAlb) => {
+        const rootSnap = rootReads[idxAlb + 1];
         let gruppoN = null;
-        const existingRoot = existingById[albero.radiceDocId];
-        if (existingRoot && Array.isArray(existingRoot.righe) && existingRoot.righe.length > 0) {
-          const candN = parseInt(existingRoot.righe[0].n, 10);
-          if (!isNaN(candN) && candN > 0) {
-            const utentiN = docsPerN[candN] ? Array.from(docsPerN[candN]) : [];
-            const haConflittiEsterni = utentiN.some((idDoc) => !docIdsAlbero.has(idDoc));
-            if (!haConflittiEsterni) {
-              gruppoN = candN;
-            }
+        if (rootSnap && rootSnap.exists()) {
+          const existingRoot = rootSnap.data() || {};
+          if (Array.isArray(existingRoot.righe) && existingRoot.righe.length > 0) {
+            const candN = parseInt(existingRoot.righe[0].n, 10);
+            if (!isNaN(candN) && candN > 0) gruppoN = candN;
           }
         }
-
-        // Se nuovo oppure in conflitto con un altro codice (es. vecchio import con n=1/2), assegna un n univoco!
         if (!gruppoN) {
           maxN++;
           gruppoN = maxN;
@@ -5572,6 +5556,7 @@
         batch.set(doc(db, "fornitori", cleanF.replace(/\//g, "-")), { nome: cleanF, attivo: true }, { merge: true });
       });
 
+      batch.set(counterRef, { [divCode]: maxN, updatedAt: nowIso }, { merge: true });
       await batch.commit();
 
       // Registra evento nello storico dell'App Cicli
@@ -5616,38 +5601,94 @@
       });
     }
 
-    async function caricaConfigurazioniFirestore() {
+    const CACHE_CFG_KEY = "ind_config_app_cache_v1";
+    const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 ore
+
+    window.cercaProdottiPerPrefissoFirestore = async function (prefisso) {
+      if (!db || !currentUser || !prefisso || prefisso.length < 5) return;
+      const prefUp = String(prefisso).trim().toUpperCase();
+      if (window._prefissiProdottiCaricati && window._prefissiProdottiCaricati[prefUp]) return;
+      if (!window._prefissiProdottiCaricati) window._prefissiProdottiCaricati = {};
+      window._prefissiProdottiCaricati[prefUp] = true;
+      try {
+        const q = query(
+          collection(db, "archivio_prodotti"),
+          where(documentId(), ">=", prefUp),
+          where(documentId(), "<=", prefUp + "\uf8ff"),
+          limit(60)
+        );
+        const snap = await getDocs(q);
+        snap.forEach((d) => { prodottiArchivioMap[d.id] = d.data(); });
+      } catch (e) {
+        console.warn("Lookup prefisso prodotti saltato:", e);
+      }
+    };
+
+    async function caricaConfigurazioniFirestore(forzaReload) {
       const statusEl = document.getElementById("statusCaricamento");
       statusEl.textContent = "● Caricamento configurazioni...";
       try {
-        const [docMat, docTip, docCli, docForn, snapProd, snapProj, snapAttr] = await Promise.all([
-          getDoc(doc(db, "config_app", "materiali")),
-          getDoc(doc(db, "config_app", "tipologie")),
-          getDoc(doc(db, "config_app", "clienti")),
-          getDoc(doc(db, "config_app", "fornitori")),
-          getDocs(collection(db, "archivio_prodotti")),
-          getDocs(collection(db, "progetti_industrializzazione")),
-          getDocs(collection(db, "attrezzature_commesse"))
-        ]);
+        let mats = [];
+        let tips = [];
+        let clienti = [];
+        let fornitori = [];
+        let usatoCache = false;
 
-        const mats = docMat.exists() ? (docMat.data().items || []) : [];
-        const rawTip = docTip.exists() ? (docTip.data().items || []) : [];
-        const tips = rawTip.map((t) => Array.isArray(t) ? t : [t.categoria, t.codice, t.descrizione]);
+        if (!forzaReload) {
+          try {
+            const rawCache = localStorage.getItem(CACHE_CFG_KEY);
+            if (rawCache) {
+              const parsed = JSON.parse(rawCache);
+              if (parsed && parsed.ts && (Date.now() - parsed.ts) < CACHE_TTL_MS && Array.isArray(parsed.mats)) {
+                mats = parsed.mats;
+                tips = parsed.tips || [];
+                clienti = parsed.clienti || [];
+                fornitori = parsed.fornitori || [];
+                usatoCache = true;
+              }
+            }
+          } catch (e) {}
+        }
+
+        const promises = [getDocs(collection(db, "progetti_industrializzazione"))];
+        if (!usatoCache) {
+          promises.push(
+            getDoc(doc(db, "config_app", "materiali")),
+            getDoc(doc(db, "config_app", "tipologie")),
+            getDoc(doc(db, "config_app", "clienti")),
+            getDoc(doc(db, "config_app", "fornitori"))
+          );
+        }
+
+        const results = await Promise.all(promises);
+        const snapProj = results[0];
+
+        if (!usatoCache) {
+          const docMat = results[1];
+          const docTip = results[2];
+          const docCli = results[3];
+          const docForn = results[4];
+          mats = docMat.exists() ? (docMat.data().items || []) : [];
+          const rawTip = docTip.exists() ? (docTip.data().items || []) : [];
+          tips = rawTip.map((t) => Array.isArray(t) ? t : [t.categoria, t.codice, t.descrizione]);
+          clienti = docCli.exists() ? (docCli.data().items || []) : [];
+          fornitori = (docForn.exists() ? (docForn.data().items || []) : []).map((f) => typeof f === "string" ? f : (f.nome || f.codice || "")).filter(Boolean);
+          try {
+            localStorage.setItem(CACHE_CFG_KEY, JSON.stringify({ ts: Date.now(), mats, tips, clienti, fornitori }));
+          } catch (e) {}
+        }
 
         DB_CONFIG = { materiali: mats, tipologie: tips };
-        listaClientiDb = docCli.exists() ? (docCli.data().items || []) : [];
-        listaFornitoriDb = (docForn.exists() ? (docForn.data().items || []) : []).map((f) => typeof f === "string" ? f : (f.nome || f.codice || "")).filter(Boolean);
+        listaClientiDb = clienti;
+        listaFornitoriDb = fornitori;
 
+        // NOTA RISPARMIO QUOTA: non scarichiamo più le intere collezioni `archivio_prodotti`
+        // e `attrezzature_commesse` all'avvio. I progressivi usano lookup mirati per prefisso.
         prodottiArchivioMap = {};
-        snapProd.forEach((d) => { prodottiArchivioMap[d.id] = d.data(); });
+        attrezzatureArchivioMap = {};
 
         progettiFirestoreMap = {};
         snapProj.forEach((d) => { progettiFirestoreMap[d.id] = d.data(); });
-
-        attrezzatureArchivioMap = {};
-        snapAttr.forEach((d) => {
-          attrezzatureArchivioMap[d.id.toUpperCase()] = d.data();
-        });
 
         popolaSelectMacro();
         popolaMatFam();
@@ -5657,7 +5698,7 @@
           caricaProgettiCliente();
         }
 
-        statusEl.textContent = `✓ Config: ${mats.length} Mat. caricati`;
+        statusEl.textContent = `✓ Config: ${mats.length} Mat. (${usatoCache ? "cache" : "sync"})`;
       } catch (e) {
         statusEl.textContent = "⚠ Errore caricamento config";
         showToast("Errore Firestore: " + e.message);
