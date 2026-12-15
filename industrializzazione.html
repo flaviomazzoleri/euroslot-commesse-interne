@@ -952,7 +952,7 @@
           </div>
           <div id="boxAltezzaPacco" class="hidden">
             <label class="lbl" for="cfgH">Altezza Pacco H *</label>
-            <input type="text" id="cfgH" class="inp mono" placeholder="es. 070 / 980" oninput="aggiornaCalcoloCodice()" />
+            <input type="text" id="cfgH" class="inp mono" placeholder="es. 070 / 1250 / D50" oninput="aggiornaCalcoloCodice()" />
           </div>
           <div id="boxLavorazione">
             <label id="lblLavorazione" class="lbl" for="cfgLavorazione">Impaccaggio / Lav. *</label>
@@ -1168,13 +1168,52 @@
       return String(s || "").trim().toUpperCase().replace(/\//g, "_");
     }
 
-    function calcolaProgressivoLocale(codiceSimulato) {
+    var MAP_ALTEZZA_PACCO = {
+      10: "M", 11: "C", 12: "D", 13: "Q", 14: "T",
+      15: "I", 16: "S", 17: "E", 18: "O", 19: "N", 20: "U"
+    };
+    var MAP_ALTEZZA_PACCO_INV = {
+      M: 10, C: 11, D: 12, Q: 13, T: 14,
+      I: 15, S: 16, E: 17, O: 18, N: 19, U: 20
+    };
+
+    function codificaAltezzaPacco(hRaw) {
+      var s = String(hRaw || "").trim().toUpperCase();
+      if (!s) return "___";
+      if (/^[0-9MCDQTISEONU]\d{2}$/.test(s)) return s;
+      var n = parseFloat(s.replace(",", "."));
+      if (isNaN(n) || n < 0) return "___";
+      var rounded = Math.round(n);
+      if (rounded <= 999) {
+        return ("000" + String(rounded)).slice(-3);
+      }
+      var centinaia = Math.floor(rounded / 100);
+      var resto = rounded % 100;
+      var lettera = MAP_ALTEZZA_PACCO[centinaia];
+      if (lettera) {
+        return lettera + ("00" + String(resto)).slice(-2);
+      }
+      return ("000" + String(rounded)).slice(-3);
+    }
+
+    function decodificaAltezzaPacco(hCod) {
+      var s = String(hCod || "").trim().toUpperCase();
+      if (!s) return "";
+      var m = s.match(/^([MCDQTISEONU])(\d{2})$/);
+      if (m && MAP_ALTEZZA_PACCO_INV[m[1]] !== undefined) {
+        return String(MAP_ALTEZZA_PACCO_INV[m[1]] * 100 + parseInt(m[2], 10));
+      }
+      var n = parseInt(s, 10);
+      return isNaN(n) ? s : String(n);
+    }
+
+    function calcolaProgressivoLocale(codiceSimulato, macroHint) {
       var codUp = String(codiceSimulato || "").trim().toUpperCase();
       if (!codUp) return "00";
       var iniziale = codUp.charAt(0);
       var ottavoDigit = codUp.length >= 9 ? codUp.charAt(8) : "";
       var isRotoreODisco = ["R", "G", "D", "E", "P", "H"].indexOf(iniziale) >= 0;
-      var deveClonareProg = isRotoreODisco && ottavoDigit === "R";
+      var deveClonareProg = macroHint !== "PAC" && isRotoreODisco && ottavoDigit === "R";
 
       var chiave = codUp.substring(0, 8);
       var idxProg = 9;
@@ -1188,10 +1227,18 @@
         minLen = 10;
         isNastro = true;
         cifreProg = 1;
-      } else if (iniziale === "M") {
+      } else if (iniziale === "M" || iniziale === "B") {
         chiave = codUp.substring(0, 5);
         idxProg = 6;
         minLen = 12;
+      } else if (macroHint === "PAC") {
+        chiave = codUp.substring(0, 5);
+        idxProg = 5;
+        minLen = 15;
+      } else if (macroHint === "ACC" || iniziale === "A") {
+        chiave = codUp.substring(0, 5);
+        idxProg = 5;
+        minLen = 15;
       }
 
       var allCodes = {};
@@ -1867,7 +1914,7 @@
         }
         mat = cod.substring(11, 15);
       } else {
-        var isPacco = (descElVal.indexOf("pacco") >= 0) || (macro === "PAC" && tipMatches.length === 1) || (isNaN(cod.charAt(7)) && /^\d{3}$/.test(cod.substring(8, 11)));
+        var isPacco = (descElVal.indexOf("pacco") >= 0) || (macro === "PAC" && tipMatches.length === 1) || (isNaN(cod.charAt(7)) && /^[0-9MCDQTISEONU]\d{2}$/.test(cod.substring(8, 11)));
         if (isPacco && macro !== "DIS") {
           macro = "PAC";
           q1 = String(parseInt(cod.substring(1, 5), 10) || "");
@@ -2154,7 +2201,7 @@
       } else if (macro === "LAM" || macro === "DIS") {
         cod = tipo + padNum(q1, 4) + padNum(q2, 3) + lav + prog + mat;
       } else if (macro === "PAC") {
-        var hPad = (h && h.length === 3) ? h.toUpperCase() : padNum(h, 3);
+        var hPad = codificaAltezzaPacco(h);
         cod = tipo + padNum(q1, 4) + prog + lav + hPad + mat;
       } else if (macro === "NAS") {
         cod = tipo + padNum(q1, 4) + prog + mat;
@@ -2168,10 +2215,10 @@
       var progAttuale = (progEl && progEl.value || "").trim().toUpperCase();
       var deveCalcolareProg = !isModalitaModificaCodice && (!progAttuale || progAttuale === "." || progAttuale === ".." || progAttuale === "__" || progAttuale === "_");
 
-      var chiaveCheck = (isNastro || tipo === "M" || tipo === "A" || macro === "ACC") ? cod.substring(0, 5) : cod.substring(0, 8);
+      var chiaveCheck = (isNastro || tipo === "M" || tipo === "B" || tipo === "A" || macro === "ACC" || macro === "PAC") ? cod.substring(0, 5) : cod.substring(0, 8);
 
       if (deveCalcolareProg && chiaveCheck.length >= 5 && chiaveCheck.indexOf("_") < 0) {
-        var nuovoProg = calcolaProgressivoLocale(cod);
+        var nuovoProg = calcolaProgressivoLocale(cod, macro);
         if (progEl) {
           progEl.value = nuovoProg;
           prog = nuovoProg;
@@ -2184,7 +2231,7 @@
           } else if (macro === "LAM" || macro === "DIS") {
             cod = tipo + padNum(q1, 4) + padNum(q2, 3) + lav + prog + mat;
           } else if (macro === "PAC") {
-            var hPad2 = (h && h.length === 3) ? h.toUpperCase() : padNum(h, 3);
+            var hPad2 = codificaAltezzaPacco(h);
             cod = tipo + padNum(q1, 4) + prog + lav + hPad2 + mat;
           } else if (macro === "NAS") {
             cod = tipo + padNum(q1, 4) + prog + mat;
@@ -2442,7 +2489,7 @@
       }
       if (macro === "PAC") {
         var famPac = (tipo === "R" || tipo === "G") ? "RT" : "ST";
-        var hClean = h ? String(parseInt(h, 10) || h) : "0";
+        var hClean = h ? (decodificaAltezzaPacco(h) || "0") : "0";
         return ("Pacco " + famPac + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave + " H" + hClean).trim();
       }
       if (macro === "DIS") {
