@@ -3431,10 +3431,18 @@
           }
         } else if (!isNastro && D.nastro) {
           var isSt = /^[SUIF]/i.test(comp.codice || "");
+          var isLamRtDaDiscoRt = /^[RG]/i.test(comp.codice || "") && !isPacco && !comp.isDiscoRT && !!D.discoRT;
           var qChild = D.pesoQuadrotto > 0 ? D.pesoQuadrotto.toFixed(3) : "1";
           var tipoChild = "MP";
 
-          if (D.isCoprodottoDaNastro) {
+          if (isLamRtDaDiscoRt) {
+            rowsHtml += generaRigaFiglioBom(D.discoRT.codice, "1", "SEMI");
+            var pesoDiscoRt = parseFloat(String(D.discoRT.peso || "0").replace(",", ".")) || 0;
+            var scLamRt = Math.max(0, pesoDiscoRt - mioPeso);
+            if (scLamRt > 0.001 && mioPeso > 0 && pesoDiscoRt > 0) {
+              rowsHtml += generaRigaFiglioBom("SCARTO-TRANCIATURA", scLamRt.toFixed(3), "SCARTO");
+            }
+          } else if (D.isCoprodottoDaNastro) {
             qChild = (isSt ? D.coprodKgST : D.coprodKgRT).toFixed(3);
             rowsHtml += generaRigaFiglioBom(D.nastro.codice, qChild, "MP");
             var scN = comp.isDiscoRT ? 0 : (isSt ? D.scartoNastroST : D.scartoNastroRT);
