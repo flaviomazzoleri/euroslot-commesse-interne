@@ -3347,22 +3347,36 @@
         var coeffST = 0, coeffRT = 0, coprodKgST = 0, coprodKgRT = 0, scartoNastroST = 0, scartoNastroRT = 0;
 
         if (isCoprodottoDaDisco) {
-          var sommaPesi = pesoST + pesoRT;
-          if (sommaPesi > 0) {
-            coeffRT = pesoRT / sommaPesi;
-            coeffST = pesoST / sommaPesi;
-          } else if (pesoDiscoNetto > 0 && pesoRT > 0) {
-            coeffRT = pesoRT / pesoDiscoNetto;
-            coeffST = 1 - coeffRT;
+          if (discoRT && pesoDiscoNetto > 0 && pesoRT > 0) {
+            // Il Disco RT (sfrido interno) non ha scarto: prende esattamente il suo peso netto,
+            // mentre tutto il resto (incluso l'intero sfrido) viene attribuito allo Statore.
+            coeffRT = Math.min(1, pesoRT / pesoDiscoNetto);
+            coeffST = Math.max(0, 1 - coeffRT);
+          } else {
+            var sommaPesi = pesoST + pesoRT;
+            if (sommaPesi > 0) {
+              coeffRT = pesoRT / sommaPesi;
+              coeffST = pesoST / sommaPesi;
+            } else if (pesoDiscoNetto > 0 && pesoRT > 0) {
+              coeffRT = pesoRT / pesoDiscoNetto;
+              coeffST = 1 - coeffRT;
+            }
           }
         } else if (isCoprodottoDaNastro) {
-          var coefST = Math.max(0, pesoQuadrotto - pesoST);
-          var coefRT = Math.max(0, pesoQuadrotto - coefST);
-          var scartoTot = Math.max(0, pesoQuadrotto - (pesoST + pesoRT));
-          scartoNastroST = scartoTot * coefST;
-          scartoNastroRT = scartoTot * coefRT;
-          coprodKgST = coefST;
-          coprodKgRT = coefRT;
+          if (discoRT && pesoQuadrotto > 0 && pesoRT > 0) {
+            coprodKgRT = pesoRT;
+            coprodKgST = Math.max(0, pesoQuadrotto - pesoRT);
+            scartoNastroRT = 0;
+            scartoNastroST = Math.max(0, pesoQuadrotto - (pesoST + pesoRT));
+          } else {
+            var coefST = Math.max(0, pesoQuadrotto - pesoST);
+            var coefRT = Math.max(0, pesoQuadrotto - coefST);
+            var scartoTot = Math.max(0, pesoQuadrotto - (pesoST + pesoRT));
+            scartoNastroST = scartoTot * coefST;
+            scartoNastroRT = scartoTot * coefRT;
+            coprodKgST = coefST;
+            coprodKgRT = coefRT;
+          }
         }
 
         return {
@@ -3422,14 +3436,14 @@
           if (D.isCoprodottoDaNastro) {
             qChild = (isSt ? D.coprodKgST : D.coprodKgRT).toFixed(3);
             rowsHtml += generaRigaFiglioBom(D.nastro.codice, qChild, "MP");
-            var scN = isSt ? D.scartoNastroST : D.scartoNastroRT;
+            var scN = comp.isDiscoRT ? 0 : (isSt ? D.scartoNastroST : D.scartoNastroRT);
             if (scN > 0.001) rowsHtml += generaRigaFiglioBom("SCARTO-TRANCIATURA", scN.toFixed(3), "SCARTO");
           } else if (D.discoPrimario) {
             var qDiscChild = D.isCoprodottoDaDisco ? (isSt ? D.coeffST : D.coeffRT).toFixed(4) : "1";
             tipoChild = D.isCoprodottoDaDisco ? "COEF" : "SEMI";
             rowsHtml += generaRigaFiglioBom(D.discoPrimario.codice, qDiscChild, tipoChild);
             var rifPeso = D.isCoprodottoDaDisco ? (D.pesoDiscoNetto * (isSt ? D.coeffST : D.coeffRT)) : D.pesoDiscoNetto;
-            var scTr = Math.max(0, rifPeso - mioPeso);
+            var scTr = comp.isDiscoRT ? 0 : Math.max(0, rifPeso - mioPeso);
             if (scTr > 0.001 && mioPeso > 0) rowsHtml += generaRigaFiglioBom("SCARTO-TRANCIATURA", scTr.toFixed(3), "SCARTO");
           } else {
             rowsHtml += generaRigaFiglioBom(D.nastro.codice, qChild, "MP");
