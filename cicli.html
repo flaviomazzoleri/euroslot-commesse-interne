@@ -3402,7 +3402,7 @@
         aggiornaEquivalenzeCalc(null);
         return;
       }
-      document.getElementById('calc_mh').value = Math.round((pzOra / 1000) * 100) / 100;
+      document.getElementById('calc_mh').value = Math.round((pzOra / 1000) * 1000) / 1000;
       aggiornaEquivalenzeCalc(pzOra);
     }
 
@@ -3516,13 +3516,19 @@
         const targetDoc = targetSnap.data();
         if (!Array.isArray(targetDoc.righe)) targetDoc.righe = [];
 
+        const srcDocsCache = new Map();
         for (const rIdx of righeDaClonareAttive) {
           const item = trovaItemPerRowIndex(rIdx);
           if (!item) continue;
-          const srcSnap = await getDoc(doc(db, "cicli", item._docId));
-          if (!srcSnap.exists()) continue;
-          const srcDoc = srcSnap.data();
-          if (!srcDoc.righe || !srcDoc.righe[item._rigaIdx]) continue;
+          let srcDoc;
+          if (srcDocsCache.has(item._docId)) {
+            srcDoc = srcDocsCache.get(item._docId);
+          } else {
+            const srcSnap = await getDoc(doc(db, "cicli", item._docId));
+            srcDoc = srcSnap.exists() ? srcSnap.data() : null;
+            srcDocsCache.set(item._docId, srcDoc);
+          }
+          if (!srcDoc || !srcDoc.righe || !srcDoc.righe[item._rigaIdx]) continue;
 
           const copiaRiga = JSON.parse(JSON.stringify(srcDoc.righe[item._rigaIdx]));
           copiaRiga.n = targetInfo.idGruppo;
