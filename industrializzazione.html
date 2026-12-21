@@ -3452,8 +3452,24 @@
             }
           } else if (foglioDelComp) {
             // Componente associato esplicitamente a un foglio laser (es. U0521780L00S1AC -> M0815000S1AC)
-            rowsHtml += generaRigaFiglioBom(foglioDelComp.codice, qChild, "MP");
-            var scLaser = Math.max(0, D.pesoQuadrotto - mioPeso);
+            var pezziLaserComp = parseInt(comp.resaFoglio, 10) || 0;
+            if (!pezziLaserComp) {
+              var rMLaser = (comp.descrizione || "").match(/Resa\s*(\d+)/i);
+              if (rMLaser) pezziLaserComp = parseInt(rMLaser[1], 10);
+            }
+            var pesoFoglioComp = parseFloat(String(foglioDelComp.peso || "0").replace(",", ".")) || 0;
+            if (pesoFoglioComp <= 0) {
+              var dimMLaser = (foglioDelComp.descrizione || "").match(/(\d+)\s*x\s*(\d+)/i);
+              var sMLaser = (foglioDelComp.descrizione || "").match(/(\d+[,.]\d+)mm/i);
+              var spLaser = sMLaser ? parseFloat(sMLaser[1].replace(",", ".")) : getSpessoreComp(foglioDelComp);
+              var psLaser = trovaPesoSpecificoLocale(foglioDelComp.codice);
+              if (dimMLaser && spLaser > 0) {
+                pesoFoglioComp = (parseFloat(dimMLaser[1]) * parseFloat(dimMLaser[2]) * spLaser * psLaser) / 1000000;
+              }
+            }
+            var qLaser = (pezziLaserComp > 0 && pesoFoglioComp > 0) ? (pesoFoglioComp / pezziLaserComp) : D.pesoQuadrotto;
+            rowsHtml += generaRigaFiglioBom(foglioDelComp.codice, qLaser > 0 ? qLaser.toFixed(3) : "1", "MP");
+            var scLaser = Math.max(0, qLaser - mioPeso);
             if (scLaser > 0.001 && mioPeso > 0) rowsHtml += generaRigaFiglioBom("SCARTO-QUADROTTO", scLaser.toFixed(3), "SCARTO");
           } else if (D.isCoprodottoDaNastro) {
             qChild = (isSt ? D.coprodKgST : D.coprodKgRT).toFixed(3);
