@@ -2482,7 +2482,7 @@
       }
       if (macro === "LAM") {
         if (tipo === "U" || tipo === "I") {
-          return ("Seg. ST " + (q1 || "0") + (q2 ? ("x" + q2) : "") + (passo ? (" P." + passo) : "") + strCave).trim();
+          return ("Seg. ST " + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave).trim();
         }
         var famLam = (tipo === "R" || tipo === "G") ? "RT" : "ST";
         return ("Lam. " + famLam + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave).trim();
