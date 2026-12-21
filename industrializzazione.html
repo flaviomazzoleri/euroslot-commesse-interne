@@ -3277,7 +3277,7 @@
       function getDatiFisici(isCLFlag) {
         var nastroOrigine = listaComp.find(function (c) { return /^[NL]/i.test(c.codice || "") && isCL(c.codice) === isCLFlag; });
         var foglio = listaComp.find(function (c) { return /^[MB]/i.test(c.codice || "") && isCL(c.codice) === isCLFlag; });
-        var nastro = foglio || nastroOrigine;
+        var nastro = nastroOrigine || foglio;
 
         var dischiPrimari = listaComp.filter(function (c) { return /^[DEPH]/i.test(c.codice || "") && !c.isDiscoRT && isCL(c.codice) === isCLFlag; });
         var discoPrimario = dischiPrimari.length > 0 ? dischiPrimari[0] : null;
@@ -3406,6 +3406,8 @@
         var isDiscoPrim = /^[DEPH]/i.test(comp.codice || "") && !comp.isDiscoRT;
         var isNastro = /^[NMBTL]/i.test(comp.codice || "");
         var mioPeso = parseFloat(String(comp.peso || "0").replace(",", ".")) || 0;
+        var foglioDelComp = (comp.foglioLaser && listaComp.find(function (x) { return x.codice === comp.foglioLaser; })) || null;
+        var mpRif = foglioDelComp || D.nastroOrigine || D.nastro;
 
         rowsHtml +=
           '<tr style="background:' + (isAlt ? "#fffbeb" : "#f0fdf4") + ';font-weight:700;">' +
@@ -3422,20 +3424,20 @@
           return;
         }
 
-        if (isPacco && D.nastro) {
+        if (isPacco && mpRif) {
           var hMatch = (comp.descrizione || "").match(/H\s*=?\s*(\d+[,.]?\d*)/i);
           var hPacco = hMatch ? parseFloat(hMatch[1].replace(",", ".")) : 0;
-          var spessN = getSpessoreComp(D.nastro) || 0.5;
+          var spessN = getSpessoreComp(mpRif) || 0.5;
           var qtaLam = calcolaQtaLamieriniDettaglio(hPacco, spessN, comp.codice, "");
-          rowsHtml += generaRigaFiglioBom(D.nastro.codice, qtaLam > 0 ? String(qtaLam) : "1", "SEMI");
-        } else if (isDiscoPrim && D.nastro) {
+          rowsHtml += generaRigaFiglioBom(mpRif.codice, qtaLam > 0 ? String(qtaLam) : "1", "SEMI");
+        } else if (isDiscoPrim && mpRif) {
           var qDisc = D.pesoQuadrotto > 0 ? D.pesoQuadrotto.toFixed(3) : "1";
-          rowsHtml += generaRigaFiglioBom(D.nastro.codice, qDisc, "MP");
+          rowsHtml += generaRigaFiglioBom(mpRif.codice, qDisc, "MP");
           var scartoDisc = Math.max(0, D.pesoQuadrotto - (mioPeso > 0 ? mioPeso : D.pesoDiscoNetto));
           if (scartoDisc > 0.001) {
             rowsHtml += generaRigaFiglioBom("SCARTO-QUADROTTO", scartoDisc.toFixed(3), "SCARTO");
           }
-        } else if (!isNastro && D.nastro) {
+        } else if (!isNastro && mpRif) {
           var isSt = /^[SUIF]/i.test(comp.codice || "");
           var isLamRtDaDiscoRt = /^[RG]/i.test(comp.codice || "") && !isPacco && !comp.isDiscoRT && !!D.discoRT;
           var qChild = D.pesoQuadrotto > 0 ? D.pesoQuadrotto.toFixed(3) : "1";
@@ -3448,9 +3450,14 @@
             if (scLamRt > 0.001 && mioPeso > 0 && pesoDiscoRt > 0) {
               rowsHtml += generaRigaFiglioBom("SCARTO-TRANCIATURA", scLamRt.toFixed(3), "SCARTO");
             }
+          } else if (foglioDelComp) {
+            // Componente associato esplicitamente a un foglio laser (es. U0521780L00S1AC -> M0815000S1AC)
+            rowsHtml += generaRigaFiglioBom(foglioDelComp.codice, qChild, "MP");
+            var scLaser = Math.max(0, D.pesoQuadrotto - mioPeso);
+            if (scLaser > 0.001 && mioPeso > 0) rowsHtml += generaRigaFiglioBom("SCARTO-QUADROTTO", scLaser.toFixed(3), "SCARTO");
           } else if (D.isCoprodottoDaNastro) {
             qChild = (isSt ? D.coprodKgST : D.coprodKgRT).toFixed(3);
-            rowsHtml += generaRigaFiglioBom(D.nastro.codice, qChild, "MP");
+            rowsHtml += generaRigaFiglioBom(mpRif.codice, qChild, "MP");
             var scN = comp.isDiscoRT ? 0 : (isSt ? D.scartoNastroST : D.scartoNastroRT);
             if (scN > 0.001) rowsHtml += generaRigaFiglioBom("SCARTO-TRANCIATURA", scN.toFixed(3), "SCARTO");
           } else if (D.discoPrimario) {
@@ -3466,12 +3473,10 @@
             var scTr = comp.isDiscoRT ? 0 : Math.max(0, rifPeso - mioPeso);
             if (scTr > 0.001 && mioPeso > 0) rowsHtml += generaRigaFiglioBom("SCARTO-TRANCIATURA", scTr.toFixed(3), "SCARTO");
           } else {
-            rowsHtml += generaRigaFiglioBom(D.nastro.codice, qChild, "MP");
+            rowsHtml += generaRigaFiglioBom(mpRif.codice, qChild, "MP");
             var scQ = Math.max(0, D.pesoQuadrotto - mioPeso);
             if (scQ > 0.001 && mioPeso > 0) rowsHtml += generaRigaFiglioBom("SCARTO-QUADROTTO", scQ.toFixed(3), "SCARTO");
           }
-        } else if (isNastro && D.nastroOrigine && D.nastroOrigine.codice !== comp.codice) {
-          rowsHtml += generaRigaFiglioBom(D.nastroOrigine.codice, "1", "MP");
         }
       });
 
