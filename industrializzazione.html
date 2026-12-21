@@ -2817,6 +2817,7 @@
         if (el) el.value = "";
       });
       document.getElementById("inputTecnologia").value = "";
+      if (document.getElementById("foglioLaserSelect")) document.getElementById("foglioLaserSelect").value = "";
       document.getElementById("flagDiscoRT").checked = false;
       if (document.getElementById("flagFornitura")) document.getElementById("flagFornitura").checked = false;
       if (document.getElementById("flagTerzista")) document.getElementById("flagTerzista").checked = false;
@@ -2974,6 +2975,8 @@
 
           if (comp.isAggiuntivo && comp.padreLogico) {
             padre = comp.padreLogico;
+          } else if (comp.foglioLaser && comp.foglioLaser !== comp.codice && componentiAttivi.some(function (p) { return p.codice === comp.foglioLaser; })) {
+            padre = comp.foglioLaser;
           } else {
             var miaFase = parseInt(comp.fase, 10);
             if (!isNaN(miaFase)) {
@@ -3181,6 +3184,9 @@
       document.getElementById("areaLamierino").value = c.area || "";
       document.getElementById("inputCave").value = c.cave || "";
       document.getElementById("inputTecnologia").value = c.tecnologia || "";
+      if (typeof popolaTendinaLaser === "function") popolaTendinaLaser();
+      if (document.getElementById("foglioLaserSelect")) document.getElementById("foglioLaserSelect").value = c.foglioLaser || "";
+      if (document.getElementById("resaLaserInput")) document.getElementById("resaLaserInput").value = c.resaFoglio || "";
       document.getElementById("flagDiscoRT").checked = !!c.isDiscoRT;
       var tFMod = getTipoFornituraComp(c);
       if (document.getElementById("flagFornitura")) document.getElementById("flagFornitura").checked = (tFMod === "F");
@@ -3653,6 +3659,12 @@
         if (existsPadre) return comp.padreLogico;
       }
 
+      // 1b. Associazione esplicita a Foglio Laser (es. U0521780L00S1AC -> M0815000S1AC)
+      if (comp.foglioLaser && comp.foglioLaser !== comp.codice) {
+        var existsFoglio = attivi.some(function (p) { return p.codice === comp.foglioLaser; });
+        if (existsFoglio) return comp.foglioLaser;
+      }
+
       // 2. Testate collegate esplicitamente a un Pacco stanno sotto quel Pacco
       var paccoConTestata = attivi.find(function (p) { return p.codice !== comp.codice && p.testataCollegata === comp.codice; });
       if (paccoConTestata) return paccoConTestata.codice;
@@ -3855,7 +3867,7 @@
       var radici = [];
 
       attivi.forEach(function (c) {
-        var p = mappaPadri[c.codice];
+        var p = (c.foglioLaser && c.foglioLaser !== c.codice && figliDi[c.foglioLaser]) ? c.foglioLaser : mappaPadri[c.codice];
         if (p && p !== "ROOT" && p !== c.codice && figliDi[p]) {
           figliDi[p].push(c);
         } else {
