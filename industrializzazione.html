@@ -2484,6 +2484,10 @@
         if (tipo === "U" || tipo === "I") {
           return ("Seg. ST " + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave).trim();
         }
+        if (tipo === "V") {
+          var misureV = "Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "");
+          return ("Pam. Polo " + misureV + strCave + (strMatCompleto ? (" " + strMatCompleto) : "")).trim();
+        }
         var famLam = (tipo === "R" || tipo === "G") ? "RT" : "ST";
         return ("Lam. " + famLam + " Ø" + (q1 || "0") + (q2 ? ("x" + q2) : "") + strCave).trim();
       }
@@ -3690,69 +3694,14 @@
       var paccoConTestata = attivi.find(function (p) { return p.codice !== comp.codice && p.testataCollegata === comp.codice; });
       if (paccoConTestata) return paccoConTestata.codice;
 
-      // 3. Materia Prima (Nastro N/L o Foglio M/B): è una FOGLIA in fondo all'albero!
-      //    Sta sotto il semilavorato/disco/lamierino/pacco che la consuma, MAI radice se ci sono altri pezzi.
+      // 3. Materia Prima (Nastro N/L o Foglio M/B): resta su ROOT a meno che non sia
+      //    esplicitamente collegata a un componente aggiuntivo in Conto Lavoro.
       if (isMatPrima(comp.codice)) {
-        // 3a. Se un componente aggiuntivo in Conto Lavoro usa esplicitamente questa MP
         var aggCollegato = attivi.find(function (p) {
           return p.codice !== comp.codice && p.isAggiuntivo && p.matPrimaCollegata === comp.codice;
         });
         if (aggCollegato) return aggCollegato.codice;
-
-        // 3b. Se sono un Nastro (N/L) ed esiste anche un Foglio (M/B) stesso tipo fornitura e materiale, il Nastro sta sotto il Foglio
-        if (isNastro(comp.codice)) {
-          var foglioMatch = attivi.find(function (p) {
-            return p.codice !== comp.codice && isFoglio(p.codice) && isCL(p.codice) === isCompCL && stessaVarianteMat(comp, p);
-          }) || attivi.find(function (p) {
-            return p.codice !== comp.codice && isFoglio(p.codice) && isCL(p.codice) === isCompCL;
-          });
-          if (foglioMatch) return foglioMatch.codice;
-        }
-
-        // Filtra i candidati consumatori (non materia prima) con stesso tipo fornitura (FP/CL)
-        var consumatori = attivi.filter(function (p) {
-          return p.codice !== comp.codice && !isMatPrima(p.codice) && isCL(p.codice) === isCompCL;
-        });
-        if (!consumatori.length) {
-          consumatori = attivi.filter(function (p) { return p.codice !== comp.codice && !isMatPrima(p.codice); });
-        }
-        if (!consumatori.length) return "ROOT";
-
-        var consumatoriStessoMat = consumatori.filter(function (p) { return stessaVarianteMat(comp, p); });
-        var pool = consumatoriStessoMat.length > 0 ? consumatoriStessoMat : consumatori;
-
-        // Ordine di consumo dal basso verso l'alto:
-        // Disco Primario -> Disco RT -> Lamierino (fase più bassa) -> Pacco (fase più bassa)
-        var dischiPrim = pool.filter(function (p) { return isDisco(p) && !p.isDiscoRT; });
-        if (dischiPrim.length > 0) {
-          dischiPrim.sort(function (a, b) { return (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0); });
-          return dischiPrim[0].codice;
-        }
-
-        var dischiRt = pool.filter(function (p) { return isDisco(p) && p.isDiscoRT; });
-        if (dischiRt.length > 0) {
-          dischiRt.sort(function (a, b) { return (parseInt(a.fase, 10) || 0) - (parseInt(b.fase, 10) || 0); });
-          return dischiRt[0].codice;
-        }
-
-        var lamierini = pool.filter(function (p) { return !isDisco(p) && !isPacco(p) && !p.isAggiuntivo; });
-        if (lamierini.length > 0) {
-          lamierini.sort(function (a, b) {
-            var fa = parseInt(a.fase, 10) || 9999;
-            var fb = parseInt(b.fase, 10) || 9999;
-            if (fa !== fb) return fa - fb;
-            return (getFam(a) === "ST" ? 0 : 1) - (getFam(b) === "ST" ? 0 : 1);
-          });
-          return lamierini[0].codice;
-        }
-
-        var pacchi = pool.filter(function (p) { return isPacco(p); });
-        if (pacchi.length > 0) {
-          pacchi.sort(function (a, b) { return (parseInt(a.fase, 10) || 9999) - (parseInt(b.fase, 10) || 9999); });
-          return pacchi[0].codice;
-        }
-
-        return pool[0].codice;
+        return "ROOT";
       }
 
       // 4. Componenti di lavorazione / semilavorati / prodotti finiti:
