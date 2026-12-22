@@ -3684,23 +3684,38 @@
         if (existsPadre) return comp.padreLogico;
       }
 
-      // 1b. Associazione esplicita a Foglio Laser (es. U0521780L00S1AC -> M0815000S1AC)
-      if (comp.foglioLaser && comp.foglioLaser !== comp.codice) {
-        var existsFoglio = attivi.some(function (p) { return p.codice === comp.foglioLaser; });
-        if (existsFoglio) return comp.foglioLaser;
-      }
-
       // 2. Testate collegate esplicitamente a un Pacco stanno sotto quel Pacco
       var paccoConTestata = attivi.find(function (p) { return p.codice !== comp.codice && p.testataCollegata === comp.codice; });
       if (paccoConTestata) return paccoConTestata.codice;
 
-      // 3. Materia Prima (Nastro N/L o Foglio M/B): resta su ROOT a meno che non sia
-      //    esplicitamente collegata a un componente aggiuntivo in Conto Lavoro.
+      // 3. Materia Prima (Nastro N/L o Foglio M/B): nell'albero Prodotto Finito -> Materia Prima
+      //    ogni materia prima sta sotto il componente che la consuma.
       if (isMatPrima(comp.codice)) {
         var aggCollegato = attivi.find(function (p) {
           return p.codice !== comp.codice && p.isAggiuntivo && p.matPrimaCollegata === comp.codice;
         });
         if (aggCollegato) return aggCollegato.codice;
+
+        // Se è un Foglio laser (M/B), mettilo sotto il primo componente che lo usa in foglioLaser
+        if (isFoglio(comp.codice)) {
+          var compLaser = attivi.find(function (p) {
+            return p.codice !== comp.codice && !isMatPrima(p.codice) && p.foglioLaser === comp.codice;
+          });
+          if (compLaser) return compLaser.codice;
+        }
+
+        // Altrimenti (es. Nastro N/L): mettilo sotto il primo componente non-laser con stesso tipo fornitura e materiale
+        var consumatori = attivi.filter(function (p) {
+          return p.codice !== comp.codice && !isMatPrima(p.codice) && isCL(p.codice) === isCompCL && !p.foglioLaser;
+        });
+        if (!consumatori.length) {
+          consumatori = attivi.filter(function (p) { return p.codice !== comp.codice && !isMatPrima(p.codice); });
+        }
+        if (consumatori.length > 0) {
+          var stessoMat = consumatori.filter(function (p) { return stessaVarianteMat(comp, p); });
+          var pool = stessoMat.length > 0 ? stessoMat : consumatori;
+          return pool[0].codice;
+        }
         return "ROOT";
       }
 
@@ -3837,7 +3852,7 @@
       var radici = [];
 
       attivi.forEach(function (c) {
-        var p = (c.foglioLaser && c.foglioLaser !== c.codice && figliDi[c.foglioLaser]) ? c.foglioLaser : mappaPadri[c.codice];
+        var p = mappaPadri[c.codice];
         if (p && p !== "ROOT" && p !== c.codice && figliDi[p]) {
           figliDi[p].push(c);
         } else {
