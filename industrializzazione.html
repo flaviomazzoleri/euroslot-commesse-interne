@@ -4844,37 +4844,46 @@
             bottom: { style: "medium", color: { argb: bgColor } },
             right: { style: "medium", color: { argb: bgColor } }
           };
-          sheetTarget.mergeCells(currentRow, 1, currentRow, numColsSx);
-          var cMpTit = sheetTarget.getCell(currentRow, 1);
-          cMpTit.value = "MATERIA PRIMA";
-          cMpTit.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
-          cMpTit.font = fontHeader;
-          cMpTit.alignment = { horizontal: "center", vertical: "middle" };
-          sheetTarget.getRow(currentRow).height = ptHeight(21);
+          var rMpHdr = sheetTarget.getRow(currentRow);
+          rMpHdr.height = ptHeight(21);
+          var mpCols = ["CODICE MATERIA PRIMA", "DESCRIZIONE MATERIA PRIMA"];
+          if (numColsSx >= 3) mpCols.push("TIPO F.");
+          if (numColsSx >= 4) mpCols.push("FORNITORE");
+          for (var cFill = 5; cFill <= numColsSx; cFill++) mpCols.push("");
           for (var m1 = 1; m1 <= numColsSx; m1++) {
-            sheetTarget.getCell(currentRow, m1).border = {
+            var cellMpH = rMpHdr.getCell(m1);
+            cellMpH.value = mpCols[m1 - 1];
+            cellMpH.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
+            cellMpH.font = fontHeader;
+            cellMpH.alignment = { horizontal: "center", vertical: "middle" };
+            cellMpH.border = {
               top: medBorder.top,
-              left: m1 === 1 ? medBorder.left : undefined,
-              right: m1 === numColsSx ? medBorder.right : undefined
+              bottom: thinBlackBorder.bottom,
+              left: m1 === 1 ? medBorder.left : thinBlackBorder.left,
+              right: m1 === numColsSx ? medBorder.right : thinBlackBorder.right
             };
           }
           currentRow++;
 
           righeMateriali.forEach(function (mp, idxMp) {
             var isLastMp = idxMp === righeMateriali.length - 1;
-            sheetTarget.mergeCells(currentRow, 1, currentRow, numColsSx);
-            var cMpVal = sheetTarget.getCell(currentRow, 1);
-            cMpVal.value = mp.codice + " - " + mp.descrizione;
-            cMpVal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFFF" } };
-            cMpVal.font = fontBold;
-            cMpVal.alignment = { horizontal: "center", vertical: "middle" };
-            sheetTarget.getRow(currentRow).height = ptHeight(22);
+            var rMpVal = sheetTarget.getRow(currentRow);
+            rMpVal.height = ptHeight(22);
+            var mpVals = [mp.codice, mp.descrizione];
+            if (numColsSx >= 3) mpVals.push(getTipoFornituraComp(mp) || "F");
+            if (numColsSx >= 4) mpVals.push(getFornitoreComp(mp) || "");
+            for (var cFill2 = 5; cFill2 <= numColsSx; cFill2++) mpVals.push("");
             for (var m2 = 1; m2 <= numColsSx; m2++) {
-              sheetTarget.getCell(currentRow, m2).border = {
-                top: idxMp > 0 ? { style: "thin", color: { argb: "FFCBD5E1" } } : undefined,
-                bottom: isLastMp ? medBorder.bottom : { style: "thin", color: { argb: "FFCBD5E1" } },
-                left: m2 === 1 ? medBorder.left : undefined,
-                right: m2 === numColsSx ? medBorder.right : undefined
+              var cellMpV = rMpVal.getCell(m2);
+              cellMpV.value = mpVals[m2 - 1];
+              cellMpV.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFFF" } };
+              cellMpV.font = (m2 === 1 || m2 === 2) ? fontBold : fontBase;
+              cellMpV.alignment = { horizontal: m2 === 2 ? "left" : "center", vertical: "middle" };
+              cellMpV.border = {
+                top: idxMp > 0 ? thinBlackBorder.top : undefined,
+                bottom: isLastMp ? medBorder.bottom : thinBlackBorder.bottom,
+                left: m2 === 1 ? medBorder.left : thinBlackBorder.left,
+                right: m2 === numColsSx ? medBorder.right : thinBlackBorder.right
               };
             }
             currentRow++;
