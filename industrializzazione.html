@@ -520,13 +520,20 @@
                   <input type="text" id="codiceDisegno" class="inp mono" style="text-transform:uppercase;" placeholder="es. DWG-2026" />
                 </div>
                 <div>
+                  <label class="lbl" for="passoInput" style="color:#1e40af;">Passo (mm)</label>
+                  <div style="display:flex;gap:4px;">
+                    <input type="number" step="0.01" id="passoInput" class="inp inp-blue mono" style="text-align:center;font-weight:700;" placeholder="es. 400" />
+                    <button type="button" onclick="apriCalcolatoreSegmenti(event)" title="Calcola passo da diametri" class="btn btn-emerald" style="padding:4px 8px;">🧮</button>
+                  </div>
+                </div>
+                <div>
                   <label class="lbl" for="areaLamierino" style="color:#047857;">Area Netta (mm²)</label>
                   <input type="number" step="0.01" id="areaLamierino" class="inp inp-emerald mono" style="text-align:center;" placeholder="es. 15200" oninput="calcolaPesoDaArea()" />
                 </div>
-                <div>
-                  <label class="lbl" for="pesoLamierino" style="color:#047857;">Peso Netto (KG)</label>
-                  <input type="number" step="0.001" id="pesoLamierino" class="inp inp-emerald mono" style="text-align:center;" placeholder="es. 1.250" oninput="document.getElementById('areaLamierino').value=''" />
-                </div>
+              </div>
+              <div style="margin-bottom:12px;max-width:260px;">
+                <label class="lbl" for="pesoLamierino" style="color:#047857;">Peso Netto (KG)</label>
+                <input type="number" step="0.001" id="pesoLamierino" class="inp inp-emerald mono" style="text-align:center;" placeholder="es. 1.250" oninput="document.getElementById('areaLamierino').value=''" />
               </div>
 
               <div class="grid-2" style="margin-bottom:14px;">
@@ -2652,11 +2659,17 @@
       var r1 = dInt / 2, r2 = dEst / 2, th = Math.PI / num;
       var d = r1 * (1 - Math.cos(th)) - r2 * (1 - Math.cos(Math.asin((r1 / r2) * Math.sin(th))));
       var rad = (dEst - dInt) / 2;
-      document.getElementById("cfgQuota1").value = Math.round(2 * r2 * Math.sin(th));
-      document.getElementById("cfgQuota2").value = Math.round(rad);
-      document.getElementById("cfgPasso").value = (rad + d).toFixed(2);
+      var passoCalcolato = (rad + d).toFixed(2);
+      if (document.getElementById("modalConfiguratore") && !document.getElementById("modalConfiguratore").classList.contains("hidden")) {
+        document.getElementById("cfgQuota1").value = Math.round(2 * r2 * Math.sin(th));
+        document.getElementById("cfgQuota2").value = Math.round(rad);
+        document.getElementById("cfgPasso").value = passoCalcolato;
+        aggiornaCalcoloCodice();
+      }
+      if (document.getElementById("passoInput")) {
+        document.getElementById("passoInput").value = passoCalcolato;
+      }
       document.getElementById("modalCalcolatoreSegmenti").classList.add("hidden");
-      aggiornaCalcoloCodice();
     }
 
     function onMacroStampoChange() {
@@ -2768,6 +2781,7 @@
         stampo2: stampi[1] || "",
         tuttiStampi: stampi,
         pos: pos,
+        passo: (document.getElementById("passoInput") && document.getElementById("passoInput").value.trim()) || "",
         fase: document.getElementById("fase").value.trim(),
         disegno: document.getElementById("codiceDisegno").value.trim(),
         note: document.getElementById("noteCodifica").value.trim(),
@@ -2816,7 +2830,7 @@
 
     function pulisciFormAnagrafica() {
       indiceInModifica = null;
-      ["codiceProdotto","descrizione","pos","fase","codiceDisegno","noteCodifica","pesoLamierino","areaLamierino","inputCave","resaLaserInput","resaFoglioAggiuntivo"].forEach(function (id) {
+      ["codiceProdotto","descrizione","pos","passoInput","fase","codiceDisegno","noteCodifica","pesoLamierino","areaLamierino","inputCave","resaLaserInput","resaFoglioAggiuntivo"].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.value = "";
       });
@@ -3181,6 +3195,7 @@
       if (c.codice && c.codice.length >= 10) ultimoMaterialeProgetto = c.codice.slice(-4);
       document.getElementById("descrizione").value = c.descrizione;
       document.getElementById("pos").value = c.pos || "";
+      if (document.getElementById("passoInput")) document.getElementById("passoInput").value = c.passo || "";
       document.getElementById("fase").value = c.fase || "";
       document.getElementById("codiceDisegno").value = c.disegno || "";
       document.getElementById("noteCodifica").value = c.note || "";
@@ -3330,7 +3345,19 @@
             pesoQuadrotto = pesoFoglio > 0 ? (pesoFoglio / pezziLaser) : 0;
           } else {
             var listaNastro = wMatch ? parseFloat(wMatch[1]) : (dOuter + sfridoPasso);
-            pesoQuadrotto = (listaNastro * (dOuter + sfridoPasso) * spessore * psNastro) / 1000000;
+            var passoComp = 0;
+            var compPassoRif = lamStatori[0] || lamRotori[0] || discoPrimario || discoRT || testataMain;
+            if (compPassoRif) {
+              var pVal = parseFloat(String(compPassoRif.passo || "").replace(",", "."));
+              if (!isNaN(pVal) && pVal > 0) {
+                passoComp = pVal;
+              } else {
+                var pDesc = (compPassoRif.descrizione || "").match(/Passo\s*(\d+[,.]?\d*)/i) || (compPassoRif.descrizione || "").match(/P[.\s]*(\d+[,.]?\d*)/i);
+                if (pDesc) passoComp = parseFloat(pDesc[1].replace(",", "."));
+              }
+            }
+            var passoEff = passoComp > 0 ? passoComp : (dOuter + sfridoPasso);
+            pesoQuadrotto = (listaNastro * passoEff * spessore * psNastro) / 1000000;
           }
 
           pesoDiscoNetto = (Math.PI * Math.pow(dOuter / 2, 2) * spessore * psNastro) / 1000000;
@@ -3445,6 +3472,16 @@
           var isSt = /^[SUIF]/i.test(comp.codice || "");
           var isLamRtDaDiscoRt = /^[RG]/i.test(comp.codice || "") && !isPacco && !comp.isDiscoRT && !!D.discoRT;
           var qChild = D.pesoQuadrotto > 0 ? D.pesoQuadrotto.toFixed(3) : "1";
+          var mioPasso = parseFloat(String(comp.passo || "").replace(",", "."));
+          if (!isNaN(mioPasso) && mioPasso > 0 && mpRif) {
+            var wNastro = (((mpRif.descrizione || "").match(/(\d+)\s*x/i) || [])[1]);
+            var listaBase = wNastro ? parseFloat(wNastro) : (parseInt(comp.codice.substring(1, 5), 10) || 0);
+            var spBase = getSpessoreComp(mpRif) || 0.5;
+            var psBase = trovaPesoSpecificoLocale(mpRif.codice);
+            if (listaBase > 0 && spBase > 0) {
+              qChild = ((listaBase * mioPasso * spBase * psBase) / 1000000).toFixed(3);
+            }
+          }
           var tipoChild = "MP";
 
           if (isLamRtDaDiscoRt) {
