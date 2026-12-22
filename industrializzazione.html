@@ -4204,7 +4204,33 @@
         return righe;
       }
 
+      function trovaMaterialePerPadre(nodo) {
+        if (!nodo || !nodo.codice) return null;
+        if (/^[NMBTL]/i.test(nodo.codice)) return null;
+        if (nodo.foglioLaser) {
+          var fl = attivi.find(function (c) { return c.codice === nodo.foglioLaser; });
+          if (fl) return fl;
+        }
+        if (nodo.matPrimaCollegata) {
+          var mpC = attivi.find(function (c) { return c.codice === nodo.matPrimaCollegata; });
+          if (mpC) return mpC;
+        }
+        var isNodoCL = /^[LBFGPIH]/i.test(nodo.codice);
+        var mat4 = nodo.codice.length >= 10 ? nodo.codice.slice(-4) : "";
+        var candidati = attivi.filter(function (c) {
+          return /^[NMBTL]/i.test(c.codice || "") && c.codice !== nodo.codice;
+        });
+        if (!candidati.length) return null;
+        var stessoMat = mat4 ? candidati.filter(function (c) { return c.codice.length >= 10 && c.codice.slice(-4) === mat4; }) : [];
+        var pool = stessoMat.length > 0 ? stessoMat : candidati;
+        var stessoTipo = pool.filter(function (c) { return (/^[LBFGPIH]/i.test(c.codice)) === isNodoCL; });
+        if (stessoTipo.length > 0) pool = stessoTipo;
+        var nastro = pool.find(function (c) { return /^[NL]/i.test(c.codice); });
+        return nastro || pool[0];
+      }
+
       var alberi = [];
+      var codiciGiaInseriti = {};
 
       radici.forEach(function (radice) {
         var docsAlbero = [];
@@ -4218,16 +4244,33 @@
 
           var figli = figliDi[nodo.codice] || [];
           var righeDoc = [];
+          var haMaterialeSotto = false;
 
           // La radice scrive le proprie fasi nel proprio documento;
           // i nodi intermedi sono già stati scritti come righe nel documento del loro padre
           if (isRoot) {
             righeDoc = righeDoc.concat(creaRigheComponente(nodo, true, 0));
+            codiciGiaInseriti[nodo.codice] = true;
           }
 
           figli.forEach(function (fg) {
-            righeDoc = righeDoc.concat(creaRigheComponente(fg, false, 0));
+            var isMpFiglio = /^[NMBTL]/i.test(fg.codice || "");
+            if (isMpFiglio) {
+              haMaterialeSotto = true;
+              righeDoc = righeDoc.concat(creaRigheComponente(fg, false, 0));
+            } else if (!codiciGiaInseriti[fg.codice]) {
+              codiciGiaInseriti[fg.codice] = true;
+              righeDoc = righeDoc.concat(creaRigheComponente(fg, false, 0));
+            }
           });
+
+          // Ogni prodotto padre (non materia prima) deve sempre avere sotto il suo materiale
+          if (!/^[NMBTL]/i.test(nodo.codice || "") && !haMaterialeSotto) {
+            var matPadre = trovaMaterialePerPadre(nodo);
+            if (matPadre) {
+              righeDoc = righeDoc.concat(creaRigheComponente(matPadre, false, 0));
+            }
+          }
 
           if (righeDoc.length > 0) {
             docsAlbero.push({
