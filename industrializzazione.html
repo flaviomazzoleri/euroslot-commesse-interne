@@ -4736,12 +4736,12 @@
           return String(a.codice || "").localeCompare(String(b.codice || ""));
         });
 
-        var rigaMateriale = null;
+        var righeMateriali = [];
         var lastFam = -1;
 
         componentiOrdinati.forEach(function (c) {
           var fam = getFamigliaGerarchia(c);
-          if (fam === 1) rigaMateriale = c;
+          if (fam === 1) righeMateriali.push(c);
 
           if (lastFam !== -1 && fam > lastFam && lastFam >= 3) {
             var rSep = sheetTarget.getRow(currentRow);
@@ -4793,7 +4793,7 @@
           lastFam = fam;
         });
 
-        if (rigaMateriale) {
+        if (righeMateriali.length > 0) {
           currentRow++;
           var medBorder = {
             top: { style: "medium", color: { argb: bgColor } },
@@ -4817,21 +4817,25 @@
           }
           currentRow++;
 
-          sheetTarget.mergeCells(currentRow, 1, currentRow, numColsSx);
-          var cMpVal = sheetTarget.getCell(currentRow, 1);
-          cMpVal.value = rigaMateriale.codice + " - " + rigaMateriale.descrizione;
-          cMpVal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFFF" } };
-          cMpVal.font = fontBold;
-          cMpVal.alignment = { horizontal: "center", vertical: "middle" };
-          sheetTarget.getRow(currentRow).height = ptHeight(22);
-          for (var m2 = 1; m2 <= numColsSx; m2++) {
-            sheetTarget.getCell(currentRow, m2).border = {
-              bottom: medBorder.bottom,
-              left: m2 === 1 ? medBorder.left : undefined,
-              right: m2 === numColsSx ? medBorder.right : undefined
-            };
-          }
-          currentRow++;
+          righeMateriali.forEach(function (mp, idxMp) {
+            var isLastMp = idxMp === righeMateriali.length - 1;
+            sheetTarget.mergeCells(currentRow, 1, currentRow, numColsSx);
+            var cMpVal = sheetTarget.getCell(currentRow, 1);
+            cMpVal.value = mp.codice + " - " + mp.descrizione;
+            cMpVal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFFFF" } };
+            cMpVal.font = fontBold;
+            cMpVal.alignment = { horizontal: "center", vertical: "middle" };
+            sheetTarget.getRow(currentRow).height = ptHeight(22);
+            for (var m2 = 1; m2 <= numColsSx; m2++) {
+              sheetTarget.getCell(currentRow, m2).border = {
+                top: idxMp > 0 ? { style: "thin", color: { argb: "FFCBD5E1" } } : undefined,
+                bottom: isLastMp ? medBorder.bottom : { style: "thin", color: { argb: "FFCBD5E1" } },
+                left: m2 === 1 ? medBorder.left : undefined,
+                right: m2 === numColsSx ? medBorder.right : undefined
+              };
+            }
+            currentRow++;
+          });
         }
 
         // Impostazione larghezze colonne come nello script Apps Script
