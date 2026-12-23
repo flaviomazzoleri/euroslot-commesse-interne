@@ -3987,6 +3987,16 @@
       if (lbl) lbl.textContent = `Medie visualizzate: ${filtrati.length} (su ${datiStoricoMedieCorrenti.length})`;
     }
 
+    function formattaCodiceConBadge(codice) {
+      const s = String(codice || '').trim();
+      if (!s) return '-';
+      if (s.includes('#')) {
+        const [base, tag] = s.split('#');
+        return `${base.trim()} <span class="badge-alt-tag" style="margin-left: 4px; margin-right: 0;">[${(tag || 'ALT').trim()}]</span>`;
+      }
+      return s;
+    }
+
     function renderTabellaStoricoMedie(lista) {
       const tbody = document.getElementById('tbodyStoricoMedie');
       if (!tbody) return;
@@ -4008,7 +4018,7 @@
 
         tr.innerHTML = `
           <td style="text-align:center; font-weight:800; color:var(--egla-teal-dark);">${r.anno || '-'}</td>
-          <td class="code-mono">${r.codice || '-'}</td>
+          <td class="code-mono" style="white-space:nowrap;">${formattaCodiceConBadge(r.codice)}</td>
           <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${r.descrizione || ''}">${r.descrizione || '-'}</td>
           <td style="text-align:center; font-weight:700;">${r.reparto || '-'}</td>
           <td class="col-ciclo" style="text-align:center; font-weight:600;">${r.cdlCiclo || '-'}</td>
@@ -4294,7 +4304,7 @@ Verranno aggregate tutte le rilevazioni ODP del ${annoTarget} raggruppate per Co
           <td style="text-align:center;">
             <span style="background:#ede9fe; color:#5b21b6; border:1px solid #ddd6fe; padding:2px 6px; border-radius:4px; font-weight:800; font-size:0.74rem;">${odpLabel}</span>
           </td>
-          <td class="code-mono">${r.codice || '-'}</td>
+          <td class="code-mono" style="white-space:nowrap;">${formattaCodiceConBadge(r.codice)}</td>
           <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${r.descrizione || ''}">${r.descrizione || '-'}</td>
           <td style="text-align:center; font-weight:700;">${r.reparto || '-'}</td>
           <td class="col-reale" style="text-align:center; font-weight:700;">${r.cdl || '-'}</td>
