@@ -1,4 +1,5 @@
-
+Cicli-v2.html
+100%
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -720,7 +721,9 @@
     <div class="header-right">
       <div class="nav-tabs">
         <button type="button" id="btnTabDatabase" class="nav-btn active" onclick="cambiaVista('database')">⚙️ Database</button>
-        <button type="button" id="btnTabStorico" class="nav-btn" onclick="cambiaVista('storico')">📋 Storico</button>
+        <button type="button" id="btnTabStoricoMedie" class="nav-btn" onclick="cambiaVista('storico_medie')">📊 Storico Medie</button>
+        <button type="button" id="btnTabStoricoOdp" class="nav-btn" onclick="cambiaVista('storico_odp')">🔢 Storico ODP</button>
+        <button type="button" id="btnTabStorico" class="nav-btn" onclick="cambiaVista('storico')">📋 Log Modifiche</button>
       </div>
 
       <!-- Autenticazione Firebase -->
@@ -799,7 +802,113 @@
     </div>
   </div>
 
-  <!-- VISTA 2: STORICO MODIFICHE -->
+  <!-- VISTA 2: STORICO MEDIE ANNUALI (PER ANNO / PRODOTTO / CDL) -->
+  <div id="vistaStoricoMedie" class="main-container" style="display: none;">
+    <div class="panel panel-full">
+      <div class="panel-toolbar">
+        <label style="margin: 0; font-size: 0.75rem; color: #334155;">Anno:</label>
+        <select id="selAnnoMedie" class="form-control" style="width: 120px; padding: 5px 8px;" onchange="caricaStoricoMedie()">
+          <option value="TUTTI">Tutti gli anni</option>
+        </select>
+
+        <div class="search-box">
+          <input type="text" id="txtRicercaMedie" placeholder="🔍 Cerca codice, descrizione, reparto..." oninput="filtraStoricoMedie()" style="width: 240px;">
+        </div>
+
+        <label style="margin: 0 0 0 4px; font-size: 0.75rem; color: #334155;">CDL:</label>
+        <select id="selCdlMedie" class="form-control" style="width: 140px; padding: 5px 8px;" onchange="filtraStoricoMedie()">
+          <option value="TUTTI">Tutti i CDL</option>
+        </select>
+
+        <button type="button" class="btn btn-outline btn-sm" onclick="caricaStoricoMedie(true)" title="Ricarica i dati da Firestore">🔄 Aggiorna</button>
+
+        <div style="height: 20px; width: 1px; background: #cbd5e1; margin: 0 4px;"></div>
+
+        <button type="button" class="btn btn-primary btn-sm" id="btnGeneraSnapshotAnno" onclick="generaSnapshotAnnualeUI()" title="Aggrega tutte le medie reali (da Storico ODP + Medie DB) e salva lo snapshot dell'anno selezionato">📦 Genera / Aggiorna Snapshot Anno</button>
+      </div>
+
+      <div class="table-container">
+        <table id="tblStoricoMedie">
+          <thead>
+            <tr>
+              <th style="width: 65px; text-align: center;">Anno</th>
+              <th style="width: 15%; text-align: left; padding-left: 8px;">Codice</th>
+              <th style="width: 21%; text-align: left; padding-left: 8px;">Descrizione</th>
+              <th style="width: 55px; text-align: center;">Rep.</th>
+              <th class="col-ciclo" style="width: 7%; text-align: center;">CDL Ciclo</th>
+              <th class="col-ciclo" style="width: 7%; text-align: center;">Mac Ciclo</th>
+              <th class="col-reale" style="width: 7%; text-align: center;">CDL Reale</th>
+              <th class="col-reale" style="width: 7%; text-align: center;">Media Man</th>
+              <th class="col-reale" style="width: 8%; text-align: center;">Media Mac</th>
+              <th class="col-reale" style="width: 6%; text-align: center;">Media Attr</th>
+              <th style="width: 65px; text-align: center;" title="Numero di ODP registrati nell'anno per questo Codice + CDL">N° ODP</th>
+              <th style="width: 90px; text-align: center;">Scost. vs Ciclo</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyStoricoMedie"></tbody>
+        </table>
+      </div>
+
+      <div class="panel-footer-info">
+        <span id="lblConteggioMedie">Seleziona un anno o clicca su "Genera / Aggiorna Snapshot Anno"</span>
+        <span id="lblMetaSnapshotMedie" style="color: var(--egla-teal-dark);"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA 3: STORICO ODP (SINGOLE PRODUZIONI PER ANNO / N° ODP / CDL) -->
+  <div id="vistaStoricoOdp" class="main-container" style="display: none;">
+    <div class="panel panel-full">
+      <div class="panel-toolbar">
+        <label style="margin: 0; font-size: 0.75rem; color: #334155;">Anno:</label>
+        <select id="selAnnoOdp" class="form-control" style="width: 120px; padding: 5px 8px;" onchange="filtraStoricoOdp()">
+          <option value="TUTTI">Tutti gli anni</option>
+        </select>
+
+        <div class="search-box">
+          <input type="text" id="txtCercaCodiceOdp" placeholder="🔍 Codice o descrizione..." oninput="filtraStoricoOdp()" style="width: 210px;">
+        </div>
+
+        <input type="text" id="txtCercaNumOdp" class="form-control" placeholder="N° ODP (es. 1003)" oninput="filtraStoricoOdp()" style="width: 145px; padding: 5px 9px;">
+
+        <label style="margin: 0 0 0 4px; font-size: 0.75rem; color: #334155;">CDL:</label>
+        <select id="selCdlOdp" class="form-control" style="width: 140px; padding: 5px 8px;" onchange="filtraStoricoOdp()">
+          <option value="TUTTI">Tutti i CDL</option>
+        </select>
+
+        <button type="button" class="btn btn-outline btn-sm" onclick="caricaStoricoOdp(true)" title="Ricarica le rilevazioni ODP da Firestore">🔄 Aggiorna</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="resetFiltriOdp()" title="Azzera i filtri di ricerca">✖️ Reset</button>
+      </div>
+
+      <div class="table-container">
+        <table id="tblStoricoOdp">
+          <thead>
+            <tr>
+              <th style="width: 95px; text-align: center;">Data Rilev.</th>
+              <th style="width: 105px; text-align: center;">Anno / ODP</th>
+              <th style="width: 15%; text-align: left; padding-left: 8px;">Codice</th>
+              <th style="width: 21%; text-align: left; padding-left: 8px;">Descrizione</th>
+              <th style="width: 55px; text-align: center;">Rep.</th>
+              <th class="col-reale" style="width: 7%; text-align: center;">CDL</th>
+              <th class="col-reale" style="width: 7%; text-align: center;">Tmp Man</th>
+              <th class="col-reale" style="width: 8%; text-align: center;">Tmp Mac</th>
+              <th class="col-reale" style="width: 6%; text-align: center;">Tmp Attr</th>
+              <th style="width: 60px; text-align: center;">UdM</th>
+              <th style="text-align: left; padding-left: 8px;">Utente</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyStoricoOdp"></tbody>
+        </table>
+      </div>
+
+      <div class="panel-footer-info">
+        <span id="lblConteggioOdp">Caricamento storico ODP...</span>
+        <span id="lblRiepilogoOdp" style="color: var(--egla-blue-dark); font-weight: 700;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA 4: STORICO MODIFICHE -->
   <div id="vistaStorico" class="main-container" style="display: none;">
     <div class="panel panel-full">
       <div class="panel-toolbar">
@@ -927,7 +1036,14 @@
         </div>
 
         <div class="card-box card-reale" style="margin-top: 10px;">
-          <div class="card-title" style="color: var(--reale-text);">⏱️ PARAMETRI REALI (MEDIA STORICA)</div>
+          <div class="card-title" style="color: var(--reale-text); display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <span>⏱️ PARAMETRI REALI (MEDIA STORICA)</span>
+            <div style="display: inline-flex; align-items: center; gap: 6px;">
+              <label for="f_r_anno" style="margin: 0; font-size: 0.7rem; color: var(--reale-text); font-weight: 700;">Anno Media:</label>
+              <input type="number" id="f_r_anno" class="form-control" style="width: 78px; padding: 2px 6px; font-weight: 700; font-size: 0.75rem;" min="2020" max="2099" oninput="aggiornaHintArchivioMedia()">
+            </div>
+          </div>
+          <div id="lblBadgeAnnoMediaPrev" style="display: none; font-size: 0.72rem; color: #065f46; background: #d1fae5; border: 1px solid #6ee7b7; border-radius: 5px; padding: 4px 8px; margin-bottom: 8px;"></div>
           <div class="form-grid-3">
             <div><label>CDL</label><input type="text" id="f_r_cdl" list="dl_cdl" class="form-control" placeholder="CDL..."></div>
             <div><label>Tmp Man.</label><input type="number" step="any" id="f_r_tmpMan" class="form-control"></div>
@@ -945,8 +1061,9 @@
             <span>🆕 ULTIMA PRODUZIONE RILEVATA (Confronto vs Media)</span>
             <button type="button" class="btn btn-outline btn-sm" onclick="includiUltimaNellaMedia()" style="font-size: 0.7rem; padding: 2px 6px; border-color: #c4b5fd; color: #5b21b6; background: #fff;">📊 Includi nella Media</button>
           </div>
-          <div class="form-grid-2" style="margin-bottom: 6px;">
-            <div><label>Data Rilevazione</label><input type="date" id="f_u_data" class="form-control"></div>
+          <div class="form-grid-3" style="margin-bottom: 6px;">
+            <div><label>Data Rilevazione</label><input type="date" id="f_u_data" class="form-control" onchange="sincronizzaAnnoDaDataUltima(this.value)"></div>
+            <div><label>Anno ODP</label><input type="number" id="f_u_anno" class="form-control" placeholder="Es. 2026" min="2020" max="2099"></div>
             <div><label>N° ODP</label><input type="text" id="f_u_lotto" class="form-control" placeholder="Es. 1396"></div>
           </div>
           <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
@@ -1652,7 +1769,9 @@
             r_tmpAttr: cleanNum(rl.tmpAttr),
             r_numAttr: cleanNum(rl.nAttrez),
             r_numOper: cleanNum(rl.nOperat),
+            r_anno: rl.annoRif || '',
             u_data: up.data || '',
+            u_anno: up.annoOdp || (up.data ? String(up.data).slice(0, 4) : ''),
             u_lotto: up.lotto || '',
             u_cdl: up.cdl || '',
             u_tmpMan: cleanNum(up.tmpMan),
@@ -1806,24 +1925,29 @@
 
     function cambiaVista(vista) {
       vistaAttiva = vista;
-      const btnDb = document.getElementById('btnTabDatabase');
-      const btnSt = document.getElementById('btnTabStorico');
-      const vistaDb = document.getElementById('vistaDatabase');
-      const vistaSt = document.getElementById('vistaStorico');
+      const mappa = {
+        database: { btn: 'btnTabDatabase', view: 'vistaDatabase' },
+        storico_medie: { btn: 'btnTabStoricoMedie', view: 'vistaStoricoMedie' },
+        storico_odp: { btn: 'btnTabStoricoOdp', view: 'vistaStoricoOdp' },
+        storico: { btn: 'btnTabStorico', view: 'vistaStorico' }
+      };
 
-      if (!vistaDb || !vistaSt) return;
+      Object.entries(mappa).forEach(([k, cfg]) => {
+        const b = document.getElementById(cfg.btn);
+        const v = document.getElementById(cfg.view);
+        const isActive = (k === vista);
+        if (b) b.classList.toggle('active', isActive);
+        if (v) v.style.display = isActive ? 'flex' : 'none';
+      });
 
-      if (vista === 'database') {
-        if (btnDb) btnDb.classList.add('active');
-        if (btnSt) btnSt.classList.remove('active');
-        vistaDb.style.display = 'flex';
-        vistaSt.style.display = 'none';
-      } else {
-        if (btnSt) btnSt.classList.add('active');
-        if (btnDb) btnDb.classList.remove('active');
-        vistaDb.style.display = 'none';
-        vistaSt.style.display = 'flex';
+      if (vista === 'storico') {
         caricaStorico();
+      } else if (vista === 'storico_medie') {
+        inizializzaSelectAnni();
+        caricaStoricoMedie();
+      } else if (vista === 'storico_odp') {
+        inizializzaSelectAnni();
+        caricaStoricoOdp();
       }
     }
 
@@ -1942,7 +2066,10 @@
 
       const infoParts = [];
       if (record.u_data) infoParts.push(`Data: ${record.u_data}`);
-      if (record.u_lotto) infoParts.push(`N° ODP: ${record.u_lotto}`);
+      if (record.u_lotto) {
+        const annoStr = record.u_anno || (record.u_data ? String(record.u_data).slice(0, 4) : '');
+        infoParts.push(annoStr ? `ODP: ${annoStr}/${record.u_lotto}` : `N° ODP: ${record.u_lotto}`);
+      }
       if (record.u_cdl) infoParts.push(`CDL: ${record.u_cdl}`);
       const tooltip = infoParts.length > 0 ? `Ultima produzione (${infoParts.join(' | ')}) vs Media Reale` : 'Ultima produzione rilevata vs Media Reale';
 
@@ -2246,8 +2373,19 @@
       document.getElementById('f_r_tmpAttr').value = numVal(item.r_tmpAttr);
       document.getElementById('f_r_numAttr').value = numVal(item.r_numAttr);
       document.getElementById('f_r_numOper').value = numVal(item.r_numOper);
+      const elRAnno = document.getElementById('f_r_anno');
+      if (elRAnno) {
+        const annoCorr = new Date().getFullYear();
+        elRAnno.value = annoCorr;
+        elRAnno.dataset.annoSalvato = item.r_anno ? String(item.r_anno) : '';
+        elRAnno.dataset.hasReali = (item.r_cdl || item.r_tmpMan !== '' || item.r_tmpMac !== '') ? '1' : '0';
+        elRAnno.dataset.uAnno = item.u_anno ? String(item.u_anno) : '';
+        aggiornaHintArchivioMedia();
+      }
 
       document.getElementById('f_u_data').value = item.u_data ?? '';
+      const annoInit = item.u_anno || (item.u_data ? String(item.u_data).slice(0, 4) : '');
+      document.getElementById('f_u_anno').value = annoInit;
       document.getElementById('f_u_lotto').value = item.u_lotto ?? '';
       document.getElementById('f_u_cdl').value = item.u_cdl ?? '';
       document.getElementById('f_u_tmpMan').value = numVal(item.u_tmpMan);
@@ -2312,8 +2450,8 @@
         const isReadOnlyDiv = (item.tipoFornitura === 'Divisione Consociata' || item.reparto === 'DIV');
         const campiTecniciIds = [
           'f_c_cdl', 'f_c_tmpMan', 'f_c_tmpMac', 'f_c_tmpAttr', 'f_c_numAttr', 'f_c_numOper',
-          'f_r_cdl', 'f_r_tmpMan', 'f_r_tmpMac', 'f_r_tmpAttr', 'f_r_numAttr', 'f_r_numOper',
-          'f_u_data', 'f_u_lotto', 'f_u_cdl', 'f_u_tmpMan', 'f_u_tmpMac', 'f_u_tmpAttr', 'f_udm_tempo'
+          'f_r_anno', 'f_r_cdl', 'f_r_tmpMan', 'f_r_tmpMac', 'f_r_tmpAttr', 'f_r_numAttr', 'f_r_numOper',
+          'f_u_data', 'f_u_anno', 'f_u_lotto', 'f_u_cdl', 'f_u_tmpMan', 'f_u_tmpMac', 'f_u_tmpAttr', 'f_udm_tempo'
         ];
         campiTecniciIds.forEach(id => {
           const el = document.getElementById(id);
@@ -2439,6 +2577,7 @@
             nOperat: toNumOrZero(document.getElementById('f_c_numOper').value)
           },
           reali: {
+            annoRif: Number(document.getElementById('f_r_anno')?.value) || new Date().getFullYear(),
             cdl: cdlReale,
             tmpMan: toNumOrZero(document.getElementById('f_r_tmpMan').value),
             tmpMac: toNumOrZero(document.getElementById('f_r_tmpMac').value),
@@ -2446,14 +2585,22 @@
             nAttrez: toNumOrZero(document.getElementById('f_r_numAttr').value),
             nOperat: toNumOrZero(document.getElementById('f_r_numOper').value)
           },
-          ultimaProduzione: {
-            data: document.getElementById('f_u_data').value,
-            lotto: document.getElementById('f_u_lotto').value.trim(),
-            cdl: cdlUltima,
-            tmpMan: toNumOrEmpty(document.getElementById('f_u_tmpMan').value),
-            tmpMac: toNumOrEmpty(document.getElementById('f_u_tmpMac').value),
-            tmpAttr: toNumOrEmpty(document.getElementById('f_u_tmpAttr').value)
-          }
+          ultimaProduzione: (() => {
+            const uDataVal = document.getElementById('f_u_data').value;
+            const uLottoVal = document.getElementById('f_u_lotto').value.trim();
+            const rawAnno = document.getElementById('f_u_anno').value.trim();
+            const uAnnoNum = rawAnno ? Number(rawAnno) : (uDataVal ? Number(uDataVal.slice(0, 4)) : new Date().getFullYear());
+            return {
+              data: uDataVal,
+              annoOdp: (uLottoVal || uDataVal) ? uAnnoNum : '',
+              lotto: uLottoVal,
+              chiaveOdp: uLottoVal ? `${uAnnoNum}-${uLottoVal}` : '',
+              cdl: cdlUltima,
+              tmpMan: toNumOrEmpty(document.getElementById('f_u_tmpMan').value),
+              tmpMac: toNumOrEmpty(document.getElementById('f_u_tmpMac').value),
+              tmpAttr: toNumOrEmpty(document.getElementById('f_u_tmpAttr').value)
+            };
+          })()
         });
 
         // Confronto puntuale campo per campo (formato: Campo: vecchio → nuovo)
@@ -2522,6 +2669,91 @@
         }
 
         await setDoc(docRef, docData);
+
+        // ARCHIVIAZIONE AUTOMATICA MEDIA ANNO PRECEDENTE:
+        // Se la Media Reale è stata modificata in un anno successivo rispetto alla media precedente,
+        // salva automaticamente la vecchia media in storico_medie_annuali/{annoVecchio}_{divisione} senza azzerare nulla.
+        const annoMediaNuova = Number(rigaAggiornata.reali.annoRif) || new Date().getFullYear();
+        const oldHasReali = Boolean(
+          normStr(oldReali.cdl) ||
+          normNum(oldReali.tmpMan) !== '' ||
+          normNum(oldReali.tmpMac) !== ''
+        );
+        const realiCambiata = (
+          normStr(oldReali.cdl) !== normStr(rigaAggiornata.reali.cdl) ||
+          normNum(oldReali.tmpMan) !== normNum(rigaAggiornata.reali.tmpMan) ||
+          normNum(oldReali.tmpMac) !== normNum(rigaAggiornata.reali.tmpMac) ||
+          normNum(oldReali.tmpAttr) !== normNum(rigaAggiornata.reali.tmpAttr)
+        );
+
+        let annoMediaVecchia = oldReali.annoRif ? Number(oldReali.annoRif) : null;
+        if (!annoMediaVecchia) {
+          const oldUltAnno = oldUlt.annoOdp
+            ? Number(oldUlt.annoOdp)
+            : (oldUlt.data ? Number(String(oldUlt.data).slice(0, 4)) : null);
+          if (oldUltAnno && oldUltAnno < annoMediaNuova) {
+            annoMediaVecchia = oldUltAnno;
+          } else if (annoMediaNuova > 2026) {
+            annoMediaVecchia = annoMediaNuova - 1;
+          } else {
+            annoMediaVecchia = annoMediaNuova;
+          }
+        }
+
+        if (oldHasReali && realiCambiata && annoMediaVecchia < annoMediaNuova) {
+          const toNullableNum = (v) => (v === '' || v === null || v === undefined || Number(v) === 0 || isNaN(Number(v))) ? null : Number(v);
+          await archiviaSingolaMediaInStorico(divisioneAttiva, annoMediaVecchia, {
+            codice: String(item.codice || '').trim().toUpperCase(),
+            descrizione: oldRiga.descrizione || rigaAggiornata.descrizione || '',
+            reparto: oldRiga.reparto || rigaAggiornata.reparto || '',
+            cdlCiclo: oldCiclo.cdl || rigaAggiornata.daCiclo?.cdl || '',
+            macCiclo: toNullableNum(oldCiclo.tmpMac),
+            cdlReale: String(oldReali.cdl || '').trim().toUpperCase(),
+            mediaMan: toNullableNum(oldReali.tmpMan),
+            mediaMac: toNullableNum(oldReali.tmpMac),
+            mediaAttr: toNullableNum(oldReali.tmpAttr),
+            numOdp: 0,
+            udm: oldRiga.udmTempo || rigaAggiornata.udmTempo || 'Unità per 1 ora'
+          }, annoMediaNuova);
+        }
+
+        // Registra automaticamente in storico_odp se l'Ultima Produzione è stata compilata/modificata
+        const newUlt = rigaAggiornata.ultimaProduzione || {};
+        const hasDatiUlt = Boolean(newUlt.lotto || newUlt.tmpMan !== '' || newUlt.tmpMac !== '' || newUlt.tmpAttr !== '');
+        const oldAnnoNorm = oldUlt.annoOdp || (oldUlt.data ? Number(String(oldUlt.data).slice(0, 4)) : '');
+        const ultCambiata = (
+          normStr(oldUlt.data) !== normStr(newUlt.data) ||
+          normStr(oldAnnoNorm) !== normStr(newUlt.annoOdp) ||
+          normStr(oldUlt.lotto) !== normStr(newUlt.lotto) ||
+          normStr(oldUlt.cdl) !== normStr(newUlt.cdl) ||
+          normNum(oldUlt.tmpMan) !== normNum(newUlt.tmpMan) ||
+          normNum(oldUlt.tmpMac) !== normNum(newUlt.tmpMac) ||
+          normNum(oldUlt.tmpAttr) !== normNum(newUlt.tmpAttr)
+        );
+
+        if (hasDatiUlt && ultCambiata) {
+          const annoReg = newUlt.annoOdp ? Number(newUlt.annoOdp) : new Date().getFullYear();
+          await addDoc(collection(db, "storico_odp"), {
+            divisione: divisioneAttiva,
+            divisioneOrigine: prefix,
+            codice: item.codice,
+            codiceBase: item.codiceBase || item.codice,
+            descrizione: rigaAggiornata.descrizione || '',
+            reparto: rigaAggiornata.reparto || '',
+            dataRilevazione: newUlt.data || new Date().toISOString().slice(0, 10),
+            annoOdp: annoReg,
+            numOdp: newUlt.lotto || '',
+            chiaveOdp: newUlt.lotto ? `${annoReg}-${newUlt.lotto}` : '',
+            cdl: newUlt.cdl || rigaAggiornata.reali?.cdl || '',
+            tmpMan: newUlt.tmpMan === '' ? null : Number(newUlt.tmpMan),
+            tmpMac: newUlt.tmpMac === '' ? null : Number(newUlt.tmpMac),
+            tmpAttr: newUlt.tmpAttr === '' ? null : Number(newUlt.tmpAttr),
+            udm: rigaAggiornata.udmTempo || 'Unità per 1 ora',
+            utente: currentUserEmail || "utente@eurotranciatura.it",
+            timestamp: Date.now()
+          });
+          delete _cacheStoricoOdpPerDivisione[divisioneAttiva];
+        }
 
         if (diffs.length > 0) {
           await registraEventoStorico(
@@ -2619,6 +2851,7 @@
               nOperat: toNumOrZero(document.getElementById('m_alb_c_numOper').value)
             },
             reali: {
+              annoRif: new Date().getFullYear(),
               cdl: cdlReale,
               tmpMan: toNumOrZero(document.getElementById('m_alb_r_tmpMan').value),
               tmpMac: toNumOrZero(document.getElementById('m_alb_r_tmpMac').value),
@@ -2737,6 +2970,7 @@
             nOperat: toNumOrZero(document.getElementById('m_figlio_c_numOper').value)
           },
           reali: {
+            annoRif: new Date().getFullYear(),
             cdl: cdlReale,
             tmpMan: toNumOrZero(document.getElementById('m_figlio_r_tmpMan').value),
             tmpMac: toNumOrZero(document.getElementById('m_figlio_r_tmpMac').value),
@@ -2850,6 +3084,7 @@
             nOperat: toNumOrZero(document.getElementById('m_alt_c_numOper').value)
           },
           reali: {
+            annoRif: new Date().getFullYear(),
             cdl: cdlReale,
             tmpMan: toNumOrZero(document.getElementById('m_alt_r_tmpMan').value),
             tmpMac: toNumOrZero(document.getElementById('m_alt_r_tmpMac').value),
@@ -3265,8 +3500,8 @@
     function gestisciCampiEsterni(tipo) {
       gestisciCampiEsterniGenerico(tipo, 'f_reparto', [
         'f_c_cdl', 'f_c_tmpMan', 'f_c_tmpMac', 'f_c_tmpAttr', 'f_c_numAttr', 'f_c_numOper',
-        'f_r_cdl', 'f_r_tmpMan', 'f_r_tmpMac', 'f_r_tmpAttr', 'f_r_numAttr', 'f_r_numOper',
-        'f_u_data', 'f_u_lotto', 'f_u_cdl', 'f_u_tmpMan', 'f_u_tmpMac', 'f_u_tmpAttr'
+        'f_r_anno', 'f_r_cdl', 'f_r_tmpMan', 'f_r_tmpMac', 'f_r_tmpAttr', 'f_r_numAttr', 'f_r_numOper',
+        'f_u_data', 'f_u_anno', 'f_u_lotto', 'f_u_cdl', 'f_u_tmpMan', 'f_u_tmpMac', 'f_u_tmpAttr'
       ], 'f_nome_fornitore', 'f_note_fornitura');
     }
 
@@ -3313,7 +3548,10 @@
       if (item.u_data || item.u_lotto) {
         const pezzi = [];
         if (item.u_data) pezzi.push(`<strong>Data ultima rilevazione:</strong> ${item.u_data}`);
-        if (item.u_lotto) pezzi.push(`<strong>N° ODP:</strong> ${item.u_lotto}`);
+        if (item.u_lotto) {
+          const annoV = item.u_anno || (item.u_data ? String(item.u_data).slice(0, 4) : '');
+          pezzi.push(`<strong>N° ODP:</strong> ${annoV ? annoV + '/' : ''}${item.u_lotto}`);
+        }
         infoBar.innerHTML = '🆕 ' + pezzi.join(' &nbsp;|&nbsp; ');
         infoBar.style.display = 'block';
       } else {
@@ -3383,6 +3621,9 @@
       popolaSelectReparti();
       document.getElementById('tbodyElenco').innerHTML = `<tr><td colspan="15" style="text-align: center; padding: 24px; color: #5f6368;">Caricamento dati ${divisione} in corso...</td></tr>`;
       caricaDatiDatabase();
+
+      if (vistaAttiva === 'storico_medie') caricaStoricoMedie();
+      else if (vistaAttiva === 'storico_odp') caricaStoricoOdp();
     }
 
     // CALCOLATORE UDM
@@ -3554,8 +3795,526 @@
       }
     }
 
+    // ======================================================================
+    // STORICO MEDIE ANNUALI & STORICO ODP (FIRESTORE)
+    // ======================================================================
+    const _cacheStoricoOdpPerDivisione = {};
+    const _cacheMedieAnnualiPerDivisione = {};
+    let datiStoricoMedieCorrenti = [];
+    let datiStoricoOdpCorrenti = [];
+
+    function aggiornaHintArchivioMedia() {
+      const elAnno = document.getElementById('f_r_anno');
+      const badge = document.getElementById('lblBadgeAnnoMediaPrev');
+      if (!elAnno || !badge) return;
+
+      const hasReali = elAnno.dataset.hasReali === '1';
+      if (!hasReali) {
+        badge.style.display = 'none';
+        return;
+      }
+
+      const annoNuovo = Number(elAnno.value) || new Date().getFullYear();
+      let annoPrev = elAnno.dataset.annoSalvato ? Number(elAnno.dataset.annoSalvato) : null;
+      if (!annoPrev) {
+        const uAnno = elAnno.dataset.uAnno ? Number(elAnno.dataset.uAnno) : null;
+        if (uAnno && uAnno < annoNuovo) annoPrev = uAnno;
+        else if (annoNuovo > 2026) annoPrev = annoNuovo - 1;
+      }
+
+      if (annoPrev && annoPrev < annoNuovo) {
+        badge.innerHTML = `💾 <strong>Media attuale riferita al ${annoPrev}:</strong> se modifichi i parametri reali con Anno Media <strong>${annoNuovo}</strong>, la media del <strong>${annoPrev}</strong> verrà archiviata automaticamente in <em>📊 Storico Medie (${annoPrev})</em>.`;
+        badge.style.display = 'block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    async function archiviaSingolaMediaInStorico(divisione, annoArchivio, recordMedia, annoNuovo) {
+      const docId = `${annoArchivio}_${divisione}`;
+      const ref = doc(db, "storico_medie_annuali", docId);
+      const snap = await getDoc(ref);
+
+      let righe = [];
+      if (snap.exists() && Array.isArray(snap.data().righe)) {
+        righe = snap.data().righe.slice();
+      }
+
+      const idxEsistente = righe.findIndex(r =>
+        String(r.codice || '').trim().toUpperCase() === recordMedia.codice &&
+        String(r.cdlReale || '').trim().toUpperCase() === recordMedia.cdlReale
+      );
+
+      if (idxEsistente >= 0) {
+        const prevNumOdp = Number(righe[idxEsistente].numOdp) || 0;
+        righe[idxEsistente] = Object.assign({}, righe[idxEsistente], recordMedia, {
+          numOdp: prevNumOdp > 0 ? prevNumOdp : (recordMedia.numOdp || 0)
+        });
+      } else {
+        righe.push(recordMedia);
+      }
+
+      righe.sort((a, b) => String(a.codice).localeCompare(String(b.codice)));
+
+      await setDoc(ref, {
+        anno: Number(annoArchivio),
+        divisione: divisione,
+        aggiornatoAl: new Date().toISOString(),
+        utente: currentUserEmail || "utente@eurotranciatura.it",
+        totaleRighe: righe.length,
+        righe: righe
+      });
+
+      delete _cacheMedieAnnualiPerDivisione[`${divisione}_${annoArchivio}`];
+      delete _cacheMedieAnnualiPerDivisione[`${divisione}_TUTTI`];
+
+      const prefix = MAP_DIV_TO_PREFIX[divisione] || 'ES';
+      await registraEventoStorico(
+        "ARCHIVIO_MEDIA_AUTO",
+        null,
+        recordMedia.codice,
+        `[${prefix}] Archiviata automaticamente media ${annoArchivio} (CDL: ${recordMedia.cdlReale || '-'}, Mac: ${recordMedia.mediaMac ?? '-'}) prima dell'aggiornamento ${annoNuovo}`
+      );
+    }
+
+    function sincronizzaAnnoDaDataUltima(valData) {
+      if (!valData) return;
+      const anno = String(valData).slice(0, 4);
+      const elAnno = document.getElementById('f_u_anno');
+      if (elAnno && anno.length === 4) {
+        elAnno.value = anno;
+      }
+    }
+
+    function inizializzaSelectAnni() {
+      const annoCorr = new Date().getFullYear();
+      const anni = [];
+      for (let a = annoCorr + 1; a >= annoCorr - 4; a--) anni.push(a);
+
+      ['selAnnoMedie', 'selAnnoOdp'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel || sel.options.length > 1) return;
+        anni.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = String(a);
+          opt.textContent = String(a);
+          sel.appendChild(opt);
+        });
+        // Di default su Storico Medie seleziona l'anno corrente, su ODP "Tutti gli anni"
+        if (id === 'selAnnoMedie') sel.value = String(annoCorr);
+      });
+    }
+
+    // --- PAGINA 1: STORICO MEDIE ANNUALI ---
+    async function caricaStoricoMedie(forzaReload = false) {
+      if (!currentUserEmail) return;
+      const selAnno = document.getElementById('selAnnoMedie');
+      const annoScelto = selAnno ? selAnno.value : String(new Date().getFullYear());
+      const lbl = document.getElementById('lblConteggioMedie');
+      const lblMeta = document.getElementById('lblMetaSnapshotMedie');
+      if (lbl) lbl.textContent = 'Caricamento medie annuali in corso...';
+      if (lblMeta) lblMeta.textContent = '';
+
+      try {
+        const cacheKey = `${divisioneAttiva}_${annoScelto}`;
+        let righe = null;
+        let metaText = '';
+
+        if (!forzaReload && _cacheMedieAnnualiPerDivisione[cacheKey]) {
+          righe = _cacheMedieAnnualiPerDivisione[cacheKey].righe;
+          metaText = _cacheMedieAnnualiPerDivisione[cacheKey].metaText;
+        } else if (annoScelto === 'TUTTI') {
+          const qAll = query(collection(db, "storico_medie_annuali"), where("divisione", "==", divisioneAttiva));
+          const snap = await getDocs(qAll);
+          righe = [];
+          snap.forEach(s => {
+            const d = s.data();
+            (d.righe || []).forEach(r => righe.push(Object.assign({ anno: d.anno }, r)));
+          });
+          righe.sort((a, b) => (Number(b.anno) - Number(a.anno)) || String(a.codice).localeCompare(String(b.codice)));
+          metaText = `${snap.size} snapshot annuali caricati`;
+          _cacheMedieAnnualiPerDivisione[cacheKey] = { righe, metaText };
+        } else {
+          const docId = `${annoScelto}_${divisioneAttiva}`;
+          const snap = await getDoc(doc(db, "storico_medie_annuali", docId));
+          if (snap.exists()) {
+            const d = snap.data();
+            righe = (d.righe || []).map(r => Object.assign({ anno: d.anno || Number(annoScelto) }, r));
+            const dt = d.aggiornatoAl ? new Date(d.aggiornatoAl).toLocaleString('it-IT') : '-';
+            metaText = `Snapshot ${annoScelto} aggiornato il: ${dt}`;
+          } else {
+            righe = [];
+            metaText = `Nessuno snapshot salvato per ${divisioneAttiva} (${annoScelto})`;
+          }
+          _cacheMedieAnnualiPerDivisione[cacheKey] = { righe, metaText };
+        }
+
+        datiStoricoMedieCorrenti = righe || [];
+        if (lblMeta) lblMeta.textContent = metaText;
+
+        // Popola filtro CDL dinamico
+        const selCdl = document.getElementById('selCdlMedie');
+        if (selCdl) {
+          const prev = selCdl.value;
+          const cdls = Array.from(new Set(datiStoricoMedieCorrenti.map(r => r.cdlReale).filter(Boolean))).sort();
+          selCdl.innerHTML = '<option value="TUTTI">Tutti i CDL</option>' +
+            cdls.map(c => `<option value="${c}">${c}</option>`).join('');
+          if (prev && cdls.includes(prev)) selCdl.value = prev;
+        }
+
+        filtraStoricoMedie();
+      } catch (err) {
+        console.error(err);
+        alert('Errore caricamento Storico Medie: ' + err.message);
+        if (lbl) lbl.textContent = 'Errore nel caricamento.';
+      }
+    }
+
+    function filtraStoricoMedie() {
+      const q = (document.getElementById('txtRicercaMedie')?.value || '').trim().toLowerCase();
+      const cdlFiltro = document.getElementById('selCdlMedie')?.value || 'TUTTI';
+
+      const filtrati = datiStoricoMedieCorrenti.filter(r => {
+        if (cdlFiltro !== 'TUTTI' && String(r.cdlReale || '').toUpperCase() !== cdlFiltro.toUpperCase()) return false;
+        if (!q) return true;
+        return String(r.codice || '').toLowerCase().includes(q) ||
+               String(r.descrizione || '').toLowerCase().includes(q) ||
+               String(r.reparto || '').toLowerCase().includes(q) ||
+               String(r.cdlReale || '').toLowerCase().includes(q) ||
+               String(r.cdlCiclo || '').toLowerCase().includes(q);
+      });
+
+      renderTabellaStoricoMedie(filtrati);
+      const lbl = document.getElementById('lblConteggioMedie');
+      if (lbl) lbl.textContent = `Medie visualizzate: ${filtrati.length} (su ${datiStoricoMedieCorrenti.length})`;
+    }
+
+    function renderTabellaStoricoMedie(lista) {
+      const tbody = document.getElementById('tbodyStoricoMedie');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:24px; color:#64748b;">Nessuna media trovata per questo filtro. Usa <strong>📦 Genera / Aggiorna Snapshot Anno</strong> per consolidare i dati dell'anno.</td></tr>';
+        return;
+      }
+
+      lista.forEach(r => {
+        const tr = document.createElement('tr');
+        const sigla = SIGLE_UDM[r.udm] || 'pz/h';
+        const fmt = (v) => (v !== null && v !== undefined && v !== '') ? `${v} <span style="font-size:0.62rem;color:#64748b;">${sigla}</span>` : '-';
+        const badgeScost = calcolaBadgeScostamento(r.macCiclo, r.mediaMac) || '<span style="color:#94a3b8;">-</span>';
+        const badgeOdp = r.numOdp > 0
+          ? `<span style="background:#ede9fe;color:#5b21b6;padding:2px 6px;border-radius:4px;font-weight:700;font-size:0.72rem;">${r.numOdp} ODP</span>`
+          : `<span style="background:#f1f5f9;color:#475569;padding:2px 6px;border-radius:4px;font-weight:600;font-size:0.7rem;" title="Media rilevata direttamente dal Database Cicli">DB</span>`;
+
+        tr.innerHTML = `
+          <td style="text-align:center; font-weight:800; color:var(--egla-teal-dark);">${r.anno || '-'}</td>
+          <td class="code-mono">${r.codice || '-'}</td>
+          <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${r.descrizione || ''}">${r.descrizione || '-'}</td>
+          <td style="text-align:center; font-weight:700;">${r.reparto || '-'}</td>
+          <td class="col-ciclo" style="text-align:center; font-weight:600;">${r.cdlCiclo || '-'}</td>
+          <td class="col-ciclo" style="text-align:center; font-weight:600;">${fmt(r.macCiclo)}</td>
+          <td class="col-reale" style="text-align:center; font-weight:700;">${r.cdlReale || '-'}</td>
+          <td class="col-reale" style="text-align:center;">${fmt(r.mediaMan)}</td>
+          <td class="col-reale" style="text-align:center; font-weight:700;">${fmt(r.mediaMac)}</td>
+          <td class="col-reale" style="text-align:center;">${r.mediaAttr !== null && r.mediaAttr !== undefined && r.mediaAttr !== '' ? r.mediaAttr : '-'}</td>
+          <td style="text-align:center;">${badgeOdp}</td>
+          <td style="text-align:center;">${badgeScost}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function generaSnapshotAnnualeUI() {
+      const selAnno = document.getElementById('selAnnoMedie');
+      let annoTarget = selAnno ? selAnno.value : String(new Date().getFullYear());
+      if (annoTarget === 'TUTTI') {
+        annoTarget = String(new Date().getFullYear());
+        if (selAnno) selAnno.value = annoTarget;
+      }
+
+      if (!confirm(`Vuoi generare / aggiornare lo snapshot delle Medie Reali per ${divisioneAttiva} — Anno ${annoTarget}?
+
+Verranno aggregate tutte le rilevazioni ODP del ${annoTarget} raggruppate per Codice + CDL, integrando anche le medie reali presenti nel Database.`)) {
+        return;
+      }
+
+      const btn = document.getElementById('btnGeneraSnapshotAnno');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Elaborazione...'; }
+
+      try {
+        const annoNum = Number(annoTarget);
+
+        // 1. Mappa riferimenti Ciclo dal database attuale della divisione
+        const mappaCiclo = new Map();
+        const nodiRealiDb = [];
+        databaseDati.forEach(d => {
+          const fasi = (d.fasiCiclo && d.fasiCiclo.length > 0) ? d.fasiCiclo : [d];
+          fasi.forEach(f => {
+            if (!mappaCiclo.has(f.codice)) {
+              mappaCiclo.set(f.codice, {
+                descrizione: f.descrizione || d.descrizione || '',
+                reparto: f.reparto || d.reparto || '',
+                cdlCiclo: f.c_cdl || '',
+                macCiclo: f.c_tmpMac !== '' && f.c_tmpMac !== undefined ? Number(String(f.c_tmpMac).replace(',', '.')) : null,
+                udm: f.udmTempo || d.udmTempo || 'Unità per 1 ora'
+              });
+            }
+            if (f.r_cdl || f.r_tmpMan !== '' || f.r_tmpMac !== '') {
+              nodiRealiDb.push(f);
+            }
+          });
+        });
+
+        // 2. Legge tutte le rilevazioni in storico_odp per divisione e anno
+        const qOdp = query(
+          collection(db, "storico_odp"),
+          where("divisione", "==", divisioneAttiva)
+        );
+        const snapOdp = await getDocs(qOdp);
+
+        const gruppi = new Map();
+        snapOdp.forEach(docSnap => {
+          const r = docSnap.data();
+          if (Number(r.annoOdp) !== annoNum) return;
+          const cod = String(r.codice || '').trim().toUpperCase();
+          const cdl = String(r.cdl || 'ND').trim().toUpperCase();
+          const key = `${cod}__${cdl}`;
+
+          if (!gruppi.has(key)) {
+            const refC = mappaCiclo.get(cod) || {};
+            gruppi.set(key, {
+              codice: cod,
+              descrizione: r.descrizione || refC.descrizione || '',
+              reparto: r.reparto || refC.reparto || '',
+              cdlCiclo: refC.cdlCiclo || '',
+              macCiclo: refC.macCiclo ?? null,
+              cdlReale: cdl === 'ND' ? '' : cdl,
+              udm: r.udm || refC.udm || 'Unità per 1 ora',
+              sommaMan: 0, cntMan: 0,
+              sommaMac: 0, cntMac: 0,
+              sommaAttr: 0, cntAttr: 0,
+              numOdp: 0
+            });
+          }
+
+          const g = gruppi.get(key);
+          g.numOdp++;
+          if (r.tmpMan !== null && r.tmpMan !== undefined && r.tmpMan !== '' && !isNaN(Number(r.tmpMan))) {
+            g.sommaMan += Number(r.tmpMan); g.cntMan++;
+          }
+          if (r.tmpMac !== null && r.tmpMac !== undefined && r.tmpMac !== '' && !isNaN(Number(r.tmpMac))) {
+            g.sommaMac += Number(r.tmpMac); g.cntMac++;
+          }
+          if (r.tmpAttr !== null && r.tmpAttr !== undefined && r.tmpAttr !== '' && !isNaN(Number(r.tmpAttr))) {
+            g.sommaAttr += Number(r.tmpAttr); g.cntAttr++;
+          }
+        });
+
+        const righe = Array.from(gruppi.values()).map(g => ({
+          codice: g.codice,
+          descrizione: g.descrizione,
+          reparto: g.reparto,
+          cdlCiclo: g.cdlCiclo,
+          macCiclo: g.macCiclo,
+          cdlReale: g.cdlReale,
+          mediaMan: g.cntMan ? Math.round((g.sommaMan / g.cntMan) * 100) / 100 : null,
+          mediaMac: g.cntMac ? Math.round((g.sommaMac / g.cntMac) * 100) / 100 : null,
+          mediaAttr: g.cntAttr ? Math.round((g.sommaAttr / g.cntAttr) * 100) / 100 : null,
+          numOdp: g.numOdp,
+          udm: g.udm
+        }));
+
+        // 3. Integra eventuali codici con Media Reale nel DB non ancora presenti in storico_odp per l'anno
+        const chiaviEsistenti = new Set(righe.map(r => `${r.codice}__${r.cdlReale || 'ND'}`));
+        const toN = (v) => (v !== '' && v !== null && v !== undefined && !isNaN(Number(String(v).replace(',', '.'))))
+          ? Number(String(v).replace(',', '.')) : null;
+
+        nodiRealiDb.forEach(f => {
+          const cod = String(f.codice || '').trim().toUpperCase();
+          const cdl = String(f.r_cdl || 'ND').trim().toUpperCase();
+          const key = `${cod}__${cdl}`;
+          if (chiaviEsistenti.has(key)) return;
+          chiaviEsistenti.add(key);
+
+          righe.push({
+            codice: cod,
+            descrizione: f.descrizione || '',
+            reparto: f.reparto || '',
+            cdlCiclo: f.c_cdl || '',
+            macCiclo: toN(f.c_tmpMac),
+            cdlReale: cdl === 'ND' ? '' : cdl,
+            mediaMan: toN(f.r_tmpMan),
+            mediaMac: toN(f.r_tmpMac),
+            mediaAttr: toN(f.r_tmpAttr),
+            numOdp: 0,
+            udm: f.udmTempo || 'Unità per 1 ora'
+          });
+        });
+
+        righe.sort((a, b) => String(a.codice).localeCompare(String(b.codice)));
+
+        const docId = `${annoNum}_${divisioneAttiva}`;
+        await setDoc(doc(db, "storico_medie_annuali", docId), {
+          anno: annoNum,
+          divisione: divisioneAttiva,
+          aggiornatoAl: new Date().toISOString(),
+          utente: currentUserEmail || "utente@eurotranciatura.it",
+          totaleRighe: righe.length,
+          righe: righe
+        });
+
+        await registraEventoStorico(
+          "SNAPSHOT_ANNUALE",
+          null,
+          String(annoNum),
+          `[${MAP_DIV_TO_PREFIX[divisioneAttiva] || 'ES'}] Salvato snapshot medie annuali ${annoNum} (${righe.length} combinazioni Codice/CDL)`
+        );
+
+        delete _cacheMedieAnnualiPerDivisione[`${divisioneAttiva}_${annoNum}`];
+        delete _cacheMedieAnnualiPerDivisione[`${divisioneAttiva}_TUTTI`];
+        await caricaStoricoMedie(true);
+        alert(`Snapshot ${divisioneAttiva} ${annoNum} salvato con successo (${righe.length} righe)!`);
+      } catch (err) {
+        console.error(err);
+        alert('Errore durante la generazione dello snapshot annuale: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '📦 Genera / Aggiorna Snapshot Anno'; }
+      }
+    }
+
+    // --- PAGINA 2: STORICO ODP (SINGOLE PRODUZIONI) ---
+    async function caricaStoricoOdp(forzaReload = false) {
+      if (!currentUserEmail) return;
+      const lbl = document.getElementById('lblConteggioOdp');
+      if (lbl) lbl.textContent = 'Caricamento storico ODP in corso...';
+
+      try {
+        if (!forzaReload && Array.isArray(_cacheStoricoOdpPerDivisione[divisioneAttiva])) {
+          datiStoricoOdpCorrenti = _cacheStoricoOdpPerDivisione[divisioneAttiva];
+        } else {
+          const q = query(collection(db, "storico_odp"), where("divisione", "==", divisioneAttiva));
+          const snap = await getDocs(q);
+          const arr = [];
+          snap.forEach(s => arr.push(Object.assign({ _id: s.id }, s.data())));
+          arr.sort((a, b) => {
+            const dCmp = String(b.dataRilevazione || '').localeCompare(String(a.dataRilevazione || ''));
+            if (dCmp !== 0) return dCmp;
+            return (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
+          });
+          _cacheStoricoOdpPerDivisione[divisioneAttiva] = arr;
+          datiStoricoOdpCorrenti = arr;
+        }
+
+        // Popola filtro CDL dinamico
+        const selCdl = document.getElementById('selCdlOdp');
+        if (selCdl) {
+          const prev = selCdl.value;
+          const cdls = Array.from(new Set(datiStoricoOdpCorrenti.map(r => r.cdl).filter(Boolean))).sort();
+          selCdl.innerHTML = '<option value="TUTTI">Tutti i CDL</option>' +
+            cdls.map(c => `<option value="${c}">${c}</option>`).join('');
+          if (prev && cdls.includes(prev)) selCdl.value = prev;
+        }
+
+        filtraStoricoOdp();
+      } catch (err) {
+        console.error(err);
+        alert('Errore caricamento Storico ODP: ' + err.message);
+        if (lbl) lbl.textContent = 'Errore nel caricamento.';
+      }
+    }
+
+    function resetFiltriOdp() {
+      const elAnno = document.getElementById('selAnnoOdp');
+      const elCod = document.getElementById('txtCercaCodiceOdp');
+      const elNum = document.getElementById('txtCercaNumOdp');
+      const elCdl = document.getElementById('selCdlOdp');
+      if (elAnno) elAnno.value = 'TUTTI';
+      if (elCod) elCod.value = '';
+      if (elNum) elNum.value = '';
+      if (elCdl) elCdl.value = 'TUTTI';
+      filtraStoricoOdp();
+    }
+
+    function filtraStoricoOdp() {
+      const anno = document.getElementById('selAnnoOdp')?.value || 'TUTTI';
+      const qCod = (document.getElementById('txtCercaCodiceOdp')?.value || '').trim().toLowerCase();
+      const qOdp = (document.getElementById('txtCercaNumOdp')?.value || '').trim().toLowerCase();
+      const cdl = document.getElementById('selCdlOdp')?.value || 'TUTTI';
+
+      const filtrati = datiStoricoOdpCorrenti.filter(r => {
+        if (anno !== 'TUTTI' && String(r.annoOdp || '') !== String(anno)) return false;
+        if (cdl !== 'TUTTI' && String(r.cdl || '').toUpperCase() !== cdl.toUpperCase()) return false;
+        if (qOdp && !String(r.numOdp || '').toLowerCase().includes(qOdp) && !String(r.chiaveOdp || '').toLowerCase().includes(qOdp)) return false;
+        if (qCod) {
+          const matchCod = String(r.codice || '').toLowerCase().includes(qCod);
+          const matchDesc = String(r.descrizione || '').toLowerCase().includes(qCod);
+          const matchRep = String(r.reparto || '').toLowerCase().includes(qCod);
+          if (!matchCod && !matchDesc && !matchRep) return false;
+        }
+        return true;
+      });
+
+      renderTabellaStoricoOdp(filtrati);
+
+      const lbl = document.getElementById('lblConteggioOdp');
+      if (lbl) lbl.textContent = `Rilevazioni ODP visualizzate: ${filtrati.length} (su ${datiStoricoOdpCorrenti.length})`;
+
+      const lblRiep = document.getElementById('lblRiepilogoOdp');
+      if (lblRiep) {
+        const valsMac = filtrati.map(r => Number(r.tmpMac)).filter(v => !isNaN(v) && v > 0);
+        if (valsMac.length > 0) {
+          const somma = valsMac.reduce((a, b) => a + b, 0);
+          const media = Math.round((somma / valsMac.length) * 100) / 100;
+          const min = Math.min(...valsMac);
+          const max = Math.max(...valsMac);
+          lblRiep.textContent = `Media Mac filtrata: ${media} (Min: ${min} | Max: ${max} su ${valsMac.length} ODP)`;
+        } else {
+          lblRiep.textContent = '';
+        }
+      }
+    }
+
+    function renderTabellaStoricoOdp(lista) {
+      const tbody = document.getElementById('tbodyStoricoOdp');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:24px; color:#64748b;">Nessuna rilevazione ODP trovata per i filtri selezionati.</td></tr>';
+        return;
+      }
+
+      lista.forEach(r => {
+        const tr = document.createElement('tr');
+        const sigla = SIGLE_UDM[r.udm] || 'pz/h';
+        const odpLabel = r.numOdp ? `${r.annoOdp || ''}/${r.numOdp}` : (r.annoOdp ? `${r.annoOdp}/-` : '-');
+
+        tr.innerHTML = `
+          <td style="text-align:center; white-space:nowrap; color:#475569;">${r.dataRilevazione || '-'}</td>
+          <td style="text-align:center;">
+            <span style="background:#ede9fe; color:#5b21b6; border:1px solid #ddd6fe; padding:2px 6px; border-radius:4px; font-weight:800; font-size:0.74rem;">${odpLabel}</span>
+          </td>
+          <td class="code-mono">${r.codice || '-'}</td>
+          <td style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${r.descrizione || ''}">${r.descrizione || '-'}</td>
+          <td style="text-align:center; font-weight:700;">${r.reparto || '-'}</td>
+          <td class="col-reale" style="text-align:center; font-weight:700;">${r.cdl || '-'}</td>
+          <td class="col-reale" style="text-align:center;">${r.tmpMan !== null && r.tmpMan !== undefined && r.tmpMan !== '' ? r.tmpMan : '-'}</td>
+          <td class="col-reale" style="text-align:center; font-weight:700;">${r.tmpMac !== null && r.tmpMac !== undefined && r.tmpMac !== '' ? r.tmpMac : '-'}</td>
+          <td class="col-reale" style="text-align:center;">${r.tmpAttr !== null && r.tmpAttr !== undefined && r.tmpAttr !== '' ? r.tmpAttr : '-'}</td>
+          <td style="text-align:center; font-size:0.72rem; color:#64748b;">${sigla}</td>
+          <td style="font-size:0.74rem; color:#475569;">${r.utente || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     // Esposizione funzioni su window per gli handler HTML
     Object.assign(window, {
+      aggiornaHintArchivioMedia, sincronizzaAnnoDaDataUltima,
+      caricaStoricoMedie, filtraStoricoMedie, generaSnapshotAnnualeUI,
+      caricaStoricoOdp, filtraStoricoOdp, resetFiltriOdp,
       cambiaDivisione, cambiaVista, filtraDati, espandiTuttiGruppi, comprimiTuttiGruppi,
       apriModalNuovoAlbero, apriModalSottoComponente, apriModalAlternativa, apriModalAggiungiFase,
       apriModalModifica, apriCalcolatoreUdM, apriModalClonaInPadre, esportaPdfAlberoCorrente,
@@ -3570,3 +4329,4 @@
   </script>
 </body>
 </html>
+Visualizzazione di Cicli-v2.html.
